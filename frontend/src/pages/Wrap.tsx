@@ -230,6 +230,27 @@ const Card = ({ index, label, accent = "#FFB84D", children, wide = false, classN
   );
 };
 
+// Distance analogy that scales with the runner. A fixed 21,196 km Great Wall
+// makes every normal year read as 0.2% — demotivating and visually empty.
+// Instead pick the smallest landmark above the runner's total so the bar
+// always reads 15–100%+ and feels like progress.
+const DISTANCE_TIERS = [
+  { max: 10, label: "Lodhi Garden loops", emoji: "🌳", km: 5, blurb: "one easy loop is ~5 km" },
+  { max: 25, label: "Delhi Half Marathon", emoji: "🏅", km: 21.1, blurb: "a half marathon is 21.1 km" },
+  { max: 60, label: "Full marathon", emoji: "🏃", km: 42.2, blurb: "Athens is calling 🇬🇷" },
+  { max: 150, label: "Delhi → Meerut", emoji: "🛣️", km: 120, blurb: "a proper road trip" },
+  { max: 300, label: "Delhi → Jaipur", emoji: "🐪", km: 280, blurb: "pink city or bust" },
+  { max: 800, label: "Delhi → Mumbai (by heart)", emoji: "🚂", km: 1400 / 2, blurb: "halfway down the country" },
+  { max: Infinity, label: "Great Wall of China", emoji: "🏯", km: 21196, blurb: "21,196 km of wall" },
+];
+
+const pickDistanceAnalogy = (totalKm: number) => {
+  const tier = DISTANCE_TIERS.find((t) => totalKm <= t.max) ?? DISTANCE_TIERS[0];
+  const pct = (totalKm / tier.km) * 100;
+  const times = totalKm / tier.km;
+  return { ...tier, pct, times };
+};
+
 // Stat card body: big number pinned to the top, a larger refined comparison
 // panel pinned to the bottom — so the vertical space actually gets used.
 const StatBody = ({ bold, eyebrow, value, unit, children }: {
@@ -237,13 +258,13 @@ const StatBody = ({ bold, eyebrow, value, unit, children }: {
 }) => {
   const t = BOLD_THEMES[bold];
   return (
-    <div className="flex h-full flex-col">
-      <div className="pt-1">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0 pt-1">
         <p className="font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: t.sub }}>{eyebrow}</p>
-        <p className="mt-3 font-grotesk leading-[0.78] text-[clamp(5rem,15vh,9.5rem)]" style={{ color: t.ink }}>{value}</p>
-        <p className="mt-1 font-condiment text-4xl md:text-5xl" style={{ color: t.sub }}>{unit}</p>
+        <p className="mt-4 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>{value}</p>
+        <p className="mt-3 font-condiment text-4xl leading-none md:text-5xl" style={{ color: t.sub }}>{unit}</p>
       </div>
-      <div className="mt-auto rounded-3xl border p-6 md:p-7" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
+      <div className="mt-6 rounded-3xl border p-6 md:p-7" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
         {children}
       </div>
     </div>
@@ -507,19 +528,36 @@ const Wrap = () => {
           <Card index={2} label="Distance" bold="mint" fill>
             <StatBody bold="mint" eyebrow="Total distance" unit="kilometers"
               value={<span data-count={s.totalKm} data-decimals="1">0</span>}>
-              <div className="flex items-start gap-4">
-                <span className="text-4xl md:text-5xl">🏯</span>
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#2C5E4E]">Great Wall of China</p>
-                  <p className="mt-2 font-grotesk text-3xl leading-none text-[#0E2A22] md:text-4xl">
-                    {((s.totalKm / 21196) * 100).toFixed(2)}%{" "}
-                    <span className="font-condiment text-2xl text-[#2C5E4E] md:text-3xl">conquered</span>
-                  </p>
-                  <p className="mt-2 font-mono text-sm text-[#0E2A22]/75">
-                    {s.totalKm.toFixed(0)} of 21,196 km — only {Math.max(0, 21196 - s.totalKm).toFixed(0)} km to go 🥟
-                  </p>
-                </div>
-              </div>
+              {(() => {
+                const a = pickDistanceAnalogy(s.totalKm);
+                const done = a.times >= 1;
+                return (
+                  <div>
+                    <div className="flex items-start gap-4">
+                      <span className="text-4xl md:text-5xl">{a.emoji}</span>
+                      <div className="min-w-0">
+                        <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#2C5E4E]">{a.label}</p>
+                        <p className="mt-2 font-grotesk text-3xl leading-none text-[#0E2A22] md:text-4xl">
+                          {done ? `${a.times.toFixed(1)}×` : `${a.pct.toFixed(0)}%`}{" "}
+                          <span className="font-condiment text-2xl text-[#2C5E4E] md:text-3xl">
+                            {done ? "smashed" : "there"}
+                          </span>
+                        </p>
+                        <p className="mt-2 font-mono text-sm leading-relaxed text-[#0E2A22]/75">
+                          {s.totalKm.toFixed(1)} km total · {a.blurb} ({a.km.toLocaleString()} km)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-4 h-2 overflow-hidden rounded-full bg-black/10">
+                      <div
+                        className="h-full rounded-full bg-[#0E2A22]"
+                        data-grow={Math.min(100, a.pct)}
+                        style={{ width: `${Math.min(100, a.pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
             </StatBody>
           </Card>
 
