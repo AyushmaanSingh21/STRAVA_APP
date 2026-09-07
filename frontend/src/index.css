@@ -1,0 +1,388 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  :root {
+    /* Gaming Dashboard Colors */
+    --navy-dark: 218 28% 13%;
+    --navy-base: 218 28% 18%;
+    --purple-primary: 258 90% 66%;
+    --pink-primary: 330 81% 60%;
+    --blue-primary: 217 91% 60%;
+    --lime-accent: 73 100% 65%;
+    --cyan-accent: 187 100% 50%;
+    --pink-accent: 340 100% 50%;
+    
+    /* Brutalist Athletic Base - Pure Contrast */
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    
+    --black: 0 0% 0%;
+    --white: 0 0% 100%;
+    
+    /* Athletic Neon Accents */
+    --lime: 73 100% 60%;
+    --hot-pink: 340 100% 50%;
+    --electric-blue: 187 100% 50%;
+    --strava-orange: 14 98% 50%;
+    
+    /* Athletic Performance Colors */
+    --intensity-red: 0 100% 50%;
+    --achievement-gold: 51 100% 50%;
+    
+    /* System Colors */
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 0 0% 0%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 95%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 0 0% 90%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 73 100% 60%;
+    --accent-foreground: 0 0% 0%;
+    --destructive: 0 100% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 0%;
+    --input: 0 0% 0%;
+    --ring: 73 100% 60%;
+    
+    --radius: 0rem;
+    
+    /* Typography */
+    --font-heading: 'Bebas Neue', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    
+    /* Shadows - Hard, Brutalist */
+    --shadow-hard: 8px 8px 0 hsl(var(--black));
+    --shadow-hard-lg: 12px 12px 0 hsl(var(--black));
+    --shadow-colored-lime: 8px 8px 0 hsl(var(--lime));
+    --shadow-colored-pink: 8px 8px 0 hsl(var(--hot-pink));
+    --shadow-colored-blue: 8px 8px 0 hsl(var(--electric-blue));
+    
+    /* Animations */
+    --transition-snap: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-spring: 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+}
+
+@layer utilities {
+  /* ===== Cinematic redesign utilities ===== */
+
+  /* Fade the edges of a horizontal marquee */
+  .marquee-mask {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 8%,
+      black 92%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 8%,
+      black 92%,
+      transparent 100%
+    );
+  }
+
+  /* Subtle film grain overlay (apply to a positioned parent) */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Outlined display text */
+  .text-stroke-white {
+    -webkit-text-stroke: 2px rgba(255, 255, 255, 0.85);
+    color: transparent;
+  }
+  .text-stroke-thin {
+    -webkit-text-stroke: 1px rgba(255, 255, 255, 0.5);
+    color: transparent;
+  }
+
+  /* Dotted backdrop */
+  .dot-grid {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 30px 30px;
+  }
+
+  /* ===== Pastel (Option B) wrap-card auto-theming =====
+     Any element inside a [data-bold] card inherits dark ink; common dark-theme
+     utilities are remapped to pastel-appropriate values so cards convert with
+     just a `bold` prop. Regions marked `.dark-inset` (e.g. run maps) opt back
+     into a dark look so their content stays legible. */
+  [data-bold] { color: var(--ink); }
+
+  [data-bold] [class*="text-white"] { color: var(--ink) !important; }
+  [data-bold] [class*="text-white/2"],
+  [data-bold] [class*="text-white/3"],
+  [data-bold] [class*="text-white/4"],
+  [data-bold] [class*="text-white/5"],
+  [data-bold] [class*="text-white/6"] { color: var(--sub) !important; }
+  [data-bold] [class*="text-white/1"] { color: var(--ink) !important; opacity: 0.12; }
+
+  [data-bold] [class*="bg-white/"] { background-color: var(--panel, rgba(0, 0, 0, 0.05)) !important; }
+  [data-bold] [class*="border-white/"] { border-color: var(--panel-brd, rgba(0, 0, 0, 0.1)) !important; }
+
+  /* Neon accent hexes used by the old dark cards → the theme's mid tone. */
+  [data-bold] [class*="text-[#ccff00]"],
+  [data-bold] [class*="text-[#4cc9f0]"],
+  [data-bold] [class*="text-[#ff4d8d]"],
+  [data-bold] [class*="text-[#c084fc]"],
+  [data-bold] [class*="text-[#5b8cff]"],
+  [data-bold] [class*="text-[#b18cff]"],
+  [data-bold] [class*="text-[#f5c518]"],
+  [data-bold] [class*="text-[#ff9838]"],
+  [data-bold] [class*="text-[#ff4d6d]"],
+  [data-bold] [class*="text-[#FFB84D]"] { color: var(--sub) !important; }
+  [data-bold] [class*="bg-[#ccff00]"] { background-color: var(--ink) !important; box-shadow: none !important; }
+
+  /* Dark insets keep their original look (maps etc). */
+  [data-bold] .dark-inset { color: #fff; }
+  [data-bold] .dark-inset [class*="text-white"] { color: rgba(255, 255, 255, 0.9) !important; }
+  [data-bold] .dark-inset [class*="bg-white/"] { background-color: rgba(255, 255, 255, 0.05) !important; }
+  [data-bold] .dark-inset [class*="border-white/"] { border-color: rgba(255, 255, 255, 0.1) !important; }
+
+  /* Athletic Patterns */
+  .grid-pattern {
+    background-image: 
+      linear-gradient(hsl(var(--muted)) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(var(--muted)) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  
+  .diagonal-stripes {
+    background-image: repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 10px,
+      hsl(var(--muted)) 10px,
+      hsl(var(--muted)) 11px
+    );
+  }
+  
+  /* Performance Indicators */
+  .speed-line {
+    position: relative;
+  }
+  
+  .speed-line::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -20px;
+    width: 15px;
+    height: 2px;
+    background: hsl(var(--lime));
+    transform: translateY(-50%) skewX(-30deg);
+  }
+  
+  /* Brutalist Shadows */
+  .shadow-brutal {
+    box-shadow: var(--shadow-hard);
+  }
+  
+  .shadow-brutal-lg {
+    box-shadow: var(--shadow-hard-lg);
+  }
+  
+  .shadow-lime {
+    box-shadow: var(--shadow-colored-lime);
+  }
+  
+  .shadow-pink {
+    box-shadow: var(--shadow-colored-pink);
+  }
+  
+  .shadow-blue {
+    box-shadow: var(--shadow-colored-blue);
+  }
+  
+  /* Athletic Animations */
+  .snap-in {
+    animation: snap-in var(--transition-snap) ease-out;
+  }
+  
+  .spring-in {
+    animation: spring-in var(--transition-spring) ease-out;
+  }
+  
+  @keyframes snap-in {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @keyframes spring-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    50% {
+      transform: scale(1.05);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  
+  @keyframes float-up {
+    0% {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    50% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-100px);
+    }
+  }
+  
+  @keyframes pulse-glow {
+    0%, 100% {
+      box-shadow: 0 0 0 0 hsl(var(--hot-pink) / 0.4);
+    }
+    50% {
+      box-shadow: 0 0 0 8px hsl(var(--hot-pink) / 0);
+    }
+  }
+  
+  .float-emoji {
+    animation: float-up 3s ease-out infinite;
+  }
+  
+  .pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  
+  @keyframes gradient-shift {
+    0%, 100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+  
+  .animate-gradient-shift {
+    background-size: 200% 200%;
+    animation: gradient-shift 15s ease infinite;
+  }
+  
+  /* Story Mode Animations */
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-20px);
+    }
+  }
+  
+  @keyframes float-delayed {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(20px);
+    }
+  }
+  
+  @keyframes pulse-slow {
+    0%, 100% {
+      opacity: 0.3;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.5;
+      transform: scale(1.1);
+    }
+  }
+  
+  @keyframes twinkle {
+    0%, 100% {
+      opacity: 0.3;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.5);
+    }
+  }
+  
+  @keyframes confetti {
+    0% {
+      transform: translateY(0) rotate(0deg);
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(100vh) rotate(720deg);
+      opacity: 0;
+    }
+  }
+  
+  .animate-float {
+    animation: float 8s ease-in-out infinite;
+  }
+  
+  .animate-float-delayed {
+    animation: float-delayed 10s ease-in-out infinite;
+  }
+  
+  .animate-pulse-slow {
+    animation: pulse-slow 6s ease-in-out infinite;
+  }
+  
+  .animate-twinkle {
+    animation: twinkle 3s ease-in-out infinite;
+  }
+  
+  .animate-confetti {
+    animation: confetti linear infinite;
+  }
+}
