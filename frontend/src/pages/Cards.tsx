@@ -3,6 +3,7 @@ import { Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import html2canvas from "html2canvas";
 import Navigation from "@/components/Navigation";
+import Starfield from "@/components/Starfield";
 import { getAthleteProfile, getActivities } from "../services/stravaAPI";
 import { 
   calculateTotalDistance, 
@@ -276,10 +277,12 @@ const Cards = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-[#05040a]">
         <div className="text-center">
-          <div className="text-6xl animate-spin mb-6">🃏</div>
-          <p className="text-white font-bangers text-3xl tracking-widest animate-pulse">DEALING YOUR STATS...</p>
+          <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ dealing</p>
+          <p className="mt-3 font-grotesk text-4xl uppercase text-white">
+            Your card is <span className="font-condiment normal-case text-[#FFB84D]">printing…</span>
+          </p>
         </div>
       </div>
     );
@@ -287,160 +290,166 @@ const Cards = () => {
 
   if (error || !cardData) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-red-400 text-2xl font-bold">{error || "Failed to load data"}</div>
+      <div className="flex min-h-screen items-center justify-center bg-[#05040a] px-6 text-center">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ empty hand</p>
+          <p className="mt-3 font-grotesk text-4xl uppercase text-white">{error || "Failed to load data"}</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black relative overflow-hidden">
-      {/* Animated background - base layer */}
-      <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-purple-900/20 via-black to-black" />
-      
+    <div className="relative min-h-screen overflow-hidden bg-[#05040a]">
+      {/* Deep-space backdrop, same system as Wrap / Recap */}
+      <Starfield className="pointer-events-none absolute inset-0 h-full w-full" density={2.4} />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(142,123,232,0.12),transparent_60%)]" />
+
       {/* Navbar */}
       <Navigation />
 
       {/* Main Content */}
-      <div className="pt-20 pb-16 px-4 relative z-10 min-h-[calc(100vh-80px)] flex flex-col items-center justify-center">
-        
-        {/* Header - Simplified & Centered */}
-        <div className="text-center mb-12 max-w-2xl">
-          <h1 className="text-white font-bangers text-5xl md:text-7xl mb-4 uppercase tracking-wide leading-none">
-            YOUR <span className="bg-gradient-to-r from-[#CCFF00] to-[#00F0FF] bg-clip-text text-transparent">WRAPPED</span> CARD
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-sm flex-col items-center justify-center px-4 pb-16 pt-28">
+
+        {/* Header */}
+        <div className="mb-10 max-w-2xl text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">/ my card</p>
+          <h1 className="mt-4 font-grotesk text-5xl uppercase leading-[0.9] text-white md:text-6xl">
+            Your <span className="font-condiment normal-case tracking-normal text-[#FFB84D]">wrapped</span> card
           </h1>
-          <p className="text-gray-400 text-lg font-fredoka">
+          <p className="mt-4 font-mono text-sm text-white/55">
             Ready to share your 2025 story?
           </p>
         </div>
 
         {/* Card Container */}
-        <div className="flex flex-col items-center gap-8 w-full max-w-sm">
-            
-            {/* The Card */}
-            <div id="strava-card" ref={cardRef} className="relative w-full aspect-[9/16] bg-[#3a86ff] rounded-[32px] overflow-hidden border-[5px] border-black shadow-[15px_15px_0_#000000] flex flex-col p-5 group hover:scale-[1.02] transition-transform duration-300">
-              
-              {/* Background Pattern */}
-              <div className="absolute inset-0 opacity-10 pointer-events-none" 
-                   style={{ backgroundImage: 'radial-gradient(circle, #000 2px, transparent 2.5px)', backgroundSize: '20px 20px' }}>
+        <div className="flex w-full flex-col items-center gap-8">
+
+            {/* The Card — pastel butter, same Option B family as the Wrap cards.
+                NOTE for html2canvas: solid hexes + simple gradients only, no
+                backdrop-blur or color-mix inside this tree. */}
+            <div id="strava-card" ref={cardRef} className="relative flex aspect-[9/16] w-full flex-col overflow-hidden rounded-[32px] bg-[#FFE9A8] p-5 text-[#332800]">
+
+              {/* Paper sheen + dot texture */}
+              <div className="pointer-events-none absolute inset-0 opacity-50"
+                   style={{ background: 'radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255,255,255,0.7), transparent 60%)' }}>
+              </div>
+              <div className="pointer-events-none absolute inset-0 opacity-[0.08]"
+                   style={{ backgroundImage: 'radial-gradient(rgba(0,0,0,0.55) 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
               </div>
 
               {/* Header */}
-              <div className="relative z-10 flex justify-between items-start mb-2">
-                <div className="bg-black text-[#CCFF00] px-3 py-1 rounded-full border-2 border-black transform -rotate-2 shadow-[4px_4px_0_rgba(0,0,0,0.2)]">
-                  <span className="font-bangers tracking-wider text-lg">#2025</span>
+              <div className="relative z-10 mb-2 flex items-start justify-between">
+                <div className="rounded-full bg-[#332800] px-3 py-1">
+                  <span className="font-mono text-xs tracking-[0.2em] text-[#FFE9A8]">#2025</span>
                 </div>
-                <div className="flex flex-col items-end">
-                   <div className="text-black font-black tracking-tighter text-xl uppercase flex items-center gap-[2px] italic">
-                    RUNWR<span className="text-[#CCFF00] drop-shadow-[2px_2px_0_#000]">▲</span>PPED.ME
-                  </div>
+                <div className="font-grotesk text-xl uppercase tracking-tight text-[#332800]">
+                  RUNWRAPPED<span className="text-[#6E5510]">.ME</span>
                 </div>
               </div>
 
               {/* Main Content */}
-              <div className="relative z-10 flex-1 flex flex-col items-center text-center mt-1">
-                
+              <div className="relative z-10 mt-1 flex flex-1 flex-col items-center text-center">
+
                 {/* Profile Image */}
                 <div className="relative mb-4">
-                  <div className="w-32 h-32 rounded-full border-[5px] border-black overflow-hidden bg-white relative z-10">
+                  <div className="relative z-10 h-32 w-32 overflow-hidden rounded-full border-4 border-[#332800] bg-white">
                     {displayImage ? (
-                      <img 
-                        src={displayImage} 
-                        alt={cardData.name} 
-                        className="w-full h-full object-cover" 
+                      <img
+                        src={displayImage}
+                        alt={cardData.name}
+                        className="h-full w-full object-cover"
                         crossOrigin={displayImage.includes('/api/proxy') ? "anonymous" : undefined}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-black text-5xl font-bangers text-[#CCFF00]">
+                      <div className="flex h-full w-full items-center justify-center bg-[#332800] font-grotesk text-5xl text-[#FFE9A8]">
                         {cardData.name.charAt(0)}
                       </div>
                     )}
                   </div>
-                  {/* Decorative Elements behind profile */}
-                  <div className="absolute top-0 -right-4 text-4xl animate-bounce delay-700">✨</div>
-                  <div className="absolute bottom-0 -left-4 text-4xl animate-bounce">⚡</div>
+                  <div className="absolute -right-4 top-0 text-4xl">✨</div>
+                  <div className="absolute -left-4 bottom-0 text-4xl">⚡</div>
                 </div>
 
                 {/* Name & Title */}
-                <h2 className="font-bangers text-3xl text-white drop-shadow-[3px_3px_0_#000] uppercase tracking-wide mb-1 transform -rotate-1">
+                <h2 className="mb-1 font-grotesk text-3xl uppercase leading-none tracking-tight text-[#332800]">
                   @{cardData.username}
                 </h2>
-                <div className="flex flex-col items-center mb-6">
-                  <p className="font-bangers text-[#CCFF00] text-xl tracking-widest drop-shadow-[2px_2px_0_#000] transform -rotate-2">
-                    YOU THE BESH! 💅
+                <div className="mb-6 flex flex-col items-center">
+                  <p className="font-condiment text-3xl text-[#6E5510]">
+                    you the besh! 💅
                   </p>
                 </div>
 
                 {/* Row 1: Runs & Distance */}
-                <div className="grid grid-cols-2 gap-3 w-full mb-3">
+                <div className="mb-3 grid w-full grid-cols-2 gap-3">
                   {/* Total Runs */}
-                  <div className="bg-[#8338ec] rounded-[16px] p-3 border-[3px] border-black shadow-[3px_3px_0_#000] flex flex-col items-center justify-center transform hover:-translate-y-1 transition-transform">
-                    <span className="text-xl mb-1">👟</span>
-                    <span className="text-white font-bangers text-3xl leading-none whitespace-nowrap">
+                  <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#1C2A72] p-3">
+                    <span className="mb-1 text-xl">👟</span>
+                    <span className="whitespace-nowrap font-grotesk text-3xl leading-none text-white">
                       {cardData.totalRuns}
                     </span>
-                    <span className="text-white/80 font-fredoka text-[10px] uppercase font-bold whitespace-nowrap">Total Runs</span>
+                    <span className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.2em] text-white/60">Total Runs</span>
                   </div>
 
                   {/* Total Distance */}
-                  <div className="bg-black rounded-[16px] p-3 border-[3px] border-white/20 shadow-[3px_3px_0_#000] flex flex-col items-center justify-center transform hover:-translate-y-1 transition-transform relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#CCFF00] via-[#00F0FF] to-[#CCFF00]"></div>
-                    <span className="text-xl mb-1">📏</span>
+                  <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-[16px] bg-[#332800] p-3">
+                    <div className="absolute left-0 top-0 h-1 w-full bg-[#F5C518]"></div>
+                    <span className="mb-1 text-xl">📏</span>
                     <div className="flex items-baseline gap-1">
-                        <span className="text-white font-bangers text-3xl leading-none whitespace-nowrap">
+                        <span className="whitespace-nowrap font-grotesk text-3xl leading-none text-white">
                         {Math.round(cardData.totalDistance).toLocaleString()}
                         </span>
-                        <span className="text-[#CCFF00] font-bangers text-sm whitespace-nowrap">KM</span>
+                        <span className="whitespace-nowrap font-mono text-xs text-[#F5C518]">KM</span>
                     </div>
-                    <span className="text-white/60 font-fredoka text-[10px] uppercase font-bold whitespace-nowrap">Distance</span>
+                    <span className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.2em] text-white/60">Distance</span>
                   </div>
                 </div>
 
                 {/* Row 2: Calories, Mins, Regrets */}
-                <div className="grid grid-cols-3 gap-2 w-full">
+                <div className="grid w-full grid-cols-3 gap-2">
                   {/* Calories */}
-                  <div className="bg-[#ffbe0b] rounded-[16px] p-2 border-[3px] border-black shadow-[3px_3px_0_#000] flex flex-col items-center justify-center transform hover:-translate-y-1 transition-transform">
-                    <span className="text-lg mb-1">🔥</span>
-                    <span className="text-black font-bangers text-xl leading-none whitespace-nowrap">
+                  <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#FFD3B6] p-2">
+                    <span className="mb-1 text-lg">🔥</span>
+                    <span className="whitespace-nowrap font-grotesk text-xl leading-none text-[#3A1A0E]">
                       {(cardData.calories / 1000).toFixed(1)}k
                     </span>
-                    <span className="text-black/80 font-fredoka text-[8px] uppercase font-bold whitespace-nowrap">Cals</span>
+                    <span className="whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.2em] text-[#3A1A0E]/70">Cals</span>
                   </div>
 
                   {/* Total Minutes */}
-                  <div className="bg-[#ff006e] rounded-[16px] p-2 border-[3px] border-black shadow-[3px_3px_0_#000] flex flex-col items-center justify-center transform hover:-translate-y-1 transition-transform delay-75">
-                    <span className="text-lg mb-1">⏱️</span>
-                    <span className="text-white font-bangers text-xl leading-none whitespace-nowrap">
+                  <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#5E1B2E] p-2">
+                    <span className="mb-1 text-lg">⏱️</span>
+                    <span className="whitespace-nowrap font-grotesk text-xl leading-none text-white">
                       {cardData.totalMinutes.toLocaleString()}
                     </span>
-                    <span className="text-white/80 font-fredoka text-[8px] uppercase font-bold whitespace-nowrap">Mins</span>
+                    <span className="whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.2em] text-white/60">Mins</span>
                   </div>
 
                   {/* 0 Regrets */}
-                  <div className="bg-[#3a86ff] rounded-[16px] p-2 border-[3px] border-black shadow-[3px_3px_0_#000] flex flex-col items-center justify-center transform hover:-translate-y-1 transition-transform delay-150">
-                    <span className="text-lg mb-1">😎</span>
-                    <span className="text-white font-bangers text-xl leading-none whitespace-nowrap">
+                  <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#BEE1FF] p-2">
+                    <span className="mb-1 text-lg">😎</span>
+                    <span className="whitespace-nowrap font-grotesk text-xl leading-none text-[#0E2338]">
                       0
                     </span>
-                    <span className="text-white/80 font-fredoka text-[8px] uppercase font-bold whitespace-nowrap">Regrets</span>
+                    <span className="whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.2em] text-[#0E2338]/70">Regrets</span>
                   </div>
                 </div>
 
                 {/* Running Soul - Footer */}
                 {cardData.animal && (
-                  <div className="mt-4 w-full bg-white/10 rounded-2xl p-3 flex items-center gap-4 border border-white/20 backdrop-blur-sm">
-                    <div className={`w-14 h-14 rounded-full ${cardData.animal.color} flex items-center justify-center shrink-0 border-[3px] border-white shadow-md overflow-hidden relative`}>
-                       <div className={`absolute inset-0 ${cardData.animal.color} opacity-50`}></div>
-                       <img 
-                          src={cardData.animal.image} 
-                          alt={cardData.animal.animal}
-                          className="w-full h-full object-contain relative z-10 p-1.5"
-                          crossOrigin="anonymous"
+                  <div className="mt-4 flex w-full items-center gap-4 rounded-2xl border border-black/10 bg-black/[0.05] p-3">
+                    <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#332800] bg-white">
+                        <img
+                           src={cardData.animal.image}
+                           alt={cardData.animal.animal}
+                           className="relative z-10 h-full w-full object-contain p-1.5"
+                           crossOrigin="anonymous"
                         />
                     </div>
                     <div className="text-left leading-none">
-                      <p className="text-[10px] text-white/60 font-fredoka uppercase tracking-wider mb-1">Running Soul</p>
-                      <p className="text-white font-bangers text-2xl tracking-wide">{cardData.animal.name}</p>
+                      <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#6E5510]">Running Soul</p>
+                      <p className="font-grotesk text-2xl uppercase tracking-tight text-[#332800]">{cardData.animal.name}</p>
                     </div>
                   </div>
                 )}
@@ -450,25 +459,25 @@ const Cards = () => {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-4 w-full">
+            <div className="flex w-full gap-4">
               <Button
                 onClick={handleDownload}
-                className="flex-1 bg-[#CCFF00] hover:bg-[#b3e600] text-black font-bangers uppercase tracking-widest py-6 rounded-full shadow-lg hover:shadow-[#CCFF00]/20 transition-all flex items-center justify-center gap-2 text-xl"
+                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#FFB84D] py-6 font-grotesk text-xl uppercase tracking-wide text-black transition-transform hover:scale-[1.02]"
               >
-                <Download className="w-5 h-5" /> DOWNLOAD
+                <Download className="h-5 w-5" /> Download
               </Button>
               <Button
                 onClick={handleShare}
-                className="flex-1 bg-[#FF0066] hover:bg-[#e6005c] text-white font-bangers uppercase tracking-widest py-6 rounded-full shadow-lg hover:shadow-[#FF0066]/20 transition-all flex items-center justify-center gap-2 text-xl"
+                className="flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.05] py-6 font-grotesk text-xl uppercase tracking-wide text-white transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
               >
-                <Share2 className="w-5 h-5" /> SHARE
+                <Share2 className="h-5 w-5" /> Share
               </Button>
             </div>
 
             {/* Navigation Links - Minimal */}
             <div className="flex gap-6 pt-4">
-              <a href="/dashboard" className="text-white/60 hover:text-white font-bangers tracking-widest transition-colors">
-                ← BACK TO DASHBOARD
+              <a href="/dashboard" className="font-mono text-xs uppercase tracking-[0.25em] text-white/60 transition-colors hover:text-white">
+                ← Back to Hub
               </a>
             </div>
         </div>
