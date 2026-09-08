@@ -12,6 +12,7 @@ import NotFound from "./pages/NotFound";
 import Callback from "./pages/Callback";
 import DataTest from "./pages/DataTest";
 import Wrap from "./pages/Wrap";
+import Recap from "./pages/Recap";
 import Hub from "./pages/Hub";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -58,6 +59,14 @@ const App = () => (
             element={
               <ProtectedRoute>
                 <Wrap />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recap/:month?"
+            element={
+              <ProtectedRoute>
+                <Recap />
               </ProtectedRoute>
             }
           />

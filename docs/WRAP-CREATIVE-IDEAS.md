@@ -1,59 +1,57 @@
-# Wrap as a Journey — creative directions (yearly + monthly)
+# Wrap creative ideas — cinematic analogy cards (yearly + monthly)
 
-Small doc, big picture: right now Wrap is 20 beautiful but flat cards — every stat gets the same
-weight, so nothing feels like a *trip*. These ideas turn it into a journey with a start, middle,
-and payoff. Pick 2–3 per milestone; all reuse the existing `Card` / `StatBody` / GSAP engine.
+Direction: every stat card earns its own movie-poster moment. The analogy stops being a footnote
+panel and becomes the card — photo backdrop, texture, oversized type. No act structure; the
+existing 20-card track stays as-is. All ideas reuse `Card` / `StatBody` / GSAP.
 
-## What just got fixed (Wrap.tsx)
+## Shipped in Wrap.tsx (flagships: distance + time)
 
-- **`kilometers` overlap:** `StatBody` number used `leading-[0.78]` with the script unit glued on at
-  `mt-1`, so the condiment font collided with descenders (your screenshot). Now `leading-[0.9]`,
-  unit at `mt-3 leading-none`, number clamped to `12vh/8rem` so 4-digit years don't overflow.
-- **Great Wall problem:** fixed 21,196 km denominator made every real year read `0.23% conquered`
-  + "only 21,147 km to go 🥟" (wrong emoji, demotivating). Replaced with `pickDistanceAnalogy()` —
-  7 tiers (Lodhi loops → half → full marathon → Delhi-Meerut → Delhi-Jaipur → half-country →
-  Great Wall). 48.6 km now reads **"1.2× Full marathon — smashed"** with a progress bar that
-  actually fills. Same pattern should be copied to calories (slices are fine) and elevation
-  (Qutub Minar already scales well).
+- **`Card` gains `bgImage` + `bgOpacity` props.** Layers, bottom to top: photo (`cover`, center,
+  `saturate(1.1)`) → legibility wash in the card's own tint
+  (`linear-gradient(180deg, tintF2 → tintB8 → tintF2)`, dark cards get a black equivalent) →
+  faint diagonal texture (`repeating-linear-gradient 45deg`, 7% opacity) → existing sheen +
+  `dot-grid` → content on `z-10`. If the image 404s offline, the solid pastel is still the card.
+- **Distance (mint):** Great Wall photo (`Unsplash 1508804185872`, 28% opacity) under the mint
+  wash. Analogy type scaled up to hero: `text-5xl/6xl` number + `condiment 3xl/4xl` script word,
+  label at `text-xs tracking-[0.3em]`, thicker progress bar (`h-2.5`, `mt-5`).
+- **Time (sky):** Inception poster as backdrop (22% — deliberately lower, poster is high-contrast)
+  + enlarged poster thumb (`h-20 w-14`, shadow) + analogy rebuilt as hero type ("4.2× dream runs",
+  `text-5xl/6xl`) with eyebrow label "The Inception index" instead of the small mono sentence.
+- **Type-scale rule going forward:** hero stat stays biggest; analogy number is second-biggest
+  (`5xl/6xl` grotesk + `3xl/4xl` condiment kicker); explainer mono is smallest with
+  `leading-relaxed` so it never collides. Unit script (`kilometers`, `calories`) sits at
+  `mt-3 leading-none` — the earlier overlap fix.
 
-## Journey framing (applies to yearly + monthly)
+## Rollout to the remaining analogy cards (same recipe)
 
-1. **Three acts, not twenty cards.** Group the track: Act I "The Start" (intro, first run, early
-   habit), Act II "The Grind" (distance, time, elevation, streaks, peak month), Act III "The Proof"
-   (longest, fastest, animal, hall of fame, finale). Visual cue: background hue shifts per act
-   (dawn navy → day pastels → dusk maroon/emerald) via the existing Starfield + gradient overlays.
-   Cheap: interpolate overlay opacity on `onUpdate` progress.
-2. **A route line that draws itself.** Thin SVG path along the bottom progress dots that draws
-   (stroke-dashoffset tied to scroll progress) as you advance — "you are here" runner dot at the
-   head. Monthly version: 30 tick marks, run days filled.
-3. **Chapter title cards between acts.** One-line interstitials ("…then June happened.") — 2 extra
-   `Card`s, huge narrative payoff, near-zero code.
+- **Calories (peach):** pizza-slice close-up photo, 25% opacity; hero "87 slices earned"; keep
+  "≈ 11 whole pizzas 🇮🇹" as the mono subline. Tier above 20k cal → "thalis" copy variant.
+- **Longest (butter):** bridge photo for <15 km tier, marathon finish-line photo for 15 km+;
+  hero is already tiered (`× the bridge` / `× a marathon`) — just scale to `5xl/6xl` to match.
+- **Elevation (mint):** Qutub Minar photo below 1 km total, mountain-ridge photo above; hero
+  "6.8× the tower" already scales well.
+- **Fastest (maroon, dark card):** night-track photo at ~30% + dark wash; hero pace stays,
+  "outrun a T-Rex" line gets the condiment treatment.
+- Keep one texture per card max (diagonal *or* dots, not both loud) and one photo each —
+  restraint is what keeps pastels readable.
 
-## Data storytelling upgrades
+## Patterns & backgrounds (system, not one-offs)
 
-4. **Tiered analogies everywhere** (copy the distance fix): time → "X Inceptions" is fine above
-   10h, but below that use "Y football matches / Delhi Metro end-to-end rides"; calories → keep
-   pizza below 20k, switch to "thalis" / "marathon fuelling gels" above; elevation → Qutub below
-   1km, "Everest Base Camp (5,364m)" above. Rule: the comparison number should land in 15–300%.
-5. **Personal records as headlines, not tiles.** Fastest/longest cards get the run *name*, date,
-   and map chip pulled forward ("Race day! Airtel Delhi Half — Nov 2") instead of burying it.
-6. **Streak story > total story for monthly.** Monthly recap's hero stat should be active-days +
-   best streak, not raw km — keeps casual friends engaged (same logic as the Circles metric plan).
-7. **"You vs last month" deltas.** One line per recap card ("+12.4 km vs Aug ▲") — free if
-   `MonthlyStat` history exists, and it's the strongest re-open hook.
+- Light pastels: photo (20–30%) + tint wash + diagonal 7% + existing `dot-grid` 8%. Dark cards:
+  photo (~30%) + black wash + `dot-grid` 5%. One formula, every card.
+- Panels (`StatBody` bottom box) get `backdrop-blur-[1px]` where they sit over photos (time card
+  already does) so text never shimmers against detail.
+- New photos must be muted/gradient-friendly (landscapes, posters at low opacity) — never white
+  backgrounds, never high-frequency detail behind the hero number.
 
-## Animation / UI (small, GSAP-native)
+## Animation (keep, extend)
 
-8. **Counters already exist (`data-count`) — add odometer easing** (`power4.out`, 2s) + comma
-   grouping so 1,200 km rolls satisfyingly. Progress bars (`data-grow`) should animate width +
-   shimmer once, not just fill.
-9. **Map reveal:** epic-run card's `RunMapViz` path draws on enter (existing polyline → animate
-   stroke-dashoffset via ScrollTrigger `containerAnimation`). First-run card gets the same.
-10. **Parallax per card:** background washes drift at 0.3× scroll speed; foreground at 1×. Two
-    `gsap.to` lines in the existing `useGSAP` block.
-11. **Reduced-motion + mobile first:** every new animation goes inside the existing
-    `(prefers-reduced-motion: no-preference)` gate; test recap at 360px — stack analogy panels
-    under the number, never beside.
-12. **Finale payoff:** finale card gets confetti burst (canvas, ~40 particles, once) + "Share my
-    card" CTA that deep-links `/cards?month=` for monthly or yearly summary. The share *is* the
-    retention loop.
+- Odometer counters (`data-count`, `power4.out`, ~2s) + progress bars (`data-grow`) with a single
+  shimmer pass on enter — already wired to `containerAnimation`, just keep using both attributes
+  on every new hero number.
+- Map-path draw on epic-run + first-run cards (polyline `stroke-dashoffset` via ScrollTrigger).
+- Per-card parallax: washes at 0.3×, foreground at 1× — two lines in the existing `useGSAP` block.
+- Everything stays inside the `(prefers-reduced-motion: no-preference)` gate; finale keeps the
+  one-shot confetti + "Share my card" deep-link (`/cards?month=`).
+- Monthly recap inherits all of this free: same `Card`/`StatBody`, fewer cards, hero stat is
+  active-days/streak instead of raw km.
