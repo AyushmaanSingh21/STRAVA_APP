@@ -38,9 +38,9 @@ const SECTIONS: Section[] = [
   {
     title: "Leaderboard",
     blurb: "Race your friends. Monthly standings inside your circle.",
+    to: "/circles",
     Icon: Trophy,
     bg: "#5E1B2E", ink: "#F6E3E9", sub: "#CE8FA3", panel: "rgba(255,255,255,0.10)",
-    soon: true,
   },
   {
     title: "Roast Me",

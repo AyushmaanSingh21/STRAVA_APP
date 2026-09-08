@@ -89,6 +89,13 @@ app.use('/api/roast', roastRoutes);
 const proxyRoutes = require('./routes/proxy');
 app.use('/api/proxy', proxyRoutes);
 
+// Phase 2 Circles: monthly aggregates + friend leaderboards
+const statsRoutes = require('./routes/stats');
+app.use('/stats', statsRoutes);
+
+const circlesRoutes = require('./routes/circles');
+app.use('/circles', circlesRoutes);
+
 app.listen(PORT, () => {
   console.log(`Server listening on port ${PORT}`);
 });
