@@ -3,6 +3,10 @@
  * Activate by adding ?mock to the URL (e.g. http://localhost:8080/dashboard?mock)
  * No Strava tokens or backend required.
  *
+ * RUN-ONLY BASELINE: generated activities are all `type: "Run"`, so mock mode
+ * doubles as the clean reference for the run-only aggregates (PHASE-2-PLAN §3).
+ * Never add Walk/Ride entries here without updating the run-filter tests.
+ *
  * The flag is remembered for the rest of the browser session so in-app
  * navigation (which drops the query string) keeps using mock data.
  * Use ?mock=off to clear it.

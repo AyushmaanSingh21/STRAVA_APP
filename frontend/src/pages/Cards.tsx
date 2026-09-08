@@ -11,6 +11,7 @@ import {
   findPersonalRecords 
 } from "../utils/dataProcessor";
 import { assignAnimal } from "../utils/animalPersonality";
+import { isRunActivity } from "../utils/activityTypes";
 import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
 
 const Cards = () => {
@@ -75,7 +76,8 @@ const Cards = () => {
 
         if (isMockMode()) {
           const mockProfile = getMockProfile();
-          const mockActs = getMockActivities();
+          // Run-only: card stats must exclude Walk/Ride/etc. (PHASE-2-PLAN §3).
+          const mockActs = getMockActivities().filter(isRunActivity);
           const totalDistance = calculateTotalDistance(mockActs);
           const avgPaceNum = getAveragePace(mockActs);
           const totalMinutes = Math.round(mockActs.reduce((acc, c) => acc + c.moving_time, 0) / 60);
@@ -105,8 +107,10 @@ const Cards = () => {
         }
 
         const profile = await getAthleteProfile();
-        const activities = await getActivities(1, 200);
-        if (!profile || !activities) throw new Error("Failed to fetch data");
+        const rawActivities = await getActivities(1, 200);
+        if (!profile || !rawActivities) throw new Error("Failed to fetch data");
+        const activities = rawActivities.filter(isRunActivity);
+        if (!activities.length) throw new Error("No runs found. Log a run on Strava and come back!");
 
         const totalDistance = calculateTotalDistance(activities);
         const totalTime = calculateTotalTime(activities);

@@ -8,6 +8,7 @@ import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getAllActivities, getAthleteClubs } from "@/services/stravaAPI";
 import { isMockMode, getMockProfile, getMockActivities, getMockClubs } from "@/utils/mockData";
 import { assignAnimal } from "@/utils/animalPersonality";
+import { isRunActivity } from "@/utils/activityTypes";
 import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace } from "@/components/wrapCards";
 import RunMapViz from "@/components/RunMapViz";
 import Starfield from "@/components/Starfield";
@@ -48,25 +49,26 @@ const useWrapData = () => {
 
 const useWrapStats = (activities: any[], profile: any) =>
   useMemo(() => {
-    if (!activities.length) return null;
+    // Run-only: Walk/Ride/etc. must never inflate totals (see PHASE-2-PLAN §3).
+    const runs = activities.filter(isRunActivity);
+    if (!runs.length) return null;
 
-    const totalKm = activities.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
-    const totalMinutes = Math.floor(activities.reduce((s, a) => s + (a.moving_time || 0), 0) / 60);
-    const calories = Math.round(activities.reduce((acc, c) => {
+    const totalKm = runs.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
+    const totalMinutes = Math.floor(runs.reduce((s, a) => s + (a.moving_time || 0), 0) / 60);
+    const calories = Math.round(runs.reduce((acc, c) => {
       if (c.calories) return acc + c.calories;
       if (c.kilojoules) return acc + c.kilojoules * 0.239;
       return acc + (c.distance || 0) / 1000 * 60;
     }, 0));
-    const elevation = Math.round(activities.reduce((s, a) => s + (a.total_elevation_gain || 0), 0));
+    const elevation = Math.round(runs.reduce((s, a) => s + (a.total_elevation_gain || 0), 0));
 
-    const runs = activities.filter((a: any) => a.type === "Run");
     const paceOf = (a: any) => (a.moving_time / 60) / (a.distance / 1000);
     const fastest = [...runs].sort((a, b) => (b.average_speed || 0) - (a.average_speed || 0))[0];
     const topLongestRuns = [...runs].sort((a, b) => (b.distance || 0) - (a.distance || 0)).slice(0, 3);
     const firstRun = [...runs].sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())[0];
 
     const monthMap: Record<number, number> = {};
-    activities.forEach((a) => {
+    runs.forEach((a) => {
       const m = new Date(a.start_date_local).getMonth();
       monthMap[m] = (monthMap[m] || 0) + 1;
     });
@@ -74,9 +76,9 @@ const useWrapStats = (activities: any[], profile: any) =>
     const bestMonthName = new Date(2025, Number(bestMonthIdx)).toLocaleString("en-US", { month: "long" });
     const bestMonthCount = monthMap[Number(bestMonthIdx)] || 0;
 
-    const runDates = new Set(activities.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]));
+    const runDates = new Set(runs.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]));
 
-    const dates = activities.map((a) => new Date(a.start_date));
+    const dates = runs.map((a) => new Date(a.start_date));
     const weeks = Math.max(1, Math.ceil(
       (Math.max(...dates.map((d) => d.getTime())) - Math.min(...dates.map((d) => d.getTime()))) / (1000 * 60 * 60 * 24 * 7)
     ));
@@ -84,7 +86,7 @@ const useWrapStats = (activities: any[], profile: any) =>
     const animal = assignAnimal(avgPace, totalKm / weeks);
 
     let beats = 0, steps = 0;
-    activities.forEach((a) => {
+    runs.forEach((a) => {
       const mins = (a.moving_time || 0) / 60;
       beats += (a.average_heartrate || 150) * mins;
       const cadence = a.average_cadence || 0;
@@ -101,12 +103,13 @@ const useWrapStats = (activities: any[], profile: any) =>
 
 const useBadges = (activities: any[]) =>
   useMemo(() => {
-    if (!activities.length) return [];
-    const totalDistanceKm = activities.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
-    const totalRuns = activities.length;
-    const longestRunKm = Math.max(...activities.map((a) => a.distance || 0)) / 1000;
+    const runs = activities.filter(isRunActivity);
+    if (!runs.length) return [];
+    const totalDistanceKm = runs.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
+    const totalRuns = runs.length;
+    const longestRunKm = Math.max(...runs.map((a) => a.distance || 0)) / 1000;
 
-    const uniqueDates = [...new Set(activities.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]))].sort();
+    const uniqueDates = [...new Set(runs.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]))].sort();
     let maxStreak = 0, current = 0, prev: string | null = null;
     for (const d of uniqueDates) {
       if (prev) {
@@ -134,8 +137,11 @@ const useBadges = (activities: any[]) =>
 
 const Wrap = () => {
   const { loading, profile, activities, clubs } = useWrapData();
-  const stats = useWrapStats(activities, profile);
-  const badges = useBadges(activities);
+  // Run-only view of the year: every count below (pixel grid, totals card)
+  // derives from this list, so non-run sports never appear.
+  const runActivities = useMemo(() => activities.filter(isRunActivity), [activities]);
+  const stats = useWrapStats(runActivities, profile);
+  const badges = useBadges(runActivities);
   const rootRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const snapPointsRef = useRef<number[]>([]);
@@ -570,13 +576,13 @@ const Wrap = () => {
               </div>
               <div className="text-right">
                 <Label>Active days</Label>
-                <p className="font-grotesk text-3xl text-[#ccff00]">{activities.length}</p>
+                <p className="font-grotesk text-3xl text-[#ccff00]">{runActivities.length}</p>
               </div>
             </div>
             <div className="grid flex-1 grid-cols-3 gap-2 overflow-y-auto py-4 md:grid-cols-4 lg:grid-cols-6">
               {months.map((month, mIdx) => {
                 const daysInMonth = new Date(year, mIdx + 1, 0).getDate();
-                const runCount = activities.filter((a) => new Date(a.start_date_local).getMonth() === mIdx).length;
+                const runCount = runActivities.filter((a) => new Date(a.start_date_local).getMonth() === mIdx).length;
                 const hasRuns = runCount > 0;
                 return (
                   <div key={month} className={`group rounded-xl border p-2 transition-colors duration-300 ${hasRuns ? "border-[#ccff00]/25 hover:border-[#ccff00]/70" : "border-white/[0.06]"} bg-white/[0.02]`}>
@@ -711,7 +717,7 @@ const Wrap = () => {
             <div className="text-center">
               <Label>Not just kilometers. Not just calories.</Label>
               <p className="mt-4 font-grotesk text-[80px] leading-none text-white sm:text-[130px] md:text-[170px]">
-                <span data-count={activities.length}>0</span>
+                <span data-count={runActivities.length}>0</span>
               </p>
               <p className="font-condiment text-4xl text-[#FFB84D] md:text-5xl">moments you chose yourself.</p>
             </div>
