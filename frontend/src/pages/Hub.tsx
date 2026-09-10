@@ -22,10 +22,10 @@ const SECTIONS: Section[] = [
   {
     title: "Monthly Recap",
     blurb: "Your last 30 days, wrapped. Distance, streaks and the month's best run.",
+    to: "/recap",
     Icon: CalendarDays,
     bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", panel: "rgba(255,255,255,0.10)",
     wide: true,
-    soon: true,
   },
   {
     title: "Yearly Wrap",
@@ -38,9 +38,9 @@ const SECTIONS: Section[] = [
   {
     title: "Leaderboard",
     blurb: "Race your friends. Monthly standings inside your circle.",
+    to: "/circles",
     Icon: Trophy,
     bg: "#5E1B2E", ink: "#F6E3E9", sub: "#CE8FA3", panel: "rgba(255,255,255,0.10)",
-    soon: true,
   },
   {
     title: "Roast Me",

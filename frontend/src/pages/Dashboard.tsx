@@ -14,6 +14,7 @@ import {
   findPersonalRecords,
 } from "@/utils/dataProcessor";
 import { assignAnimal } from "@/utils/animalPersonality";
+import { isRunActivity } from "@/utils/activityTypes";
 import { isMockMode, getMockProfile, getMockActivities, getMockClubs } from "@/utils/mockData";
 
 const ScrollReveal = ({ children, className = "", delay = 0 }: { children: React.ReactNode, className?: string, delay?: number }) => {
@@ -107,7 +108,8 @@ const Dashboard = () => {
         if (isMockMode()) {
           setProfile(getMockProfile());
           setClubs(getMockClubs());
-          setActivities(getMockActivities());
+          // Run-only: non-run sports never enter dashboard state (PHASE-2-PLAN §3).
+          setActivities(getMockActivities().filter(isRunActivity));
           setLastSynced(new Date().toLocaleTimeString());
           setLoading(false);
           return;
@@ -124,11 +126,12 @@ const Dashboard = () => {
         const userClubs = await getAthleteClubs();
         setClubs(userClubs || []);
         
-        // Fetch ALL activities for 2025 (handles pagination > 200)
-        const acts = (await getAllActivities(2025)) || [];
-        
+        // Fetch ALL activities for 2025 (handles pagination > 200),
+        // then keep runs only — every stat below assumes run data.
+        const acts = ((await getAllActivities(2025)) || []).filter(isRunActivity);
+
         if (!Array.isArray(acts) || acts.length === 0) {
-          throw new Error("No activities found for 2025. Start running to see your stats!");
+          throw new Error("No runs found for 2025. Log a run on Strava and come back!");
         }
         setActivities(acts);
         setLastSynced(new Date().toLocaleTimeString());

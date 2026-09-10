@@ -1,26 +1,39 @@
 /**
- * Utility functions to process Strava activity data
+ * Utility functions to process Strava activity data.
+ *
+ * RUN-ONLY CONTRACT: every aggregate in this file defaults to run-type
+ * activities (see `activityTypes.ts` — Run/TrailRun/VirtualRun). Walk/Ride/
+ * Hike/Swim data must never leak into totals. Pass `{ includeAll: true }`
+ * only for an explicit all-sports view (none exists today).
  */
+import { isRunActivity } from "./activityTypes";
+
+const onlyRuns = (activities, { includeAll = false } = {}) =>
+  includeAll ? activities ?? [] : (activities ?? []).filter(isRunActivity);
 
 /**
- * Sum all activity distances in kilometers
+ * Sum all activity distances in kilometers (run-only by default)
  * @param {Array<any>} activities
+ * @param {{ includeAll?: boolean }} [opts]
  * @returns {number}
  */
-export const calculateTotalDistance = (activities) => {
-  if (!Array.isArray(activities) || activities.length === 0) return 0;
-  const meters = activities.reduce((sum, a) => sum + (Number(a?.distance) || 0), 0);
+export const calculateTotalDistance = (activities, opts) => {
+  const list = onlyRuns(activities, opts);
+  if (list.length === 0) return 0;
+  const meters = list.reduce((sum, a) => sum + (Number(a?.distance) || 0), 0);
   return +(meters / 1000).toFixed(2);
 };
 
 /**
- * Sum all moving_time in hours
+ * Sum all moving_time in hours (run-only by default)
  * @param {Array<any>} activities
+ * @param {{ includeAll?: boolean }} [opts]
  * @returns {number}
  */
-export const calculateTotalTime = (activities) => {
-  if (!Array.isArray(activities) || activities.length === 0) return 0;
-  const seconds = activities.reduce((sum, a) => sum + (Number(a?.moving_time) || 0), 0);
+export const calculateTotalTime = (activities, opts) => {
+  const list = onlyRuns(activities, opts);
+  if (list.length === 0) return 0;
+  const seconds = list.reduce((sum, a) => sum + (Number(a?.moving_time) || 0), 0);
   return +(seconds / 3600).toFixed(2);
 };
 
@@ -31,7 +44,7 @@ export const calculateTotalTime = (activities) => {
  */
 export const getAveragePace = (activities) => {
   if (!Array.isArray(activities) || activities.length === 0) return null;
-  const runs = activities.filter((a) => a?.type === "Run");
+  const runs = activities.filter(isRunActivity);
   if (runs.length === 0) return null;
   const totalMovingSec = runs.reduce((s, a) => s + (Number(a?.moving_time) || 0), 0);
   const totalKm = runs.reduce((s, a) => s + ((Number(a?.distance) || 0) / 1000), 0);
@@ -49,7 +62,7 @@ export const findPersonalRecords = (activities) => {
   if (!Array.isArray(activities) || activities.length === 0) {
     return { longestRun: null, fastestPaceRun: null, mostElevation: null };
   }
-  const runs = activities.filter((a) => a?.type === "Run");
+  const runs = activities.filter(isRunActivity);
   const longestRun = runs.length
     ? runs.reduce((best, a) => ((a?.distance || 0) > (best?.distance || 0) ? a : best), runs[0])
     : null;
@@ -73,14 +86,17 @@ export const findPersonalRecords = (activities) => {
 
 /**
  * Group activities by month with totals (distance km, time hours, elevation m, count)
+ * Run-only by default.
  * @param {Array<any>} activities
+ * @param {{ includeAll?: boolean }} [opts]
  * @returns {Array<{ month: string, totalKm: number, totalHours: number, totalElevation: number, count: number }>} chronologically sorted
  */
-export const getMonthlyStats = (activities) => {
-  if (!Array.isArray(activities) || activities.length === 0) return [];
+export const getMonthlyStats = (activities, opts) => {
+  const list = onlyRuns(activities, opts);
+  if (list.length === 0) return [];
   const buckets = new Map();
 
-  for (const a of activities) {
+  for (const a of list) {
     const start = a?.start_date || a?.start_date_local;
     const date = start ? new Date(start) : null;
     if (!date) continue;

@@ -8,16 +8,11 @@ import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getAllActivities, getAthleteClubs } from "@/services/stravaAPI";
 import { isMockMode, getMockProfile, getMockActivities, getMockClubs } from "@/utils/mockData";
 import { assignAnimal } from "@/utils/animalPersonality";
+import { isRunActivity } from "@/utils/activityTypes";
+import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace } from "@/components/wrapCards";
 import RunMapViz from "@/components/RunMapViz";
 import Starfield from "@/components/Starfield";
 import maskImage from "@/assets/paoel.jpg";
-
-const fmtPace = (paceMinPerKm: number) => {
-  if (!paceMinPerKm || !isFinite(paceMinPerKm)) return "-";
-  const m = Math.floor(paceMinPerKm);
-  const s = Math.round((paceMinPerKm - m) * 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
-};
 
 // ---------- data ----------
 
@@ -54,25 +49,26 @@ const useWrapData = () => {
 
 const useWrapStats = (activities: any[], profile: any) =>
   useMemo(() => {
-    if (!activities.length) return null;
+    // Run-only: Walk/Ride/etc. must never inflate totals (see PHASE-2-PLAN §3).
+    const runs = activities.filter(isRunActivity);
+    if (!runs.length) return null;
 
-    const totalKm = activities.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
-    const totalMinutes = Math.floor(activities.reduce((s, a) => s + (a.moving_time || 0), 0) / 60);
-    const calories = Math.round(activities.reduce((acc, c) => {
+    const totalKm = runs.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
+    const totalMinutes = Math.floor(runs.reduce((s, a) => s + (a.moving_time || 0), 0) / 60);
+    const calories = Math.round(runs.reduce((acc, c) => {
       if (c.calories) return acc + c.calories;
       if (c.kilojoules) return acc + c.kilojoules * 0.239;
       return acc + (c.distance || 0) / 1000 * 60;
     }, 0));
-    const elevation = Math.round(activities.reduce((s, a) => s + (a.total_elevation_gain || 0), 0));
+    const elevation = Math.round(runs.reduce((s, a) => s + (a.total_elevation_gain || 0), 0));
 
-    const runs = activities.filter((a: any) => a.type === "Run");
     const paceOf = (a: any) => (a.moving_time / 60) / (a.distance / 1000);
     const fastest = [...runs].sort((a, b) => (b.average_speed || 0) - (a.average_speed || 0))[0];
     const topLongestRuns = [...runs].sort((a, b) => (b.distance || 0) - (a.distance || 0)).slice(0, 3);
     const firstRun = [...runs].sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())[0];
 
     const monthMap: Record<number, number> = {};
-    activities.forEach((a) => {
+    runs.forEach((a) => {
       const m = new Date(a.start_date_local).getMonth();
       monthMap[m] = (monthMap[m] || 0) + 1;
     });
@@ -80,9 +76,9 @@ const useWrapStats = (activities: any[], profile: any) =>
     const bestMonthName = new Date(2025, Number(bestMonthIdx)).toLocaleString("en-US", { month: "long" });
     const bestMonthCount = monthMap[Number(bestMonthIdx)] || 0;
 
-    const runDates = new Set(activities.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]));
+    const runDates = new Set(runs.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]));
 
-    const dates = activities.map((a) => new Date(a.start_date));
+    const dates = runs.map((a) => new Date(a.start_date));
     const weeks = Math.max(1, Math.ceil(
       (Math.max(...dates.map((d) => d.getTime())) - Math.min(...dates.map((d) => d.getTime()))) / (1000 * 60 * 60 * 24 * 7)
     ));
@@ -90,7 +86,7 @@ const useWrapStats = (activities: any[], profile: any) =>
     const animal = assignAnimal(avgPace, totalKm / weeks);
 
     let beats = 0, steps = 0;
-    activities.forEach((a) => {
+    runs.forEach((a) => {
       const mins = (a.moving_time || 0) / 60;
       beats += (a.average_heartrate || 150) * mins;
       const cadence = a.average_cadence || 0;
@@ -107,12 +103,13 @@ const useWrapStats = (activities: any[], profile: any) =>
 
 const useBadges = (activities: any[]) =>
   useMemo(() => {
-    if (!activities.length) return [];
-    const totalDistanceKm = activities.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
-    const totalRuns = activities.length;
-    const longestRunKm = Math.max(...activities.map((a) => a.distance || 0)) / 1000;
+    const runs = activities.filter(isRunActivity);
+    if (!runs.length) return [];
+    const totalDistanceKm = runs.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
+    const totalRuns = runs.length;
+    const longestRunKm = Math.max(...runs.map((a) => a.distance || 0)) / 1000;
 
-    const uniqueDates = [...new Set(activities.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]))].sort();
+    const uniqueDates = [...new Set(runs.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]))].sort();
     let maxStreak = 0, current = 0, prev: string | null = null;
     for (const d of uniqueDates) {
       if (prev) {
@@ -136,134 +133,15 @@ const useBadges = (activities: any[]) =>
     ];
   }, [activities]);
 
-// ---------- card shells ----------
-
-const cardBase =
-  "wrap-card relative flex h-[min(84vh,700px)] shrink-0 flex-col overflow-hidden rounded-[24px] border border-white/[0.07] bg-[#141317] will-change-transform";
-const cardPad = "p-6 sm:p-8 md:p-10";
-
-// Option B (bold) card palettes. Light pastels use dark ink; `dark: true`
-// themes are deep, saturated colours that use light ink instead.
-type BoldTheme = { bg: string; ink: string; sub: string; dark?: boolean };
-const BOLD_THEMES: Record<string, BoldTheme> = {
-  // light pastels (dark ink)
-  mint: { bg: "#B8EAD6", ink: "#0E2A22", sub: "#2C5E4E" },
-  peach: { bg: "#FFD3B6", ink: "#3A1A0E", sub: "#7A3A22" },
-  lavender: { bg: "#D6CCF5", ink: "#221A3A", sub: "#4A3C7A" },
-  sky: { bg: "#BEE1FF", ink: "#0E2338", sub: "#2C4E70" },
-  butter: { bg: "#FFE9A8", ink: "#332800", sub: "#6E5510" },
-  rose: { bg: "#FBC9D8", ink: "#3A0E1E", sub: "#7A2C46" },
-  aqua: { bg: "#B4E7E4", ink: "#0A2A28", sub: "#276460" },
-  lilac: { bg: "#E3CFF2", ink: "#2E163A", sub: "#5C3A72" },
-  sage: { bg: "#D4E7C5", ink: "#1E2A12", sub: "#47632C" },
-  periwinkle: { bg: "#C9CFFB", ink: "#17193A", sub: "#3C4185" },
-  yellow: { bg: "#F5C518", ink: "#2E2600", sub: "#6E5B10" },
-  // deep / saturated (light ink)
-  red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
-  navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },
-  emerald: { bg: "#1B5E43", ink: "#E7F6EF", sub: "#8FC8AF", dark: true },
-  maroon: { bg: "#5E1B2E", ink: "#F6E3E9", sub: "#CE8FA3", dark: true },
-};
-
-const Card = ({ index, label, accent = "#FFB84D", children, wide = false, className = "", bold, fill = false }: {
-  index: number; label: string; accent?: string; children: React.ReactNode; wide?: boolean; className?: string;
-  /** Option B — set to a BOLD_THEMES key for a fully-coloured pastel card */
-  bold?: keyof typeof BOLD_THEMES;
-  /** fill = content spans the full card top→bottom (child controls distribution) instead of being vertically centred */
-  fill?: boolean;
-}) => {
-  const theme = bold ? BOLD_THEMES[bold] : null;
-  const boldStyle = theme
-    ? ({
-        background: theme.bg,
-        color: theme.ink,
-        borderColor: theme.dark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
-        ["--ink" as string]: theme.ink,
-        ["--sub" as string]: theme.sub,
-        ["--panel" as string]: theme.dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
-        ["--panel-brd" as string]: theme.dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.10)",
-      } as React.CSSProperties)
-    : undefined;
-
-  return (
-    <article
-      data-card
-      data-bold={bold ? "" : undefined}
-      className={`${cardBase} ${cardPad} ${wide ? "w-[min(96vw,1020px)]" : "w-[min(88vw,470px)]"} ${className}`}
-      style={boldStyle}
-    >
-      {theme ? (
-        theme.dark ? (
-          /* Deep colour: soft top light + a little bottom depth */
-          <>
-            <div className="pointer-events-none absolute inset-0"
-              style={{ background: `radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255,255,255,0.12), transparent 60%)` }} />
-            <div className="pointer-events-none absolute inset-0"
-              style={{ background: `linear-gradient(180deg, transparent 55%, rgba(0,0,0,0.22))` }} />
-            <div className="pointer-events-none absolute inset-0 dot-grid opacity-[0.05]" />
-          </>
-        ) : (
-          /* Light pastel: paper sheen from the top */
-          <>
-            <div className="pointer-events-none absolute inset-0 opacity-[0.5]"
-              style={{ background: `radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255,255,255,0.7), transparent 60%)` }} />
-            <div className="pointer-events-none absolute inset-0 dot-grid opacity-[0.08]" />
-          </>
-        )
-      ) : (
-        /* Option A: dark card with a tinted colour wash */
-        <>
-          <div className="pointer-events-none absolute inset-0"
-            style={{ background: `linear-gradient(160deg, ${accent}2e 0%, #141317 58%)` }} />
-          <div className="pointer-events-none absolute inset-0"
-            style={{ background: `radial-gradient(ellipse 80% 45% at 50% 0%, ${accent}12, transparent 70%)` }} />
-        </>
-      )}
-
-      {/* label row */}
-      <div className="relative z-10 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.3em]">
-        <span style={{ color: theme ? theme.sub : accent }}>/ {String(index).padStart(2, "0")}</span>
-        <span style={theme ? { color: theme.sub, opacity: 0.75 } : undefined} className={theme ? "" : "text-white/35"}>{label}</span>
-      </div>
-      <div className={`relative z-10 mt-6 flex flex-1 flex-col ${fill ? "" : "justify-center"}`}>{children}</div>
-    </article>
-  );
-};
-
-// Stat card body: big number pinned to the top, a larger refined comparison
-// panel pinned to the bottom — so the vertical space actually gets used.
-const StatBody = ({ bold, eyebrow, value, unit, children }: {
-  bold: keyof typeof BOLD_THEMES; eyebrow: string; value: React.ReactNode; unit: string; children: React.ReactNode;
-}) => {
-  const t = BOLD_THEMES[bold];
-  return (
-    <div className="flex h-full flex-col">
-      <div className="pt-1">
-        <p className="font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: t.sub }}>{eyebrow}</p>
-        <p className="mt-3 font-grotesk leading-[0.78] text-[clamp(5rem,15vh,9.5rem)]" style={{ color: t.ink }}>{value}</p>
-        <p className="mt-1 font-condiment text-4xl md:text-5xl" style={{ color: t.sub }}>{unit}</p>
-      </div>
-      <div className="mt-auto rounded-3xl border p-6 md:p-7" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
-        {children}
-      </div>
-    </div>
-  );
-};
-
-const Script = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <span className={`font-condiment text-[#FFB84D] ${className}`}>{children}</span>
-);
-
-const Label = ({ children }: { children: React.ReactNode }) => (
-  <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/40">{children}</p>
-);
-
 // ---------- page ----------
 
 const Wrap = () => {
   const { loading, profile, activities, clubs } = useWrapData();
-  const stats = useWrapStats(activities, profile);
-  const badges = useBadges(activities);
+  // Run-only view of the year: every count below (pixel grid, totals card)
+  // derives from this list, so non-run sports never appear.
+  const runActivities = useMemo(() => activities.filter(isRunActivity), [activities]);
+  const stats = useWrapStats(runActivities, profile);
+  const badges = useBadges(runActivities);
   const rootRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const snapPointsRef = useRef<number[]>([]);
@@ -504,27 +382,57 @@ const Wrap = () => {
           </Card>
 
           {/* 2 · DISTANCE — Option B (bold: mint) */}
-          <Card index={2} label="Distance" bold="mint" fill>
+          <Card
+            index={2}
+            label="Distance"
+            bold="mint"
+            fill
+            bgImage="https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=900&q=70&auto=format&fit=crop"
+            bgOpacity={0.28}
+          >
             <StatBody bold="mint" eyebrow="Total distance" unit="kilometers"
               value={<span data-count={s.totalKm} data-decimals="1">0</span>}>
-              <div className="flex items-start gap-4">
-                <span className="text-4xl md:text-5xl">🏯</span>
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#2C5E4E]">Great Wall of China</p>
-                  <p className="mt-2 font-grotesk text-3xl leading-none text-[#0E2A22] md:text-4xl">
-                    {((s.totalKm / 21196) * 100).toFixed(2)}%{" "}
-                    <span className="font-condiment text-2xl text-[#2C5E4E] md:text-3xl">conquered</span>
-                  </p>
-                  <p className="mt-2 font-mono text-sm text-[#0E2A22]/75">
-                    {s.totalKm.toFixed(0)} of 21,196 km — only {Math.max(0, 21196 - s.totalKm).toFixed(0)} km to go 🥟
-                  </p>
-                </div>
-              </div>
+              {(() => {
+                const a = pickDistanceAnalogy(s.totalKm);
+                const done = a.times >= 1;
+                return (
+                  <div>
+                    <div className="flex items-start gap-4">
+                      <span className="text-4xl md:text-5xl">{a.emoji}</span>
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs uppercase tracking-[0.3em] text-[#2C5E4E]">{a.label}</p>
+                        <p className="mt-2 font-grotesk text-5xl leading-[0.9] tracking-tight text-[#0E2A22] md:text-6xl">
+                          {done ? `${a.times.toFixed(1)}×` : `${a.pct.toFixed(0)}%`}{" "}
+                          <span className="font-condiment text-3xl font-normal tracking-normal text-[#2C5E4E] md:text-4xl">
+                            {done ? "smashed" : "there"}
+                          </span>
+                        </p>
+                        <p className="mt-3 font-mono text-sm leading-relaxed text-[#0E2A22]/75">
+                          {s.totalKm.toFixed(1)} km total · {a.blurb} ({a.km.toLocaleString()} km)
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-black/10">
+                      <div
+                        className="h-full rounded-full bg-[#0E2A22]"
+                        data-grow={Math.min(100, a.pct)}
+                        style={{ width: `${Math.min(100, a.pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
             </StatBody>
           </Card>
 
           {/* 3 · TIME — Option B (bold: sky) */}
-          <Card index={3} label="Time on feet" bold="sky">
+          <Card
+            index={3}
+            label="Time on feet"
+            bold="sky"
+            bgImage="https://image.tmdb.org/t/p/w780/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg"
+            bgOpacity={0.22}
+          >
             <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#2C4E70]">Time on feet</p>
             <div className="mt-3 text-center">
               <div className="flex items-baseline justify-center gap-2">
@@ -535,17 +443,20 @@ const Wrap = () => {
               </div>
               <p className="font-condiment text-4xl text-[#2C4E70]">pure grind</p>
             </div>
-            <div className="mt-8 rounded-2xl border border-black/10 bg-black/[0.04] p-5">
+            <div className="mt-8 rounded-2xl border border-black/10 bg-black/[0.04] p-5 backdrop-blur-[1px]">
               <div className="flex items-center gap-4">
-                <div className="h-16 w-11 shrink-0 overflow-hidden rounded-md border border-black/10">
-                  <img src="https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg" alt="Inception" className="h-full w-full object-cover" />
+                <div className="h-20 w-14 shrink-0 overflow-hidden rounded-md border border-black/10 shadow-md">
+                  <img src="https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg" alt="Inception movie poster" className="h-full w-full object-cover" loading="lazy" />
                 </div>
-                <p className="font-mono text-sm text-[#0E2338]/80">
-                  Like watching <span className="font-bold text-[#0E2338]">Inception</span>{" "}
-                  <span className="font-bold text-[#0E2338]">{(s.totalMinutes / 148).toFixed(1)}×</span>
-                </p>
+                <div className="min-w-0">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#2C4E70]">The Inception index</p>
+                  <p className="mt-1 font-grotesk text-5xl leading-[0.9] tracking-tight text-[#0E2338] md:text-6xl">
+                    {(s.totalMinutes / 148).toFixed(1)}×{" "}
+                    <span className="font-condiment text-3xl font-normal text-[#2C4E70] md:text-4xl">dream runs</span>
+                  </p>
+                </div>
               </div>
-              <p className="mt-3 font-mono text-xs italic text-[#0E2338]/55">"You mustn't be afraid to dream a little bigger, darling."</p>
+              <p className="mt-3 font-mono text-xs italic leading-relaxed text-[#0E2338]/60">"You mustn't be afraid to dream a little bigger, darling."</p>
             </div>
           </Card>
 
@@ -665,13 +576,13 @@ const Wrap = () => {
               </div>
               <div className="text-right">
                 <Label>Active days</Label>
-                <p className="font-grotesk text-3xl text-[#ccff00]">{activities.length}</p>
+                <p className="font-grotesk text-3xl text-[#ccff00]">{runActivities.length}</p>
               </div>
             </div>
             <div className="grid flex-1 grid-cols-3 gap-2 overflow-y-auto py-4 md:grid-cols-4 lg:grid-cols-6">
               {months.map((month, mIdx) => {
                 const daysInMonth = new Date(year, mIdx + 1, 0).getDate();
-                const runCount = activities.filter((a) => new Date(a.start_date_local).getMonth() === mIdx).length;
+                const runCount = runActivities.filter((a) => new Date(a.start_date_local).getMonth() === mIdx).length;
                 const hasRuns = runCount > 0;
                 return (
                   <div key={month} className={`group rounded-xl border p-2 transition-colors duration-300 ${hasRuns ? "border-[#ccff00]/25 hover:border-[#ccff00]/70" : "border-white/[0.06]"} bg-white/[0.02]`}>
@@ -806,7 +717,7 @@ const Wrap = () => {
             <div className="text-center">
               <Label>Not just kilometers. Not just calories.</Label>
               <p className="mt-4 font-grotesk text-[80px] leading-none text-white sm:text-[130px] md:text-[170px]">
-                <span data-count={activities.length}>0</span>
+                <span data-count={runActivities.length}>0</span>
               </p>
               <p className="font-condiment text-4xl text-[#FFB84D] md:text-5xl">moments you chose yourself.</p>
             </div>

@@ -1,0 +1,710 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Flame, MapPin } from "lucide-react";
+import { getAthleteProfile, getActivitiesByRange } from "@/services/stravaAPI";
+import { syncMonthlyStat } from "@/services/circlesAPI";
+import StandingTeaser from "@/components/StandingTeaser";
+import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
+import { isDumpMode, getDumpData } from "@/services/dumpAPI";
+import {
+  computePeriodStats, filterByMonth, latestActiveMonth, monthBounds,
+  monthLabel, shiftMonth, toMonthKey,
+} from "@/utils/periodStats";
+import { assignAnimal } from "@/utils/animalPersonality";
+import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace } from "@/components/wrapCards";
+import RunMapViz from "@/components/RunMapViz";
+import Starfield from "@/components/Starfield";
+
+// ---------- scroll reveals + counters (lightweight, no GSAP needed) ----------
+
+const Reveal = ({ children, delay = 0, className = "" }: {
+  children: React.ReactNode; delay?: number; className?: string;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSeen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      style={{ transitionDelay: `${delay}ms` }}
+      className={`${className} transition-all duration-700 ease-out will-change-transform ${
+        seen ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"
+      }`}
+    >
+      {children}
+    </div>
+  );
+};
+
+const CountUp = ({ end, decimals = 0, suffix = "" }: {
+  end: number; decimals?: number; suffix?: string;
+}) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setVal(end);
+      return;
+    }
+    let raf = 0;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        const t0 = performance.now();
+        const dur = 1600;
+        const tick = (t: number) => {
+          const p = Math.min(1, (t - t0) / dur);
+          const eased = 1 - Math.pow(1 - p, 4);
+          setVal(end * eased);
+          if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      { threshold: 0.4 }
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [end]);
+  return (
+    <span ref={ref}>
+      {val.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}{suffix}
+    </span>
+  );
+};
+
+// ---------- data ----------
+
+type Source = "dump" | "mock" | "strava";
+
+const useRecapData = (monthKey: string) => {
+  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<any>(null);
+  const [monthActivities, setMonthActivities] = useState<any[]>([]);
+  const [allActivities, setAllActivities] = useState<any[] | null>(null);
+  const [source, setSource] = useState<Source>("strava");
+  const [resolvedMonth, setResolvedMonth] = useState(monthKey);
+  const [profileName, setProfileName] = useState("ATHLETE");
+  // Circles sync state — visible so a failed sync can never be a mystery.
+  const [syncState, setSyncState] = useState<"idle" | "ok" | "fail">("idle");
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      setSyncState("idle");
+      // Read-only dev sources first — never touch Strava in dump/mock mode.
+      if (isDumpMode()) {
+        const dump = await getDumpData();
+        if (cancelled) return;
+        if (dump) {
+          setSource("dump");
+          setProfile(dump.profile);
+          setProfileName(dump.profile?.firstname ? String(dump.profile.firstname).toUpperCase() : "ATHLETE");
+          setAllActivities(dump.activities);
+          const target = monthKey === "__latest"
+            ? latestActiveMonth(dump.activities) ?? toMonthKey(new Date())
+            : monthKey;
+          setResolvedMonth(target);
+          setMonthActivities(filterByMonth(dump.activities, target));
+        }
+        setLoading(false);
+        return;
+      }
+      if (isMockMode()) {
+        const acts = getMockActivities();
+        if (cancelled) return;
+        setSource("mock");
+        setProfile(getMockProfile());
+        setProfileName("AYUSHMAAN");
+        setAllActivities(acts);
+        const target = monthKey === "__latest"
+          ? latestActiveMonth(acts) ?? toMonthKey(new Date())
+          : monthKey;
+        setResolvedMonth(target);
+        setMonthActivities(filterByMonth(acts, target));
+        setLoading(false);
+        return;
+      }
+      // Live: one small range fetch per month — rate-limit friendly.
+      setSource("strava");
+      const target = monthKey === "__latest" ? toMonthKey(new Date()) : monthKey;
+      setResolvedMonth(target);
+      const prof = await getAthleteProfile();
+      if (cancelled) return;
+      if (!prof) {
+        setLoading(false);
+        return;
+      }
+      setProfile(prof);
+      setProfileName(prof?.firstname ? String(prof.firstname).toUpperCase() : "ATHLETE");
+      const { after, before } = monthBounds(target);
+      const acts = (await getActivitiesByRange(after, before)) || [];
+      if (cancelled) return;
+      setMonthActivities(acts);
+      // Keystone: cache this month's aggregate for Circles leaderboards.
+      // Real login only — dump/mock modes never write (read-only by design).
+      const ps = computePeriodStats(acts);
+      if (ps) {
+        syncMonthlyStat({
+          month: target,
+          distanceKm: +ps.totalKm.toFixed(1),
+          runs: ps.count,
+          timeMin: ps.totalMinutes,
+          elevationM: ps.elevation,
+          activeDays: ps.activeDays,
+          streak: ps.streak,
+        }).then((ok) => {
+          if (!cancelled) setSyncState(ok ? "ok" : "fail");
+        });
+      }
+      setLoading(false);
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [monthKey]);
+
+  return { loading, profile, profileName, monthActivities, allActivities, source, resolvedMonth, syncState };
+};
+
+// ---------- page ----------
+
+const Recap = () => {
+  const params = useParams();
+  const navigate = useNavigate();
+  // No param → resolve after load (latest active month in dump/mock, current month live).
+  const monthParam = params.month ?? "__latest";
+  const { loading, profileName, monthActivities, allActivities, source, resolvedMonth, syncState } =
+    useRecapData(monthParam);
+
+  const stats = useMemo(
+    () => computePeriodStats(monthActivities),
+    [monthActivities]
+  );
+
+  // "vs last month" delta — free when we already hold surrounding data (dump/mock).
+  const prevDeltaKm = useMemo(() => {
+    if (!allActivities || !stats) return null;
+    const prev = shiftMonth(resolvedMonth, -1);
+    const prevStats = computePeriodStats(filterByMonth(allActivities, prev));
+    if (!prevStats) return null;
+    return stats.totalKm - prevStats.totalKm;
+  }, [allActivities, resolvedMonth, stats]);
+
+  useEffect(() => {
+    if (monthParam !== "__latest" || loading) return;
+    if (resolvedMonth !== "__latest") {
+      navigate(`/recap/${resolvedMonth}`, { replace: true });
+    }
+  }, [monthParam, resolvedMonth, loading, navigate]);
+
+  const monthKey = resolvedMonth === "__latest" ? toMonthKey(new Date()) : resolvedMonth;
+  const prevKey = shiftMonth(monthKey, -1);
+  const nextKey = shiftMonth(monthKey, 1);
+  const [y, m] = monthKey.split("-").map(Number);
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const monthShort = new Date(y, m - 1, 1).toLocaleString("en-US", { month: "short" }).toUpperCase();
+
+  const longestKm = stats?.longest ? stats.longest.distance / 1000 : 0;
+  const animal = useMemo(() => {
+    if (!stats || stats.avgPace == null) return null;
+    return assignAnimal(stats.avgPace, stats.totalKm / (daysInMonth / 7));
+  }, [stats, daysInMonth]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#0e0d12]">
+        <div className="text-center">
+          <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ loading</p>
+          <p className="mt-3 font-grotesk text-4xl uppercase text-white">
+            Your month, <Script className="text-5xl">developing</Script>
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <main className="relative h-screen w-full overflow-hidden bg-[#05040a] text-white">
+      <Starfield className="pointer-events-none absolute inset-0 h-full w-full" density={2.4} />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(142,123,232,0.12),transparent_60%)]" />
+
+      {/* top bar */}
+      <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-4 md:px-10">
+        <Link
+          to="/dashboard"
+          className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-white/60 transition-colors hover:text-white"
+        >
+          <ArrowLeft className="h-4 w-4" /> Hub
+        </Link>
+        <nav className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.25em] md:gap-2 md:text-xs">
+          <Link
+            to={`/recap/${prevKey}`}
+            aria-label="Previous month"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Link>
+          <span className="min-w-[7rem] text-center text-[#FFB84D]">{monthLabel(monthKey)}</span>
+          <Link
+            to={`/recap/${nextKey}`}
+            aria-label="Next month"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Link>
+        </nav>
+        <span className="hidden font-mono text-[11px] uppercase tracking-[0.3em] text-white/35 sm:block">
+          / recap{source !== "strava" ? ` · ${source}` : ""}
+        </span>
+      </header>
+
+      {/* vertical snap journey */}
+      <div className="h-full snap-y snap-mandatory overflow-y-auto">
+        {!stats ? (
+          <section className="flex min-h-full snap-start items-center justify-center px-6 py-24">
+            <Reveal className="w-[min(88vw,470px)]">
+              <div className="rounded-[24px] border border-white/[0.07] bg-[#141317] p-8 text-center md:p-10">
+                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/40">
+                  {monthLabel(monthKey)}
+                </p>
+                <p className="mt-4 font-grotesk text-5xl uppercase leading-none">Rest month?</p>
+                <p className="mt-3 font-condiment text-3xl text-[#FFB84D]">no runs on record.</p>
+                <p className="mt-5 font-mono text-sm leading-relaxed text-white/55">
+                  Log a run on Strava and it will show up here — or hop to a month with miles.
+                </p>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                  <Link
+                    to={`/recap/${prevKey}`}
+                    className="rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black transition-transform hover:scale-105"
+                  >
+                    ← {monthLabel(prevKey).split(" ")[0]}
+                  </Link>
+                  <Link
+                    to="/dashboard"
+                    className="rounded-full border border-white/15 px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-white/40 hover:text-white"
+                  >
+                    Hub
+                  </Link>
+                </div>
+              </div>
+            </Reveal>
+          </section>
+        ) : (
+          <>
+            {/* 1 · INTRO */}
+            <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
+              <Reveal className="w-[min(88vw,470px)]">
+                <Card index={1} label={`${monthShort} · intro`} bold="navy">
+                  <div className="relative">
+                    <p className="font-mono text-xs uppercase tracking-[0.35em] text-white/50">
+                      {monthLabel(monthKey)}
+                    </p>
+                    <h1 className="mt-2 font-grotesk text-6xl uppercase leading-[0.95] text-white md:text-7xl">
+                      {profileName}
+                    </h1>
+                    <p className="mt-4 font-condiment text-4xl text-[#FFB84D] md:text-5xl">
+                      thirty days of showing up.
+                    </p>
+                    <div className="mt-10 flex gap-8 font-grotesk text-2xl uppercase text-white/80">
+                      <div>
+                        <p className="text-5xl text-white">
+                          <CountUp end={stats.count} />
+                        </p>
+                        <p className="mt-1 font-mono text-[10px] tracking-[0.3em] text-white/40">runs</p>
+                      </div>
+                      <div>
+                        <p className="text-5xl text-white">
+                          <CountUp end={stats.totalKm} decimals={1} />
+                        </p>
+                        <p className="mt-1 font-mono text-[10px] tracking-[0.3em] text-white/40">km</p>
+                      </div>
+                      <div>
+                        <p className="text-5xl text-[#FFB84D]">
+                          <CountUp end={stats.streak} />
+                        </p>
+                        <p className="mt-1 font-mono text-[10px] tracking-[0.3em] text-white/40">day streak</p>
+                      </div>
+                    </div>
+                    {prevDeltaKm != null && (
+                      <p className="mt-6 font-mono text-xs uppercase tracking-[0.2em] text-white/50">
+                        {prevDeltaKm >= 0 ? "▲" : "▼"}{" "}
+                        <span className={prevDeltaKm >= 0 ? "text-emerald-300" : "text-rose-300"}>
+                          {Math.abs(prevDeltaKm).toFixed(1)} km
+                        </span>{" "}
+                        vs last month
+                      </p>
+                    )}
+                    {source === "strava" && syncState !== "idle" && (
+                      <p
+                        className={`mt-3 font-mono text-[11px] uppercase tracking-[0.2em] ${
+                          syncState === "ok" ? "text-emerald-300/80" : "text-rose-300/90"
+                        }`}
+                      >
+                        {syncState === "ok"
+                          ? "✓ synced to your circles"
+                          : "⚠ circles sync failed — reload to retry"}
+                      </p>
+                    )}
+                  </div>
+                  <div className="mt-auto flex items-center gap-3 pt-8 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
+                    <span className="h-px w-8 bg-white/15" /> scroll for the story
+                  </div>
+                </Card>
+              </Reveal>
+            </section>
+
+            {/* 2 · DISTANCE */}
+            <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
+              <Reveal className="w-[min(88vw,470px)]">
+                <Card
+                  index={2}
+                  label="Distance"
+                  bold="mint"
+                  fill
+                  bgImage="https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=900&q=70&auto=format&fit=crop"
+                  bgOpacity={0.28}
+                >
+                  <StatBody
+                    bold="mint"
+                    eyebrow="Distance this month"
+                    unit="kilometers"
+                    value={<CountUp end={stats.totalKm} decimals={1} />}
+                  >
+                    {(() => {
+                      const a = pickDistanceAnalogy(stats.totalKm);
+                      const done = a.times >= 1;
+                      return (
+                        <div>
+                          <div className="flex items-start gap-4">
+                            <span className="text-4xl md:text-5xl">{a.emoji}</span>
+                            <div className="min-w-0">
+                              <p className="font-mono text-xs uppercase tracking-[0.3em] text-[#2C5E4E]">{a.label}</p>
+                              <p className="mt-2 font-grotesk text-5xl leading-[0.9] tracking-tight text-[#0E2A22] md:text-6xl">
+                                {done ? `${a.times.toFixed(1)}×` : `${a.pct.toFixed(0)}%`}{" "}
+                                <span className="font-condiment text-3xl font-normal text-[#2C5E4E] md:text-4xl">
+                                  {done ? "smashed" : "there"}
+                                </span>
+                              </p>
+                              <p className="mt-3 font-mono text-sm leading-relaxed text-[#0E2A22]/75">
+                                {stats.totalKm.toFixed(1)} km · {a.blurb}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-black/10">
+                            <div
+                              className="h-full rounded-full bg-[#0E2A22]"
+                              style={{ width: `${Math.min(100, a.pct)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </StatBody>
+                </Card>
+              </Reveal>
+            </section>
+
+            {/* 3 · TIME */}
+            <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
+              <Reveal className="w-[min(88vw,470px)]">
+                <Card
+                  index={3}
+                  label="Time on feet"
+                  bold="sky"
+                  bgImage="https://image.tmdb.org/t/p/w780/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg"
+                  bgOpacity={0.22}
+                >
+                  <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#2C4E70]">Time on feet</p>
+                  <div className="mt-3 text-center">
+                    <div className="flex items-baseline justify-center gap-2">
+                      <p className="font-grotesk text-[100px] leading-none text-[#0E2338] md:text-[120px]">
+                        {Math.floor(stats.totalMinutes / 60)}
+                      </p>
+                      <span className="font-mono text-xl text-[#0E2338]/40">h</span>
+                      <p className="font-grotesk text-[100px] leading-none text-[#0E2338] md:text-[120px]">
+                        {stats.totalMinutes % 60}
+                      </p>
+                      <span className="font-mono text-xl text-[#0E2338]/40">m</span>
+                    </div>
+                    <p className="font-condiment text-4xl text-[#2C4E70]">pure grind</p>
+                  </div>
+                  <div className="mt-8 rounded-2xl border border-black/10 bg-black/[0.04] p-5 backdrop-blur-[1px]">
+                    <div className="flex items-center gap-4">
+                      <div className="h-20 w-14 shrink-0 overflow-hidden rounded-md border border-black/10 shadow-md">
+                        <img
+                          src="https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg"
+                          alt="Inception movie poster"
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#2C4E70]">
+                          The Inception index
+                        </p>
+                        <p className="mt-1 font-grotesk text-5xl leading-[0.9] tracking-tight text-[#0E2338] md:text-6xl">
+                          {(stats.totalMinutes / 148).toFixed(1)}×{" "}
+                          <span className="font-condiment text-3xl font-normal text-[#2C4E70] md:text-4xl">
+                            dream runs
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    <p className="mt-3 font-mono text-xs italic leading-relaxed text-[#0E2338]/60">
+                      {stats.calories.toLocaleString()} calories torched this month.
+                    </p>
+                  </div>
+                </Card>
+              </Reveal>
+            </section>
+
+            {/* 4 · CONSISTENCY — the monthly signature */}
+            <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
+              <Reveal className="w-[min(88vw,470px)]">
+                <Card index={4} label="Consistency" bold="lavender" fill>
+                  <div className="flex h-full flex-col">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#4A3C7A]">
+                      Showing up beats going fast
+                    </p>
+                    <div className="mt-4 flex items-end justify-center gap-6 text-center">
+                      <div>
+                        <p className="font-grotesk text-[88px] leading-none text-[#221A3A]">
+                          <CountUp end={stats.activeDays} />
+                        </p>
+                        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#4A3C7A]">
+                          active days
+                        </p>
+                      </div>
+                      <div className="pb-2">
+                        <p className="flex items-center justify-center gap-1 font-grotesk text-5xl text-[#4A3C7A]">
+                          <Flame className="h-7 w-7" />
+                          <CountUp end={stats.streak} />
+                        </p>
+                        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em] text-[#4A3C7A]">
+                          day streak
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-6 rounded-3xl border border-black/10 bg-black/[0.04] p-5">
+                      <div className="mb-3 flex items-center justify-between">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#4A3C7A]">
+                          {monthShort} · every day
+                        </span>
+                        <span className="font-mono text-[10px] text-[#4A3C7A]/70">
+                          {stats.activeDays}/{daysInMonth}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-7 gap-1.5">
+                        {Array.from({ length: daysInMonth }, (_, i) => {
+                          const key = `${monthKey}-${String(i + 1).padStart(2, "0")}`;
+                          const on = stats.runDaySet.has(key);
+                          return (
+                            <div
+                              key={key}
+                              title={key}
+                              className={`aspect-square rounded-[5px] transition-transform ${
+                                on ? "bg-[#221A3A] shadow-[0_0_8px_rgba(34,26,58,0.45)]" : "bg-black/[0.07]"
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              </Reveal>
+            </section>
+
+            {/* 5 · BEST RUN + MAP */}
+            {stats.longest && (
+              <section className="flex min-h-full snap-start items-center justify-center px-[4vw] py-24">
+                <Reveal className="w-[min(94vw,860px)]">
+                  <Card index={5} label="Best run" bold="butter" wide fill>
+                    <div className="grid flex-1 grid-cols-1 items-center gap-6 md:grid-cols-2">
+                      <div className="dark-inset relative aspect-square max-h-[380px] w-full overflow-hidden rounded-2xl border border-[#4cc9f0]/25 bg-[#020617]">
+                        {stats.longest?.map?.summary_polyline ? (
+                          <div className="absolute inset-0 opacity-90 mix-blend-screen">
+                            <RunMapViz activity={stats.longest} />
+                          </div>
+                        ) : (
+                          <div className="flex h-full items-center justify-center">
+                            <MapPin className="h-10 w-10 text-white/30" />
+                          </div>
+                        )}
+                        <div className="absolute bottom-3 left-3 rounded-md border border-white/10 bg-black/60 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.25em] text-white/90 backdrop-blur">
+                          {monthShort} · longest
+                        </div>
+                      </div>
+                      <div className="space-y-4">
+                        <p className="font-mono text-xs uppercase tracking-[0.3em] text-[#6E5510]">
+                          {new Date(stats.longest.start_date).toLocaleDateString(undefined, {
+                            day: "numeric", month: "long",
+                          })}
+                        </p>
+                        <h3 className="line-clamp-3 font-grotesk text-4xl uppercase leading-tight text-[#332800] md:text-5xl">
+                          "{stats.longest.name}"
+                        </h3>
+                        <p className="font-grotesk text-6xl leading-none text-[#332800]">
+                          {longestKm.toFixed(1)}{" "}
+                          <span className="text-2xl text-[#6E5510]">km</span>
+                        </p>
+                        <div className="flex gap-5 font-mono text-xs text-[#332800]/70">
+                          <span>
+                            time{" "}
+                            <span className="text-[#332800]">
+                              {(stats.longest.moving_time / 60).toFixed(0)} min
+                            </span>
+                          </span>
+                          <span>
+                            pace{" "}
+                            <span className="text-[#332800]">
+                              {fmtPace((stats.longest.moving_time / 60) / longestKm)} /km
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+                </Reveal>
+              </section>
+            )}
+
+            {/* 6 · FASTEST */}
+            {stats.fastest && (
+              <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
+                <Reveal className="w-[min(88vw,470px)]">
+                  <Card index={6} label="Fastest run" bold="maroon">
+                    <Label>Your fastest pace · {monthShort}</Label>
+                    <div className="mt-3 text-center">
+                      <p className="font-grotesk text-[64px] leading-none text-white sm:text-[100px]">
+                        {fmtPace((stats.fastest.moving_time / 60) / (stats.fastest.distance / 1000))}
+                      </p>
+                      <p className="font-condiment text-4xl text-[#b18cff]">min/km</p>
+                    </div>
+                    <div className="mt-8 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5">
+                      <div className="flex items-center gap-3">
+                        <span className="text-3xl">🦖</span>
+                        <p className="font-mono text-sm text-white/70">
+                          <span className="block font-mono text-[10px] uppercase tracking-[0.25em] text-[#b18cff]">
+                            Danger zone
+                          </span>
+                          At{" "}
+                          <span className="text-white">
+                            {(stats.fastest.average_speed * 3.6).toFixed(1)} km/h
+                          </span>{" "}
+                          you could outrun a T-Rex 🦕
+                        </p>
+                      </div>
+                    </div>
+                  </Card>
+                </Reveal>
+              </section>
+            )}
+
+            {/* 7 · RUNNING SOUL */}
+            {animal && (
+              <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
+                <Reveal className="w-[min(88vw,470px)]">
+                  <Card index={7} label="Running soul" bold="sky">
+                    <Label>{monthShort} · spirit animal</Label>
+                    <div className="relative mx-auto mt-2 max-w-[220px]">
+                      <div className="absolute inset-0 rounded-full bg-[#FFB84D]/10 blur-[70px]" />
+                      <img
+                        src={animal.image}
+                        alt={animal.animal}
+                        className="relative w-full object-contain drop-shadow-2xl"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.src = `https://placehold.co/600x600/1a1a1a/ffffff/png?text=${animal.animal.replace(/ /g, "+")}`;
+                        }}
+                      />
+                    </div>
+                    <h3 className="mt-4 text-center font-grotesk text-4xl uppercase leading-none text-white">
+                      {animal.name}
+                    </h3>
+                    <p className="mt-2 text-center font-condiment text-2xl text-[#FFB84D]">
+                      "{animal.desc}"
+                    </p>
+                    <p className="mt-4 text-center font-mono text-xs text-white/50">
+                      {(stats.totalKm / (daysInMonth / 7)).toFixed(1)} km/week ·{" "}
+                      {stats.avgPace != null ? `${fmtPace(stats.avgPace)} /km` : "easy miles"}
+                    </p>
+                  </Card>
+                </Reveal>
+              </section>
+            )}
+
+            {/* 8 · FINALE */}
+            <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
+              <Reveal className="w-[min(94vw,860px)]">
+                <Card index={8} label="The finale" bold="emerald" wide>
+                  <div className="relative flex-1 text-center">
+                    <p className="font-mono text-xs uppercase tracking-[0.35em] text-white/60">
+                      {monthLabel(monthKey)} · in the books
+                    </p>
+                    <h2 className="mt-4 font-grotesk text-6xl uppercase leading-none text-white sm:text-7xl md:text-8xl">
+                      {stats.totalKm.toFixed(0)} km
+                    </h2>
+                    <p className="mt-2 font-condiment text-4xl text-[#FFB84D] md:text-5xl">
+                      {stats.count} runs. {stats.activeDays} days out. zero regrets.
+                    </p>
+                    <StandingTeaser month={monthKey} />
+                    <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+                      <Link
+                        to="/cards"
+                        className="rounded-full bg-white px-8 py-3 font-mono text-xs uppercase tracking-[0.25em] text-black transition-transform hover:scale-105 active:scale-95"
+                      >
+                        Get your card →
+                      </Link>
+                      <Link
+                        to={`/recap/${prevKey}`}
+                        className="flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 font-mono text-xs uppercase tracking-[0.25em] text-white/70 transition-colors hover:border-white hover:text-white"
+                      >
+                        ← {prevKey.slice(0, 7)}
+                      </Link>
+                    </div>
+                  </div>
+                </Card>
+              </Reveal>
+            </section>
+          </>
+        )}
+      </div>
+
+      {/* bottom hint */}
+      <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-center px-6 py-4">
+        <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
+          <ArrowRight className="h-3.5 w-3.5 rotate-90 animate-bounce" /> scroll
+        </p>
+      </footer>
+    </main>
+  );
+};
+
+export default Recap;

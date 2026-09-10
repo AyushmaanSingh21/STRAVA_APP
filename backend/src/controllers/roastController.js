@@ -2,6 +2,11 @@ const { getModel, ROAST_SYSTEM_PROMPT } = require('../config/gemini');
 const axios = require('axios');
 const stravaConfig = require('../config/strava');
 
+// Run-only contract (parity with frontend utils/activityTypes.ts):
+// Run, TrailRun and VirtualRun count; Walk/Ride/Hike/Swim never do.
+const RUN_TYPES = ['Run', 'TrailRun', 'VirtualRun'];
+const isRunActivity = (a) => a && RUN_TYPES.includes(a.type || a.sport_type);
+
 // Generate roast based on Strava data
 async function generateRoast(req, res) {
   try {
@@ -69,7 +74,7 @@ Generate a funny, witty roast based on this data. Remember: be honest but not me
 
 // Analyze running data for roasting
 function analyzeRunningData(activities, stats, profile) {
-  const runs = (activities || []).filter((a) => a.type === 'Run');
+  const runs = (activities || []).filter(isRunActivity);
   if (runs.length === 0) {
     return { totalActivities: 0, message: 'No running data found. Go run first!' };
   }
