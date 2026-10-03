@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CalendarDays, Sparkles, Trophy, Flame, CreditCard, ArrowUpRight, Lock } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
+import { OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
 import { gsap, useGSAP } from "@/lib/gsap";
 
 type Section = {
@@ -16,6 +17,9 @@ type Section = {
   panel: string;
   wide?: boolean;
   soon?: boolean;
+  /** Out-of-bounds mascot artwork that breaks out of the card's top edge. */
+  mascot?: string;
+  mascotAlt?: string;
 };
 
 const SECTIONS: Section[] = [
@@ -26,6 +30,8 @@ const SECTIONS: Section[] = [
     Icon: CalendarDays,
     bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", panel: "rgba(255,255,255,0.10)",
     wide: true,
+    mascot: "/oob-mascot-runner.png",
+    mascotAlt: "Golden retriever runner mascot bursting out of the card",
   },
   {
     title: "Yearly Wrap",
@@ -89,9 +95,10 @@ const Tile = ({ s }: { s: Section }) => {
           )}
         </div>
 
-        <div className="mt-auto pt-10">
+        {/* Text is width-constrained on mascot tiles so the artwork owns the right side */}
+        <div className={`mt-auto pt-10 ${s.mascot ? "max-w-[55%] md:max-w-[46%]" : ""}`}>
           <h2
-            className="font-grotesk text-3xl uppercase leading-none tracking-tight md:text-4xl"
+            className="font-grotesk text-3xl uppercase leading-[0.95] tracking-tight md:text-4xl"
             style={{ color: s.ink }}
           >
             {s.title}
@@ -104,20 +111,45 @@ const Tile = ({ s }: { s: Section }) => {
     </>
   );
 
-  const cls =
+  // The card keeps overflow-hidden for its own washes; the mascot lives one
+  // layer above as a positioned sibling, so it genuinely breaks the bounds.
+  const cardCls =
     `hub-tile group relative flex min-h-[240px] flex-col overflow-hidden rounded-[24px] border p-7 md:min-h-[260px] md:p-8 ` +
-    (s.wide ? "md:col-span-2 " : "") +
     (s.soon ? "cursor-default" : "transition-transform duration-300 hover:-translate-y-1.5");
+
+  const wrapCls =
+    `group relative ` +
+    (s.wide ? "md:col-span-2 " : "") +
+    (s.mascot ? "mt-14 md:mt-20 " : "");
 
   const style = { background: s.bg, borderColor: "rgba(255,255,255,0.10)" } as React.CSSProperties;
 
-  return s.to ? (
-    <Link to={s.to} className={cls} style={style}>
+  const mascot = s.mascot ? (
+    <img
+      src={s.mascot}
+      alt={s.mascotAlt ?? ""}
+      aria-hidden={s.mascotAlt ? undefined : true}
+      loading="lazy"
+      className="hub-tile pointer-events-none absolute -top-16 right-0 z-20 w-64 select-none transition-transform duration-300 group-hover:-rotate-1 group-hover:scale-[1.04] sm:-top-20 sm:w-80 md:-right-6 md:-top-24 md:w-[24rem]"
+      style={{ ...OOB_FEATHER, filter: OOB_SHADOW }}
+    />
+  ) : null;
+
+  const card = (
+    <div className={cardCls} style={style}>
       {body}
+    </div>
+  );
+
+  return s.to ? (
+    <Link to={s.to} className={wrapCls}>
+      {card}
+      {mascot}
     </Link>
   ) : (
-    <div className={cls} style={style} aria-disabled>
-      {body}
+    <div className={wrapCls} style={undefined} aria-disabled>
+      {card}
+      {mascot}
     </div>
   );
 };

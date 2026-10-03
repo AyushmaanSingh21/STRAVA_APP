@@ -9,7 +9,7 @@ import { getAthleteProfile, getAllActivities, getAthleteClubs } from "@/services
 import { isMockMode, getMockProfile, getMockActivities, getMockClubs } from "@/utils/mockData";
 import { assignAnimal } from "@/utils/animalPersonality";
 import { isRunActivity } from "@/utils/activityTypes";
-import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace } from "@/components/wrapCards";
+import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace, OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
 import RunMapViz from "@/components/RunMapViz";
 import Starfield from "@/components/Starfield";
 import maskImage from "@/assets/paoel.jpg";
@@ -361,23 +361,36 @@ const Wrap = () => {
       <div className="flex h-full items-center overflow-hidden">
         <div ref={trackRef} className="flex items-center gap-[6vw] px-[14vw] will-change-transform">
 
-          {/* 1 · INTRO */}
-          <Card index={1} label="The intro" bold="navy">
-            <div className="pointer-events-none absolute inset-0 rounded-[24px] opacity-[0.05] mix-blend-soft-light"
+          {/* 1 · INTRO — wide split: text left, OOB mascot right */}
+          <Card index={1} label="The intro" bold="navy" wide className="!overflow-visible">
+            <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px] opacity-[0.05] mix-blend-soft-light"
               style={{ backgroundImage: `url(${maskImage})`, backgroundSize: "cover", backgroundPosition: "center", filter: "grayscale(60%)" }} />
-            <div className="relative">
-              <p className="font-mono text-xs uppercase tracking-[0.35em] text-white/50">Hey</p>
-              <h1 className="mt-2 font-grotesk text-6xl uppercase leading-[0.95] text-white md:text-7xl">{userName}</h1>
-              <p className="mt-4 font-condiment text-4xl text-[#FFB84D] md:text-5xl">let's see how your 2025 ran.</p>
-              <div className="mt-10 space-y-2 font-grotesk text-2xl uppercase text-white/80">
-                <p>Every mile.</p>
-                <p>Every choice.</p>
-                <p className="text-[#FFB84D]">Every time you showed up.</p>
+            <div className="relative grid flex-1 grid-cols-1 items-center gap-4 md:grid-cols-[1fr_1fr]">
+              <div className="relative z-10 flex h-full flex-col justify-center text-left">
+                <p className="font-mono text-xs uppercase tracking-[0.35em] text-white/50">Hey</p>
+                <h1 className="mt-2 font-grotesk text-6xl uppercase leading-[0.95] text-white md:text-7xl">{userName}</h1>
+                <p className="mt-4 font-condiment text-4xl text-[#FFB84D] md:text-5xl">let's see how your 2025 ran.</p>
+                <div className="mt-8 space-y-1.5 font-grotesk text-2xl uppercase text-white/80">
+                  <p>Every mile.</p>
+                  <p>Every choice.</p>
+                  <p className="text-[#FFB84D]">Every time you showed up.</p>
+                </div>
+                <div className="flex items-center gap-3 pt-8 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
+                  <span className="h-px w-8 bg-white/15" />
+                  scroll <ArrowRight className="h-3.5 w-3.5 animate-pulse" />
+                </div>
               </div>
-            </div>
-            <div className="mt-auto flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
-              <span className="h-px w-8 bg-white/15" />
-              scroll <ArrowRight className="h-3.5 w-3.5 animate-pulse" />
+              <div className="relative min-h-[220px] md:min-h-[420px]">
+                <div className="absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFB84D]/15 blur-[70px]" />
+                <img
+                  src="/oob-mascot-runner.png"
+                  alt=""
+                  aria-hidden
+                  loading="eager"
+                  className="absolute -top-24 right-[-3rem] z-10 w-[440px] max-w-none rotate-2 select-none md:-top-32 md:w-[600px]"
+                  style={{ ...OOB_FEATHER, filter: OOB_SHADOW }}
+                />
+              </div>
             </div>
           </Card>
 
@@ -860,26 +873,38 @@ const Wrap = () => {
             </div>
           </Card>
 
-          {/* 20 · FINALE — Option B (bold: lavender) */}
-          <Card index={20} label="The finale" bold="lavender" wide>
-            <div className="relative text-center">
-              <p className="font-mono text-xs uppercase tracking-[0.35em] text-[#4A3C7A]">2025 was just the beginning</p>
-              <h2 className="mt-4 font-grotesk text-7xl uppercase text-[#221A3A] sm:text-8xl md:text-9xl">2026?</h2>
-              <p className="mt-2 font-condiment text-5xl text-[#4A3C7A] md:text-6xl">that's your year.</p>
-              <p className="mt-6 font-mono text-xs uppercase tracking-[0.3em] text-[#221A3A]/60">See you on the road, champion.</p>
-              <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-                <Link
-                  to="/cards"
-                  className="rounded-full bg-[#221A3A] px-8 py-3 font-mono text-xs uppercase tracking-[0.25em] text-[#D6CCF5] transition-transform hover:scale-105 active:scale-95"
-                >
-                  Checkout your card →
-                </Link>
-                <button
-                  onClick={() => goTo(0)}
-                  className="flex items-center gap-2 rounded-full border border-[#221A3A]/25 px-6 py-3 font-mono text-xs uppercase tracking-[0.25em] text-[#221A3A]/70 transition-colors hover:border-[#221A3A] hover:text-[#221A3A]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" /> Replay
-                </button>
+          {/* 20 · FINALE — Option B (bold: lavender) + OOB mascot breakout */}
+          <Card index={20} label="The finale" bold="lavender" wide className="!overflow-visible">
+            <div className="relative grid flex-1 grid-cols-1 items-center gap-6 md:grid-cols-[1.05fr_1fr]">
+              <div className="relative z-10 text-left">
+                <p className="font-mono text-xs uppercase tracking-[0.35em] text-[#4A3C7A]">2025 was just the beginning</p>
+                <h2 className="mt-4 font-grotesk text-7xl uppercase leading-[0.9] text-[#221A3A] sm:text-8xl md:text-8xl">2026?</h2>
+                <p className="mt-2 font-condiment text-5xl text-[#4A3C7A] md:text-6xl">that's your year.</p>
+                <p className="mt-6 font-mono text-xs uppercase tracking-[0.3em] text-[#221A3A]/60">See you on the road, champion.</p>
+                <div className="mt-10 flex flex-wrap items-center gap-4">
+                  <Link
+                    to="/cards"
+                    className="rounded-full bg-[#221A3A] px-8 py-3 font-mono text-xs uppercase tracking-[0.25em] text-[#D6CCF5] transition-transform hover:scale-105 active:scale-95"
+                  >
+                    Checkout your card →
+                  </Link>
+                  <button
+                    onClick={() => goTo(0)}
+                    className="flex items-center gap-2 rounded-full border border-[#221A3A]/25 px-6 py-3 font-mono text-xs uppercase tracking-[0.25em] text-[#221A3A]/70 transition-colors hover:border-[#221A3A] hover:text-[#221A3A]"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" /> Replay
+                  </button>
+                </div>
+              </div>
+              <div className="relative min-h-[240px] md:min-h-[400px]">
+                <div className="absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFB84D]/25 blur-[70px]" />
+                <img
+                  src="/oob-mascot-runner.png"
+                  alt="Runner mascot charging into the new year"
+                  loading="lazy"
+                  className="absolute -top-32 right-[-4rem] z-10 w-[560px] max-w-none rotate-2 select-none md:-top-40 md:w-[680px]"
+                  style={{ ...OOB_FEATHER, filter: OOB_SHADOW }}
+                />
               </div>
             </div>
           </Card>

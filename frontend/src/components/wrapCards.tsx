@@ -181,3 +181,14 @@ export const pickDistanceAnalogy = (totalKm: number) => {
   const times = totalKm / tier.km;
   return { ...tier, pct, times };
 };
+
+// Out-of-bounds mascot treatment: full opacity, black box melted away with a
+// feathered mask (opaque on the subject, dissolved at the frame edges) plus a
+// warm drop-shadow for the 3D pop. Works on light AND dark cards — no blend
+// modes, nothing translucent.
+export const OOB_FEATHER: CSSProperties = {
+  WebkitMaskImage: "radial-gradient(ellipse 72% 72% at 50% 46%, black 58%, transparent 75%)",
+  maskImage: "radial-gradient(ellipse 72% 72% at 50% 46%, black 58%, transparent 75%)",
+};
+
+export const OOB_SHADOW = "drop-shadow(0 22px 32px rgba(255,150,40,0.35))";
