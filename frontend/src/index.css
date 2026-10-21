@@ -386,3 +386,15 @@ All colors MUST be HSL.
     animation: confetti linear infinite;
   }
 }
+
+/* China scene (Wrap distance card): red maple leaves drifting down a tall
+   card. Leaf spans are positioned at their own top offset; the timeline walks
+   translateY past the card bottom (700px cards) so they exit cleanly. */
+@keyframes leaf-fall {
+  0%   { transform: translate3d(0, -48px, 0) rotate(0deg); opacity: 0; }
+  8%   { opacity: 0.9; }
+  32%  { transform: translate3d(24px, 190px, 0) rotate(94deg); }
+  66%  { transform: translate3d(-16px, 470px, 0) rotate(205deg); opacity: 0.8; }
+  88%  { opacity: 0.45; }
+  100% { transform: translate3d(34px, 790px, 0) rotate(330deg); opacity: 0; }
+}

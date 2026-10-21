@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, RotateCcw, MapPin, Globe, Rocket, Flame, Zap,
-  Trophy, Crown, Star, Medal,
+  Trophy, Crown, Star, Medal, Leaf,
 } from "lucide-react";
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getAllActivities, getAthleteClubs } from "@/services/stravaAPI";
@@ -13,6 +13,48 @@ import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace, OOB_FEATHE
 import RunMapViz from "@/components/RunMapViz";
 import Starfield from "@/components/Starfield";
 import maskImage from "@/assets/paoel.jpg";
+
+// The Great Wall backdrop — your shot in frontend/public/great-wall.png.
+// Landscape 1524×1032; if any future swap frames differently, tweak bgOpacity
+// or the card's bg position via `backgroundPosition` in Card's bgImage layer.
+const GREAT_WALL_BG = "/great-wall.png";
+
+// Falling red maples for the Great Wall card — pure CSS, gentle depth (a few
+// softened leaves blur-read as nearer/further).
+const LEAF_COLORS = ["#B33A22", "#C0392B", "#D98032", "#8E2F1B"];
+const ChinaLeaves = () => {
+  const leaves = useMemo(
+    () =>
+      Array.from({ length: 16 }, (_, i) => ({
+        left: (i * 61.8) % 100,
+        delay: -(Math.random() * 10),
+        dur: 7 + Math.random() * 5,
+        size: Math.round(16 + Math.random() * 20),
+        soft: i % 3 === 0,
+        color: LEAF_COLORS[i % LEAF_COLORS.length],
+      })),
+    []
+  );
+  return (
+    <>
+      {leaves.map((l, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className="absolute top-0 block"
+          style={{
+            left: `${l.left}%`,
+            opacity: 0,
+            animation: `leaf-fall ${l.dur}s linear ${l.delay}s infinite`,
+            filter: l.soft ? "blur(1.5px)" : undefined,
+          }}
+        >
+          <Leaf size={l.size} fill={l.color} color={l.color} strokeWidth={0} style={{ transform: `rotate(${(i * 137) % 360}deg)` }} />
+        </span>
+      ))}
+    </>
+  );
+};
 
 // ---------- data ----------
 
@@ -284,6 +326,19 @@ const Wrap = () => {
             }
           );
         });
+
+        // big-number entrance: zoom + focus-in, pairs with the count-up
+        gsap.utils.toArray<HTMLElement>("[data-zoom]").forEach((el) => {
+          gsap.fromTo(
+            el,
+            { scale: 1.45, opacity: 0.15, filter: "blur(10px)" },
+            {
+              scale: 1, opacity: 1, filter: "blur(0px)",
+              duration: 1.2, ease: "power3.out",
+              scrollTrigger: { trigger: el, containerAnimation: tween, start: "left 95%", once: true },
+            }
+          );
+        });
       });
 
       return () => mm.revert();
@@ -394,40 +449,56 @@ const Wrap = () => {
             </div>
           </Card>
 
-          {/* 2 · DISTANCE — Option B (bold: mint) */}
+          {/* 2 · DISTANCE — Great Wall scene: parchment, vermillion, red sun, falling maples */}
           <Card
             index={2}
             label="Distance"
-            bold="mint"
+            bold="china"
             fill
-            bgImage="https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=900&q=70&auto=format&fit=crop"
-            bgOpacity={0.28}
+            bgImage={GREAT_WALL_BG}
+            bgOpacity={0.45}
+            washOpacity={0.45}
           >
-            <StatBody bold="mint" eyebrow="Total distance" unit="kilometers"
-              value={<span data-count={s.totalKm} data-decimals="1">0</span>}>
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* red sun over the wall */}
+              <div
+                className="absolute right-[6%] top-[4%] h-36 w-36 rounded-full"
+                style={{ background: "radial-gradient(circle, #E2572E 0%, #E2572E 36%, rgba(226,87,46,0.35) 50%, transparent 68%)", opacity: 0.45, filter: "blur(1px)" }}
+              />
+              {/* valley mist rising from the bottom, in the parchment tone */}
+              <div className="absolute inset-x-0 bottom-0 h-2/5" style={{ background: "linear-gradient(to top, rgba(246,232,207,0.7), transparent)" }} />
+              {/* falling leaves */}
+              <ChinaLeaves />
+            </div>
+            <StatBody bold="china" eyebrow="Total distance" unit="kilometers" unitInline
+              value={<div data-zoom><span data-count={s.totalKm} data-decimals="1">0</span></div>}>
               {(() => {
                 const a = pickDistanceAnalogy(s.totalKm);
                 const done = a.times >= 1;
+                const isWall = a.label === "Great Wall of China";
                 return (
                   <div>
-                    <div className="flex items-start gap-4">
-                      <span className="text-4xl md:text-5xl">{a.emoji}</span>
-                      <div className="min-w-0">
-                        <p className="font-mono text-xs uppercase tracking-[0.3em] text-[#2C5E4E]">{a.label}</p>
-                        <p className="mt-2 font-grotesk text-5xl leading-[0.9] tracking-tight text-[#0E2A22] md:text-6xl">
-                          {done ? `${a.times.toFixed(1)}×` : `${a.pct.toFixed(0)}%`}{" "}
-                          <span className="font-condiment text-3xl font-normal tracking-normal text-[#2C5E4E] md:text-4xl">
-                            {done ? "smashed" : "there"}
-                          </span>
-                        </p>
-                        <p className="mt-3 font-mono text-sm leading-relaxed text-[#0E2A22]/75">
-                          {s.totalKm.toFixed(1)} km total · {a.blurb} ({a.km.toLocaleString()} km)
-                        </p>
-                      </div>
-                    </div>
+                    <p className="font-ink text-xl leading-tight text-[#5B1A0E] md:text-2xl">
+                      Your runs, measured against {isWall ? "the Great Wall" : a.label}.
+                    </p>
+                    <p className="mt-2 font-ink leading-[0.95] text-[#5B1A0E]">
+                      <span className="text-6xl md:text-7xl">
+                        {done ? (
+                          <span data-count={a.times} data-decimals="1" data-suffix="×">0</span>
+                        ) : (
+                          <span data-count={a.pct} data-suffix="%">0</span>
+                        )}
+                      </span>{" "}
+                      <span className="text-4xl md:text-5xl" style={{ fontFamily: "'Condiment', cursive" }}>
+                        {isWall ? "of the wall" : done ? "smashed" : "there"}
+                      </span>
+                    </p>
+                    <p className="mt-3 font-mono text-sm font-bold text-[#5B1A0E]">
+                      That's how far your total running distance would take you along {isWall ? "the Wall" : a.label}.
+                    </p>
                     <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-black/10">
                       <div
-                        className="h-full rounded-full bg-[#0E2A22]"
+                        className="h-full rounded-full bg-[#5B1A0E]"
                         data-grow={Math.min(100, a.pct)}
                         style={{ width: `${Math.min(100, a.pct)}%` }}
                       />

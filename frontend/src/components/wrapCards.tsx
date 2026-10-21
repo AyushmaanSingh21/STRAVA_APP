@@ -29,6 +29,8 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   sage: { bg: "#D4E7C5", ink: "#1E2A12", sub: "#47632C" },
   periwinkle: { bg: "#C9CFFB", ink: "#17193A", sub: "#3C4185" },
   yellow: { bg: "#F5C518", ink: "#2E2600", sub: "#6E5B10" },
+  // Great Wall: parchment paper, oxblood ink, tea-gold — vermillion accents
+  china: { bg: "#F6E8CF", ink: "#5B1A0E", sub: "#9C5A24" },
   // deep / saturated (light ink)
   red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
   navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },
@@ -36,7 +38,7 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   maroon: { bg: "#5E1B2E", ink: "#F6E3E9", sub: "#CE8FA3", dark: true },
 };
 
-export const Card = ({ index, label, accent = "#FFB84D", children, wide = false, className = "", bold, fill = false, bgImage, bgOpacity = 0.32 }: {
+export const Card = ({ index, label, accent = "#FFB84D", children, wide = false, className = "", bold, fill = false, bgImage, bgOpacity = 0.32, washOpacity = 1 }: {
   index: number; label: string; accent?: string; children: ReactNode; wide?: boolean; className?: string;
   /** Option B — set to a BOLD_THEMES key for a fully-coloured pastel card */
   bold?: keyof typeof BOLD_THEMES;
@@ -46,6 +48,9 @@ export const Card = ({ index, label, accent = "#FFB84D", children, wide = false,
   bgImage?: string;
   /** backdrop strength — legibility gradient always sits above it */
   bgOpacity?: number;
+  /** strength of the bgImage legibility wash laid over the photo (0–1). Painted/illustrated
+   * backdrops are already soft and don't need the full darkening — lean it out. */
+  washOpacity?: number;
 }) => {
   const theme = bold ? BOLD_THEMES[bold] : null;
   const boldStyle = theme
@@ -87,6 +92,7 @@ export const Card = ({ index, label, accent = "#FFB84D", children, wide = false,
               background: theme
                 ? `linear-gradient(180deg, ${theme.bg}F2 0%, ${theme.bg}B8 48%, ${theme.bg}F2 100%)`
                 : "linear-gradient(180deg, rgba(20,19,23,0.88) 0%, rgba(20,19,23,0.6) 50%, rgba(20,19,23,0.92) 100%)",
+              opacity: washOpacity,
             }}
           />
           <div
@@ -135,16 +141,26 @@ export const Card = ({ index, label, accent = "#FFB84D", children, wide = false,
 
 // Stat card body: big number pinned to the top, a larger refined comparison
 // panel pinned to the bottom — so the vertical space actually gets used.
-export const StatBody = ({ bold, eyebrow, value, unit, children }: {
-  bold: keyof typeof BOLD_THEMES; eyebrow: string; value: ReactNode; unit: string; children: ReactNode;
+// unitInline = render the unit beside the number instead of on its own line.
+export const StatBody = ({ bold, eyebrow, value, unit, unitInline = false, children }: {
+  bold: keyof typeof BOLD_THEMES; eyebrow: string; value: ReactNode; unit: string; unitInline?: boolean; children: ReactNode;
 }) => {
   const t = BOLD_THEMES[bold];
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0 pt-1">
-        <p className="font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: t.sub }}>{eyebrow}</p>
-        <p className="mt-4 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>{value}</p>
-        <p className="mt-3 font-condiment text-4xl leading-none md:text-5xl" style={{ color: t.sub }}>{unit}</p>
+        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em]" style={{ color: t.sub }}>{eyebrow}</p>
+        {unitInline ? (
+          <p className="mt-4 flex items-baseline gap-3 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>
+            {value}
+            <span className="font-condiment text-4xl font-normal leading-none tracking-normal md:text-6xl" style={{ color: t.sub }}>{unit}</span>
+          </p>
+        ) : (
+          <>
+            <p className="mt-4 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>{value}</p>
+            <p className="mt-3 font-condiment text-4xl leading-none md:text-5xl" style={{ color: t.sub }}>{unit}</p>
+          </>
+        )}
       </div>
       <div className="mt-6 rounded-3xl border p-6 md:p-7" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
         {children}
@@ -172,7 +188,7 @@ export const DISTANCE_TIERS = [
   { max: 150, label: "Delhi → Meerut", emoji: "🛣️", km: 120, blurb: "a proper road trip" },
   { max: 300, label: "Delhi → Jaipur", emoji: "🐪", km: 280, blurb: "pink city or bust" },
   { max: 800, label: "Delhi → Mumbai (by heart)", emoji: "🚂", km: 1400 / 2, blurb: "halfway down the country" },
-  { max: Infinity, label: "Great Wall of China", emoji: "🏯", km: 21196, blurb: "21,196 km of wall" },
+  { max: Infinity, label: "Great Wall of China", emoji: "🏯", km: 21196, blurb: "end to end, the Gobi to the sea" },
 ];
 
 export const pickDistanceAnalogy = (totalKm: number) => {

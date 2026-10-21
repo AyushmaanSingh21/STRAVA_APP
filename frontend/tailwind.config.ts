@@ -72,6 +72,7 @@ export default {
         fredoka: ["Fredoka", "sans-serif"],
         grotesk: ["Anton", "sans-serif"],
         condiment: ["Condiment", "cursive"],
+        ink: ["'ZCOOL XiaoWei'", "serif"],
         bruno: ["'Bruno Ace'", "sans-serif"],
       },
       borderRadius: {
