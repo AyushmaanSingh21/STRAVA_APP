@@ -509,39 +509,52 @@ const Wrap = () => {
             </StatBody>
           </Card>
 
-          {/* 3 · TIME — Option B (bold: sky) */}
+          {/* 3 · TIME — Fight Club scene: soap-pink palette, poster backdrop
+              (landscape art, so the card runs a touch wider than the standard) */}
           <Card
             index={3}
             label="Time on feet"
-            bold="sky"
-            bgImage="https://image.tmdb.org/t/p/w780/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg"
-            bgOpacity={0.22}
+            bold="grunge"
+            bgImage="/fight-club.png"
+            bgOpacity={0.55}
+            washOpacity={0.3}
+            className="w-[min(92vw,620px)]"
           >
-            <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#2C4E70]">Time on feet</p>
-            <div className="mt-3 text-center">
-              <div className="flex items-baseline justify-center gap-2">
-                <p className="font-grotesk text-[100px] leading-none text-[#0E2338] md:text-[120px]">{Math.floor(s.totalMinutes / 60)}</p>
-                <span className="font-mono text-xl text-[#0E2338]/40">h</span>
-                <p className="font-grotesk text-[100px] leading-none text-[#0E2338] md:text-[120px]">{s.totalMinutes % 60}</p>
-                <span className="font-mono text-xl text-[#0E2338]/40">m</span>
-              </div>
-              <p className="font-condiment text-4xl text-[#2C4E70]">pure grind</p>
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* soap-pink glow, off-center so the numbers get a spotlight */}
+              <div
+                className="absolute left-[4%] top-[5%] h-28 w-28 rounded-full"
+                style={{ background: "radial-gradient(circle, #C33B6E 0%, #C33B6E 30%, rgba(195,59,110,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+              />
+              {/* bottom fade back into the tar-black card so text lands on calm ground */}
+              <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(23,10,16,0.72), transparent)" }} />
             </div>
-            <div className="mt-8 rounded-2xl border border-black/10 bg-black/[0.04] p-5 backdrop-blur-[1px]">
-              <div className="flex items-center gap-4">
-                <div className="h-20 w-14 shrink-0 overflow-hidden rounded-md border border-black/10 shadow-md">
-                  <img src="https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg" alt="Inception movie poster" className="h-full w-full object-cover" loading="lazy" />
+            <StatBody bold="grunge" eyebrow="Time on feet" unit="on your feet" unitInline
+              value={
+                <div data-zoom className="flex items-baseline gap-3">
+                  <span data-count={Math.floor(s.totalMinutes / 60)}>0</span>
+                  <span className="font-mono text-2xl tracking-[0.2em] text-[#F9E6EE]/50 md:text-3xl">h</span>
+                  <span>{s.totalMinutes % 60}</span>
+                  <span className="font-mono text-2xl tracking-[0.2em] text-[#F9E6EE]/50 md:text-3xl">m</span>
                 </div>
-                <div className="min-w-0">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#2C4E70]">The Inception index</p>
-                  <p className="mt-1 font-grotesk text-5xl leading-[0.9] tracking-tight text-[#0E2338] md:text-6xl">
-                    {(s.totalMinutes / 148).toFixed(1)}×{" "}
-                    <span className="font-condiment text-3xl font-normal text-[#2C4E70] md:text-4xl">dream runs</span>
-                  </p>
-                </div>
+              }>
+              <div>
+                <p className="font-ink text-xl font-bold leading-tight text-[#F9E6EE] md:text-2xl">
+                  You spent {Math.floor(s.totalMinutes / 60)} hours on your feet.
+                </p>
+                <p className="mt-2 font-ink leading-[0.95] text-[#F9E6EE]">
+                  <span className="text-6xl md:text-7xl">
+                    <span data-count={s.totalMinutes / 139} data-decimals="1" data-suffix="×">0</span>
+                  </span>{" "}
+                  <span className="text-4xl md:text-5xl" style={{ fontFamily: "'Condiment', cursive" }}>
+                    movies deep into Fight Club
+                  </span>
+                </p>
+                <p className="mt-3 font-mono text-sm font-bold text-[#F9E6EE]">
+                  The first rule of Fight Club? Apparently, you never stop running.
+                </p>
               </div>
-              <p className="mt-3 font-mono text-xs italic leading-relaxed text-[#0E2338]/60">"You mustn't be afraid to dream a little bigger, darling."</p>
-            </div>
+            </StatBody>
           </Card>
 
           {/* 4 · CALORIES — Option B (bold: peach) */}

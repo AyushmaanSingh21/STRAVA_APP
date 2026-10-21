@@ -31,6 +31,10 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   yellow: { bg: "#F5C518", ink: "#2E2600", sub: "#6E5B10" },
   // Great Wall: parchment paper, oxblood ink, tea-gold — vermillion accents
   china: { bg: "#F6E8CF", ink: "#5B1A0E", sub: "#9C5A24" },
+  // Fight Club: soap-bar pink, plum-black ink, fight-club pink — grunge soap
+  soap: { bg: "#F9E6EE", ink: "#2E0E1A", sub: "#C33B6E" },
+  // Fight Club (dark): tar-black plum, pink-cream ink — the art glows like neon
+  grunge: { bg: "#170A10", ink: "#F9E6EE", sub: "#E37BA6", dark: true },
   // deep / saturated (light ink)
   red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
   navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },
