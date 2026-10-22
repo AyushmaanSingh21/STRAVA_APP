@@ -35,6 +35,9 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   soap: { bg: "#F9E6EE", ink: "#2E0E1A", sub: "#C33B6E" },
   // Fight Club (dark): tar-black plum, pink-cream ink — the art glows like neon
   grunge: { bg: "#170A10", ink: "#F9E6EE", sub: "#E37BA6", dark: true },
+  // Pizza parlor (dark): charcoal from the art's shadows, mozzarella cream ink,
+  // the art's own mustard as the accent — oven-lit
+  oven: { bg: "#1C1214", ink: "#FFF3E2", sub: "#FCB230", dark: true },
   // deep / saturated (light ink)
   red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
   navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },

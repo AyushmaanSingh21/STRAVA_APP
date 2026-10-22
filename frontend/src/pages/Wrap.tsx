@@ -557,22 +557,45 @@ const Wrap = () => {
             </StatBody>
           </Card>
 
-          {/* 4 · CALORIES — Option B (bold: peach) */}
-          <Card index={4} label="Energy" bold="peach" fill>
-            <StatBody bold="peach" eyebrow="Energy burned" unit="calories"
-              value={<span data-count={s.calories}>0</span>}>
-              <div className="flex items-start gap-4">
-                <span className="text-4xl md:text-5xl">🍕</span>
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#7A3A22]">The pizza index</p>
-                  <p className="mt-2 font-grotesk text-3xl leading-none text-[#3A1A0E] md:text-4xl">
-                    {Math.floor(s.calories / 285)}{" "}
-                    <span className="font-condiment text-2xl text-[#7A3A22] md:text-3xl">slices earned</span>
-                  </p>
-                  <p className="mt-2 font-mono text-sm text-[#3A1A0E]/75">
-                    That's {Math.floor(s.calories / (285 * 8))} whole pizzas. Bon appétit 🇮🇹
-                  </p>
-                </div>
+          {/* 4 · CALORIES — Pizza parlor scene: charcoal card, the art's own
+              red/amber glowing through (sampled from pizza-run.png) */}
+          <Card
+            index={4}
+            label="Energy"
+            bold="oven"
+            bgImage="/pizza-run.png"
+            bgOpacity={0.55}
+            washOpacity={0.35}
+            className="w-[min(92vw,620px)]"
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* oven-light amber glow, off-center */}
+              <div
+                className="absolute right-[8%] top-[6%] h-28 w-28 rounded-full"
+                style={{ background: "radial-gradient(circle, #FCB230 0%, #FCB230 30%, rgba(252,178,48,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+              />
+              {/* bottom fade back into charcoal so the support line has calm ground */}
+              <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(28,18,20,0.72), transparent)" }} />
+            </div>
+            <StatBody bold="oven" eyebrow="Energy burned" unit="calories" unitInline
+              value={
+                <div data-zoom><span data-count={s.calories}>0</span></div>
+              }>
+              <div>
+                <p className="font-ink text-xl font-bold leading-tight text-[#FFF3E2] md:text-2xl">
+                  <span data-count={Math.floor(s.calories / (285 * 8))}>0</span> pizzas' worth of calories.
+                </p>
+                <p className="mt-2 font-ink leading-[0.95] text-[#FFF3E2]">
+                  <span className="text-6xl md:text-7xl">
+                    <span data-count={s.calories / 285} data-decimals="0">0</span>
+                  </span>{" "}
+                  <span className="text-4xl md:text-5xl" style={{ fontFamily: "'Condiment', cursive" }}>
+                    slices earned
+                  </span>
+                </p>
+                <p className="mt-3 font-mono text-sm font-bold text-[#FFF3E2]">
+                  We know what you're thinking.
+                </p>
               </div>
             </StatBody>
           </Card>
