@@ -673,24 +673,38 @@ const Wrap = () => {
             </StatBody>
           </Card>
 
-          {/* 6 · FASTEST */}
-          <Card index={6} label="Fastest run" bold="maroon">
-            <Label>Your fastest pace</Label>
-            <div className="mt-3 text-center">
-              <p className="font-grotesk text-[64px] leading-none text-white sm:text-[100px] md:text-[120px]">
-                {s.fastest ? fmtPace(16.666666666667 / s.fastest.average_speed) : "-"}
-              </p>
-              <p className="font-condiment text-4xl text-[#b18cff]">min/km</p>
+          {/* 6 · FASTEST — Savanna scene: warm dusk card, cheetah art glowing
+              through; the fastest pace of the year */}
+          <Card
+            index={6}
+            label="Fastest run"
+            bold="savanna"
+            bgImage="/Cheetah-Sprint.png"
+            bgOpacity={0.55}
+            washOpacity={0.35}
+            className="w-[min(92vw,620px)]"
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* sunset-coral glow, like the last golden hour light */}
+              <div
+                className="absolute right-[5%] top-[5%] h-32 w-32 rounded-full"
+                style={{ background: "radial-gradient(circle, #E8825A 0%, #E8825A 30%, rgba(232,130,90,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+              />
+              {/* dusk haze rising so the tagline lands on calm ground */}
+              <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(31,21,10,0.72), transparent)" }} />
             </div>
-            <div className="mt-8 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5">
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">🦖</span>
-                <p className="font-mono text-sm text-white/70">
-                  <span className="block font-mono text-[10px] uppercase tracking-[0.25em] text-[#b18cff]">Danger zone</span>
-                  At <span className="text-white">{s.fastest ? (s.fastest.average_speed * 3.6).toFixed(1) : "-"} km/h</span> you could outrun a T-Rex 🦕
+            <StatBody bold="savanna" eyebrow="Your fastest pace" unit="min/km" unitInline
+              value={<div data-zoom>{s.fastest ? fmtPace(16.666666666667 / s.fastest.average_speed) : "--:--"}</div>}>
+              <div>
+                <p className="font-mono text-xs font-bold uppercase tracking-[0.3em] text-[#E8825A]">The Predator index</p>
+                <p className="mt-2 font-ink text-4xl leading-tight text-[#FFEBCF] md:text-5xl">
+                  Cheetah Mode: Activated
+                </p>
+                <p className="mt-3 font-mono text-sm font-bold text-[#FFEBCF]">
+                  <span data-count={s.fastest ? +(s.fastest.average_speed * 3.6).toFixed(1) : 0} data-decimals="1">0</span> km/h. The savannah better watch out.
                 </p>
               </div>
-            </div>
+            </StatBody>
           </Card>
 
           {/* 7 · FIRST RUN */}

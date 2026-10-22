@@ -41,6 +41,9 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   // Hannibal's Alps (dark): slate from the art's peak shadows, snow-cream ink,
   // the art's own dawn gold as the accent — high-altitude dusk
   alps: { bg: "#26222C", ink: "#F5EFE6", sub: "#FCA850", dark: true },
+  // Savanna (dark): warm near-black from the art's dusk, tan-cream ink, the
+  // art's coral-sunset orange as the accent — golden hour sprint
+  savanna: { bg: "#1F150A", ink: "#FFEBCF", sub: "#E8825A", dark: true },
   // deep / saturated (light ink)
   red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
   navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },
