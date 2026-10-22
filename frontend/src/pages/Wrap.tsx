@@ -229,7 +229,7 @@ const Wrap = () => {
 
   const userName = profile?.firstname ? String(profile.firstname).toUpperCase() : "ATHLETE";
   const handle = profile?.username ? `@${profile.username}` : "@athlete";
-  const cardCount = stats ? 20 : 0;
+  const cardCount = stats ? 15 : 0;
 
   const goTo = (i: number) => {
     const st = ScrollTrigger.getAll().find((t) => t.vars?.id === "wrapPin");
@@ -707,55 +707,8 @@ const Wrap = () => {
             </StatBody>
           </Card>
 
-          {/* 7 · FIRST RUN */}
-          <Card index={7} label="Where it began" bold="sky" wide>
-            <div className="grid flex-1 grid-cols-1 items-center gap-8 md:grid-cols-2">
-              <div className="dark-inset relative aspect-square max-h-[420px] w-full overflow-hidden rounded-2xl border border-[#4cc9f0]/25 bg-[#020617]">
-                {s.firstRun?.map?.summary_polyline && (
-                  <div className="absolute inset-0 opacity-90 mix-blend-screen contrast-125 brightness-110">
-                    <RunMapViz activity={s.firstRun} />
-                  </div>
-                )}
-                <div className="absolute bottom-3 left-3 rounded-md border border-white/10 bg-black/60 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.25em] text-white/90 backdrop-blur">
-                  First run map
-                </div>
-              </div>
-              <div className="space-y-5">
-                <p className="font-mono text-xs uppercase tracking-[0.3em] text-[#4cc9f0]">
-                  {new Date(s.firstRun.start_date).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
-                </p>
-                <h3 className="font-grotesk text-4xl uppercase leading-tight text-white md:text-5xl">{s.firstRun.name}</h3>
-                <p className="font-condiment text-3xl text-[#FFB84D]">"the journey of a thousand miles begins with a single step."</p>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
-                    <Label>Distance</Label>
-                    <p className="mt-1 font-grotesk text-3xl text-white">{(s.firstRun.distance / 1000).toFixed(2)} <span className="text-base text-white/40">km</span></p>
-                  </div>
-                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
-                    <Label>Time</Label>
-                    <p className="mt-1 font-grotesk text-3xl text-white">{(s.firstRun.moving_time / 60).toFixed(0)} <span className="text-base text-white/40">min</span></p>
-                  </div>
-                </div>
-                <p className="font-mono text-xs text-white/50">
-                  You didn't know it then, but you were starting something <span className="text-[#4cc9f0]">legendary</span>.
-                </p>
-              </div>
-            </div>
-          </Card>
-
-          {/* 8 · BIGGEST MONTH — Option B (bold: lavender) */}
-          <Card index={8} label="Peak month" bold="lavender">
-            <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#4A3C7A]">Peak performance</p>
-            <div className="mt-4 text-center">
-              <span className="text-5xl">📅</span>
-              <p className="mt-4 font-mono text-xs uppercase tracking-[0.35em] text-[#4A3C7A]">Your biggest month</p>
-              <h2 className="mt-2 font-grotesk text-6xl uppercase text-[#221A3A] md:text-7xl">{s.bestMonthName}</h2>
-              <p className="mt-3 font-condiment text-4xl text-[#4A3C7A]">{s.bestMonthCount} runs</p>
-            </div>
-          </Card>
-
-          {/* 9 · YEAR IN PIXELS */}
-          <Card index={9} label="Year in pixels" bold="sky" wide>
+          {/* 7 · YEAR IN PIXELS */}
+          <Card index={7} label="Year in pixels" bold="sky" wide>
             <div className="flex items-end justify-between border-b border-white/[0.07] pb-4">
               <div>
                 <Label>Level progress</Label>
@@ -802,42 +755,8 @@ const Wrap = () => {
             </div>
           </Card>
 
-          {/* 10-12 · TOP 3 LONGEST RUNS */}
-          {s.topLongestRuns.map((run: any, index: number) => {
-            const accents = ["#ff4d8d", "#5b8cff", "#ff9838"];
-            const medals = ["👑", "🥈", "🥉"];
-            return (
-              <Card key={run.id} index={10 + index} label={`Greatest runs · #${index + 1}`} bold={(["maroon", "sky", "yellow"] as const)[index]}>
-                <div className="flex items-center justify-between">
-                  <span className="text-5xl">{medals[index]}</span>
-                  <span className="font-grotesk text-5xl text-white/10">#{index + 1}</span>
-                </div>
-                <div className="mt-6">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/40">
-                    {new Date(run.start_date).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}
-                  </p>
-                  <h3 className="mt-2 line-clamp-3 font-grotesk text-3xl uppercase leading-tight text-white">"{run.name}"</h3>
-                </div>
-                <div className="mt-6 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5">
-                  <p className="font-grotesk text-5xl text-white">
-                    {(run.distance / 1000).toFixed(1)} <span className="text-xl text-white/40">km</span>
-                  </p>
-                  <div className="mt-3 flex justify-between border-t border-white/[0.07] pt-3 font-mono text-xs text-white/50">
-                    <span>time <span className="text-white">{(run.moving_time / 60).toFixed(0)} min</span></span>
-                    <span>pace <span className="text-white">{fmtPace((run.moving_time / 60) / (run.distance / 1000))} /km</span></span>
-                  </div>
-                </div>
-                <p className="mt-5 font-condiment text-2xl text-white/60">
-                  {index === 0 ? "the absolute limit — further than ever before."
-                    : index === 1 ? "so close to the top. a massive effort."
-                    : "a run to remember. pure endurance."}
-                </p>
-              </Card>
-            );
-          })}
-
-          {/* 13 · ELEVATION — Option B (bold: mint) */}
-          <Card index={13} label="Vertical limit" bold="mint" fill>
+          {/* 10 · ELEVATION — Option B (bold: mint) */}
+          <Card index={8} label="Vertical limit" bold="mint" fill>
             <StatBody bold="mint" eyebrow="Total elevation gain" unit="meters climbed"
               value={<><span data-count={s.elevation}>0</span><span className="text-[0.45em] text-[#0E2A22]/45">m</span></>}>
               <div className="flex items-start gap-4">
@@ -857,7 +776,7 @@ const Wrap = () => {
           </Card>
 
           {/* 14 · BODY */}
-          <Card index={14} label="The engine" bold="red">
+          <Card index={9} label="The engine" bold="red">
             <Label>Your body did this</Label>
             <div className="mt-4 text-center text-6xl">🫀</div>
             <div className="mt-6 space-y-4">
@@ -873,7 +792,7 @@ const Wrap = () => {
           </Card>
 
           {/* 15 · HALL OF FAME */}
-          <Card index={15} label="Hall of fame" bold="maroon" wide>
+          <Card index={10} label="Hall of fame" bold="maroon" wide>
             <div className="text-center">
               <h2 className="font-grotesk text-4xl uppercase text-white">Hall of Fame</h2>
               <p className="mt-1 font-mono text-xs text-white/40">every drop of sweat, every kilometer, every streak.</p>
@@ -900,7 +819,7 @@ const Wrap = () => {
           </Card>
 
           {/* 16 · THE NUMBERS */}
-          <Card index={16} label="The numbers" bold="emerald" wide>
+          <Card index={11} label="The numbers" bold="emerald" wide>
             <div className="text-center">
               <Label>Not just kilometers. Not just calories.</Label>
               <p className="mt-4 font-grotesk text-[80px] leading-none text-white sm:text-[130px] md:text-[170px]">
@@ -923,7 +842,7 @@ const Wrap = () => {
           </Card>
 
           {/* 17 · MOST EPIC RUN */}
-          <Card index={17} label="Most epic run" accent="#FFB84D" wide className="!p-0">
+          <Card index={12} label="Most epic run" accent="#FFB84D" wide className="!p-0">
             <div className="absolute inset-0">
               {s.topLongestRuns[0]?.map?.summary_polyline && (
                 <div className="absolute inset-0 opacity-85 transition-opacity duration-700 hover:opacity-100">
@@ -964,7 +883,7 @@ const Wrap = () => {
           </Card>
 
           {/* 18 · CLUB */}
-          <Card index={18} label="The family" bold="navy">
+          <Card index={13} label="The family" bold="navy">
             {clubs.length > 0 ? (
               <div className="text-center">
                 <Crown className="mx-auto h-12 w-12 text-[#FFB84D]" />
@@ -986,7 +905,7 @@ const Wrap = () => {
           </Card>
 
           {/* 19 · ANIMAL PERSONALITY */}
-          <Card index={19} label="Running soul" bold="sky" wide>
+          <Card index={14} label="Running soul" bold="sky" wide>
             <div className="grid flex-1 grid-cols-1 items-center gap-8 md:grid-cols-2">
               <div className="relative mx-auto max-w-[260px]">
                 <div className="absolute inset-0 rounded-full bg-[#FFB84D]/10 blur-[70px]" />
@@ -1048,7 +967,7 @@ const Wrap = () => {
           </Card>
 
           {/* 20 · FINALE — Option B (bold: lavender) + OOB mascot breakout */}
-          <Card index={20} label="The finale" bold="lavender" wide className="!overflow-visible">
+          <Card index={15} label="The finale" bold="lavender" wide className="!overflow-visible">
             <div className="relative grid flex-1 grid-cols-1 items-center gap-6 md:grid-cols-[1.05fr_1fr]">
               <div className="relative z-10 text-left">
                 <p className="font-mono text-xs uppercase tracking-[0.35em] text-[#4A3C7A]">2025 was just the beginning</p>
