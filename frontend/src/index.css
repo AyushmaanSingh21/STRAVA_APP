@@ -398,3 +398,13 @@ All colors MUST be HSL.
   88%  { opacity: 0.45; }
   100% { transform: translate3d(34px, 790px, 0) rotate(330deg); opacity: 0; }
 }
+
+/* Himalaya/Alpine scene (Wrap longest-run card): snow drifting down slower and
+   straighter than leaves — flakes are simple dots, reap depth via blur/opacity. */
+@keyframes snow-fall {
+  0%   { transform: translate3d(0, -32px, 0); opacity: 0; }
+  10%  { opacity: var(--snow-op, 0.85); }
+  40%  { transform: translate3d(14px, 250px, 0); }
+  75%  { transform: translate3d(-10px, 540px, 0); opacity: 0.6; }
+  100% { transform: translate3d(18px, 790px, 0); opacity: 0; }
+}

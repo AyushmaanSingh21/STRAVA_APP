@@ -38,6 +38,9 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   // Pizza parlor (dark): charcoal from the art's shadows, mozzarella cream ink,
   // the art's own mustard as the accent — oven-lit
   oven: { bg: "#1C1214", ink: "#FFF3E2", sub: "#FCB230", dark: true },
+  // Hannibal's Alps (dark): slate from the art's peak shadows, snow-cream ink,
+  // the art's own dawn gold as the accent — high-altitude dusk
+  alps: { bg: "#26222C", ink: "#F5EFE6", sub: "#FCA850", dark: true },
   // deep / saturated (light ink)
   red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
   navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },

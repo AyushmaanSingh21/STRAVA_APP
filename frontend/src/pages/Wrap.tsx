@@ -56,6 +56,44 @@ const ChinaLeaves = () => {
   );
 };
 
+// Snowfall for the Hannibal Alps card — slow dots with tiny sway, every 3rd
+// flake blurred for depth; stays gentle so the copy keeps priority.
+const AlpineSnow = () => {
+  const flakes = useMemo(
+    () =>
+      Array.from({ length: 22 }, (_, i) => ({
+        left: (i * 47.1) % 100,
+        delay: -(Math.random() * 22),
+        dur: 13 + Math.random() * 9,
+        size: Math.round(3 + Math.random() * 6),
+        soft: i % 3 === 0,
+        op: 0.5 + Math.random() * 0.4,
+      })),
+    []
+  );
+  return (
+    <>
+      {flakes.map((f, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className="absolute top-0 block h-3 w-3"
+          style={{
+            left: `${f.left}%`,
+            opacity: 0,
+            animation: `snow-fall ${f.dur}s linear ${f.delay}s infinite`,
+          }}
+        >
+          <span
+            className="block rounded-full bg-white"
+            style={{ width: f.size, height: f.size, opacity: f.op, filter: f.soft ? "blur(1.5px)" : "blur(0.3px)" }}
+          />
+        </span>
+      ))}
+    </>
+  );
+};
+
 // ---------- data ----------
 
 const useWrapData = () => {
@@ -374,7 +412,6 @@ const Wrap = () => {
 
   const s = stats;
   const longestKm = s.topLongestRuns[0] ? s.topLongestRuns[0].distance / 1000 : 0;
-  const isMarathon = longestKm >= 15;
   const animalStats = ({ falcon: { speed: 95, stamina: 70, spirit: 85, habitat: "High Altitude" },
     cheetah: { speed: 100, stamina: 50, spirit: 80, habitat: "The Track" },
     wolf: { speed: 75, stamina: 90, spirit: 95, habitat: "Endless Roads" },
@@ -600,22 +637,38 @@ const Wrap = () => {
             </StatBody>
           </Card>
 
-          {/* 5 · LONGEST RUN — Option B (bold: butter) */}
-          <Card index={5} label="Longest run" bold="butter" fill>
-            <StatBody bold="butter" eyebrow="Your longest run" unit="kilometers"
-              value={<span data-count={longestKm} data-decimals="1">0</span>}>
-              <div className="flex items-start gap-4">
-                <span className="text-4xl md:text-5xl">{isMarathon ? "🏅" : "🌉"}</span>
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#6E5510]">{isMarathon ? "Marathon master" : "Bridge conqueror"}</p>
-                  <p className="mt-2 font-grotesk text-3xl leading-none text-[#332800] md:text-4xl">
-                    {isMarathon ? (longestKm / 42.2).toFixed(1) : (longestKm / 2.7).toFixed(1)}×{" "}
-                    <span className="font-condiment text-2xl text-[#6E5510] md:text-3xl">{isMarathon ? "a marathon" : "the bridge"}</span>
-                  </p>
-                  <p className="mt-2 font-mono text-sm text-[#332800]/75">
-                    {isMarathon ? "A full 42.2 km — Athens is calling 🇬🇷" : "The Golden Gate is 2.7 km 🌁"}
-                  </p>
-                </div>
+          {/* 5 · LONGEST RUN — Hannibal's Alps scene: slate card, dawn gold
+              from the art; exact copy per the write-up */}
+          <Card
+            index={5}
+            label="Longest run"
+            bold="alps"
+            bgImage="/hannibal-alpine.png"
+            bgOpacity={0.55}
+            washOpacity={0.35}
+            className="w-[min(92vw,620px)]"
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* dawn gold over the pass, off-center */}
+              <div
+                className="absolute right-[6%] top-[4%] h-32 w-32 rounded-full"
+                style={{ background: "radial-gradient(circle, #FCA850 0%, #FCA850 32%, rgba(252,168,80,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+              />
+              {/* valley fog in slate, easing the support line down */}
+              <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(38,34,44,0.72), transparent)" }} />
+              {/* drifting snow */}
+              <AlpineSnow />
+            </div>
+            <StatBody bold="alps" eyebrow="Your longest run" unit="kilometers" unitInline
+              value={<div data-zoom><span data-count={longestKm} data-decimals="1">0</span></div>}>
+              <div>
+                <p className="font-mono text-xs font-bold uppercase tracking-[0.3em] text-[#FCA850]">The Hannibal test</p>
+                <p className="mt-2 font-ink text-4xl leading-tight text-[#F5EFE6] md:text-5xl">
+                  Alpine-level determination
+                </p>
+                <p className="mt-3 font-mono text-sm font-bold text-[#F5EFE6]">
+                  You didn't bring elephants. You brought endurance.
+                </p>
               </div>
             </StatBody>
           </Card>
