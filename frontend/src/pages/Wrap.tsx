@@ -707,52 +707,48 @@ const Wrap = () => {
             </StatBody>
           </Card>
 
-          {/* 7 · YEAR IN PIXELS */}
-          <Card index={7} label="Year in pixels" bold="sky" wide>
-            <div className="flex items-end justify-between border-b border-white/[0.07] pb-4">
-              <div>
-                <Label>Level progress</Label>
-                <h2 className="mt-1 font-grotesk text-4xl uppercase text-white">Year in pixels <span className="ml-1">👾</span></h2>
-              </div>
-              <div className="text-right">
-                <Label>Active days</Label>
-                <p className="font-grotesk text-3xl text-[#ccff00]">{runActivities.length}</p>
-              </div>
-            </div>
-            <div className="grid flex-1 grid-cols-3 gap-2 overflow-y-auto py-4 md:grid-cols-4 lg:grid-cols-6">
-              {months.map((month, mIdx) => {
-                const daysInMonth = new Date(year, mIdx + 1, 0).getDate();
-                const runCount = runActivities.filter((a) => new Date(a.start_date_local).getMonth() === mIdx).length;
-                const hasRuns = runCount > 0;
-                return (
-                  <div key={month} className={`group rounded-xl border p-2 transition-colors duration-300 ${hasRuns ? "border-[#ccff00]/25 hover:border-[#ccff00]/70" : "border-white/[0.06]"} bg-white/[0.02]`}>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className={`font-grotesk text-sm uppercase ${hasRuns ? "text-[#ccff00]" : "text-white/30"}`}>{month}</span>
-                      <span className="rounded bg-black/40 px-1 font-mono text-[9px] text-white/50">{runCount}</span>
+          {/* 7 · YEAR IN PIXELS — floating-islands full-bleed art; every label
+              and number lives on top of the artwork, aligned to the 2×6 island grid */}
+          {/* 7 · YEAR IN PIXELS — heading over the floating-islands artwork, nothing else */}
+          <Card
+            index={7}
+            label="Year in pixels"
+            bold="sky"
+            wide
+            fill
+            bare
+            bgImage="/month-stats-island.png"
+            bgOpacity={1}
+            className="w-[min(92vw,880px)] md:!h-[min(64vh,560px)]"
+          >
+            {(() => {
+              const glow = "0 1px 2px rgba(20,39,78,0.55), 0 0 12px rgba(20,39,78,0.35)";
+              return (
+                <>
+                  {/* header on the sky */}
+                  <div className="relative z-10 flex items-start justify-between">
+                    <div>
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.4em] text-white" style={{ textShadow: glow }}>
+                        Level progress
+                      </p>
+                      <h2 className="mt-1.5 font-grotesk text-4xl uppercase leading-none text-[#14274E] md:text-5xl">
+                        Year in pixels <span className="ml-1">👾</span>
+                      </h2>
+                      <p className="mt-1.5 font-mono text-xs font-bold text-[#14274E]">12 months. {runActivities.length} active days. A whole new you.</p>
                     </div>
-                    <div className="grid grid-cols-7 gap-[2px]">
-                      {[...Array(daysInMonth)].map((_, dIdx) => {
-                        const dateStr = `${year}-${String(mIdx + 1).padStart(2, "0")}-${String(dIdx + 1).padStart(2, "0")}`;
-                        const isRunDay = s.runDates.has(dateStr);
-                        return (
-                          <div
-                            key={dIdx}
-                            className={`aspect-square rounded-[2px] transition-all duration-300 ${
-                              isRunDay ? "bg-[#ccff00] shadow-[0_0_4px_#ccff00]" : "bg-white/[0.06] group-hover:bg-white/10"
-                            }`}
-                            title={dateStr}
-                          />
-                        );
-                      })}
+                    <div className="text-right">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-white" style={{ textShadow: glow }}>
+                        Active days
+                      </p>
+                      <p className="mt-1 font-grotesk text-5xl leading-none text-white" style={{ textShadow: glow }}>
+                        <span data-count={runActivities.length}>0</span>
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs font-bold text-[#14274E]">/ 365</p>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-            <div className="mx-auto flex w-fit items-center gap-6 rounded-full border border-white/[0.07] bg-white/[0.02] px-5 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
-              <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-white/10" /> rest day</span>
-              <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-[#ccff00]" /> run day</span>
-            </div>
+                </>
+              );
+             })()}
           </Card>
 
           {/* 10 · ELEVATION — Option B (bold: mint) */}

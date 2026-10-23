@@ -51,7 +51,7 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   maroon: { bg: "#5E1B2E", ink: "#F6E3E9", sub: "#CE8FA3", dark: true },
 };
 
-export const Card = ({ index, label, accent = "#FFB84D", children, wide = false, className = "", bold, fill = false, bgImage, bgOpacity = 0.32, washOpacity = 1 }: {
+export const Card = ({ index, label, accent = "#FFB84D", children, wide = false, className = "", bold, fill = false, bgImage, bgOpacity = 0.32, washOpacity = 1, bare = false }: {
   index: number; label: string; accent?: string; children: ReactNode; wide?: boolean; className?: string;
   /** Option B — set to a BOLD_THEMES key for a fully-coloured pastel card */
   bold?: keyof typeof BOLD_THEMES;
@@ -64,6 +64,9 @@ export const Card = ({ index, label, accent = "#FFB84D", children, wide = false,
   /** strength of the bgImage legibility wash laid over the photo (0–1). Painted/illustrated
    * backdrops are already soft and don't need the full darkening — lean it out. */
   washOpacity?: number;
+  /** skip every decorative layer (legibility wash, diagonal texture, theme sheen/dot grid) —
+   * for full-bleed artwork cards where the image IS the card. Label row + content stay. */
+  bare?: boolean;
 }) => {
   const theme = bold ? BOLD_THEMES[bold] : null;
   const boldStyle = theme
@@ -102,19 +105,21 @@ export const Card = ({ index, label, accent = "#FFB84D", children, wide = false,
           <div
             className="pointer-events-none absolute inset-0"
             style={{
-              background: theme
+              background: theme && !bare
                 ? `linear-gradient(180deg, ${theme.bg}F2 0%, ${theme.bg}B8 48%, ${theme.bg}F2 100%)`
                 : "linear-gradient(180deg, rgba(20,19,23,0.88) 0%, rgba(20,19,23,0.6) 50%, rgba(20,19,23,0.92) 100%)",
-              opacity: washOpacity,
+              opacity: bare ? 0 : washOpacity,
             }}
           />
-          <div
-            className="pointer-events-none absolute inset-0 opacity-[0.07]"
-            style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(0,0,0,0.7) 0 2px, transparent 2px 14px)" }}
-          />
+          {!bare && (
+            <div
+              className="pointer-events-none absolute inset-0 opacity-[0.07]"
+              style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(0,0,0,0.7) 0 2px, transparent 2px 14px)" }}
+            />
+          )}
         </>
       )}
-      {theme ? (
+      {theme && !bare ? (
         theme.dark ? (
           /* Deep colour: soft top light + a little bottom depth */
           <>
@@ -134,12 +139,14 @@ export const Card = ({ index, label, accent = "#FFB84D", children, wide = false,
         )
       ) : (
         /* Option A: dark card with a tinted colour wash */
-        <>
-          <div className="pointer-events-none absolute inset-0"
-            style={{ background: `linear-gradient(160deg, ${accent}2e 0%, #141317 58%)` }} />
-          <div className="pointer-events-none absolute inset-0"
-            style={{ background: `radial-gradient(ellipse 80% 45% at 50% 0%, ${accent}12, transparent 70%)` }} />
-        </>
+        !theme && !bare ? (
+          <>
+            <div className="pointer-events-none absolute inset-0"
+              style={{ background: `linear-gradient(160deg, ${accent}2e 0%, #141317 58%)` }} />
+            <div className="pointer-events-none absolute inset-0"
+              style={{ background: `radial-gradient(ellipse 80% 45% at 50% 0%, ${accent}12, transparent 70%)` }} />
+          </>
+        ) : null
       )}
 
       {/* label row */}
