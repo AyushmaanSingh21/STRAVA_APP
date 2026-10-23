@@ -408,3 +408,21 @@ All colors MUST be HSL.
   75%  { transform: translate3d(-10px, 540px, 0); opacity: 0.6; }
   100% { transform: translate3d(18px, 790px, 0); opacity: 0; }
 }
+
+/* Misty valley scene (Wrap numbers card): jugnoo — fireflies rising slowly
+   through the fog. Opposite read to the leaves/snow: a lazy upward drift with
+   a warm twinkle (firefly-glow) on the dot itself. */
+@keyframes firefly-rise {
+  0%   { transform: translate3d(0, 16px, 0); opacity: 0; }
+  14%  { opacity: 0.85; }
+  50%  { transform: translate3d(18px, -250px, 0); }
+  82%  { opacity: 0.35; }
+  100% { transform: translate3d(-12px, -520px, 0); opacity: 0; }
+}
+
+@keyframes firefly-glow {
+  0%, 100% { opacity: 0.25; }
+  40%      { opacity: 1; }
+  62%      { opacity: 0.45; }
+  80%      { opacity: 0.9; }
+}

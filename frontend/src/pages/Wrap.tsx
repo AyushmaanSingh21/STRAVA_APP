@@ -94,6 +94,56 @@ const AlpineSnow = () => {
   );
 };
 
+// Jugnoo for the misty-valley numbers card — tiny warm lys rising through the
+// fog, opposite read to the falling leaves/snow; every 3rd one blurred for
+// depth so the copy keeps priority.
+const FIREFLY_COLORS = ["#fde68a", "#e8f5a3", "#fcd34d"];
+const Fireflies = () => {
+  const flies = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => ({
+        left: (i * 83.1) % 100,
+        delay: -(Math.random() * 18),
+        dur: 13 + Math.random() * 8,
+        glowdur: 2 + Math.random() * 2.5,
+        size: Math.round(3 + Math.random() * 4),
+        soft: i % 3 === 0,
+        color: FIREFLY_COLORS[i % FIREFLY_COLORS.length],
+      })),
+    []
+  );
+  return (
+    <>
+      {flies.map((f, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className="absolute block"
+          style={{
+            left: `${f.left}%`,
+            bottom: "-4%",
+            opacity: 0,
+            animation: `firefly-rise ${f.dur}s linear ${f.delay}s infinite`,
+            filter: f.soft ? "blur(1.5px)" : undefined,
+          }}
+        >
+          <span
+            className="block rounded-full"
+            style={{
+              width: f.size,
+              height: f.size,
+              margin: "10px",
+              background: f.color,
+              boxShadow: `0 0 10px 2px ${f.color}`,
+              animation: `firefly-glow ${f.glowdur}s ease-in-out ${f.delay}s infinite`,
+            }}
+          />
+        </span>
+      ))}
+    </>
+  );
+};
+
 // ---------- data ----------
 
 const useWrapData = () => {
@@ -813,8 +863,18 @@ const Wrap = () => {
             </div>
           </Card>
 
-          {/* 16 · THE NUMBERS */}
-          <Card index={10} label="The numbers" bold="emerald" wide>
+          {/* 10 · THE NUMBERS — misty mountain valley artwork glowing through;
+              unchanged copy, now with jugnoo drifting up through the fog */}
+          <Card
+            index={10}
+            label="The numbers"
+            bold="emerald"
+            wide
+            bgImage="/Misty-Mountain-Valley.png"
+            bgOpacity={0.7}
+            washOpacity={0.5}
+          >
+            <Fireflies />
             <div className="text-center">
               <Label>Not just kilometers. Not just calories.</Label>
               <p className="mt-4 font-grotesk text-[80px] leading-none text-white sm:text-[130px] md:text-[170px]">
