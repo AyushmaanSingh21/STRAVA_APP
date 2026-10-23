@@ -44,6 +44,9 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   // Savanna (dark): warm near-black from the art's dusk, tan-cream ink, the
   // art's coral-sunset orange as the accent — golden hour sprint
   savanna: { bg: "#1F150A", ink: "#FFEBCF", sub: "#E8825A", dark: true },
+  // Heartbeat (dark): deep crimson from the art's midtone, blush-cream ink,
+  // the art's coral highlight as the accent — the engine room
+  pulse: { bg: "#4A0A14", ink: "#FFDFE3", sub: "#FB723C", dark: true },
   // deep / saturated (light ink)
   red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
   navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },

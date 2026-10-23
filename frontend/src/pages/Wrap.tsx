@@ -10,7 +10,7 @@ import { isMockMode, getMockProfile, getMockActivities, getMockClubs } from "@/u
 import { assignAnimal } from "@/utils/animalPersonality";
 import { isRunActivity } from "@/utils/activityTypes";
 import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace, OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
-import RunMapViz from "@/components/RunMapViz";
+
 import Starfield from "@/components/Starfield";
 import maskImage from "@/assets/paoel.jpg";
 
@@ -229,7 +229,7 @@ const Wrap = () => {
 
   const userName = profile?.firstname ? String(profile.firstname).toUpperCase() : "ATHLETE";
   const handle = profile?.username ? `@${profile.username}` : "@athlete";
-  const cardCount = stats ? 15 : 0;
+  const cardCount = stats ? 13 : 0;
 
   const goTo = (i: number) => {
     const st = ScrollTrigger.getAll().find((t) => t.vars?.id === "wrapPin");
@@ -751,44 +751,43 @@ const Wrap = () => {
              })()}
           </Card>
 
-          {/* 10 · ELEVATION — Option B (bold: mint) */}
-          <Card index={8} label="Vertical limit" bold="mint" fill>
-            <StatBody bold="mint" eyebrow="Total elevation gain" unit="meters climbed"
-              value={<><span data-count={s.elevation}>0</span><span className="text-[0.45em] text-[#0E2A22]/45">m</span></>}>
-              <div className="flex items-start gap-4">
-                <span className="text-4xl md:text-5xl">🧗</span>
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#2C5E4E]">Qutub Minar climbs</p>
-                  <p className="mt-2 font-grotesk text-3xl leading-none text-[#0E2A22] md:text-4xl">
-                    {(s.elevation / 73).toFixed(1)}×{" "}
-                    <span className="font-condiment text-2xl text-[#2C5E4E] md:text-3xl">the tower</span>
-                  </p>
-                  <p className="mt-2 font-mono text-sm text-[#0E2A22]/75">
-                    You gained {s.elevation.toLocaleString()} m of vertical this year.
-                  </p>
-                </div>
+          {/* 8 · THE ENGINE — Heartbeat scene: crimson art glowing through;
+              same copy as before, now on the artwork */}
+          <Card
+            index={8}
+            label="The engine"
+            bold="pulse"
+            bgImage="/Heart-Engine.png"
+            bgOpacity={0.55}
+            washOpacity={0.4}
+            className="w-[min(92vw,620px)]"
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* coral pulse glow, off-center like the art's highlights */}
+              <div
+                className="absolute right-[8%] top-[5%] h-28 w-28 rounded-full"
+                style={{ background: "radial-gradient(circle, #FB723C 0%, #FB723C 30%, rgba(251,114,60,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+              />
+              {/* bottom fade back into the deep crimson for calm ground */}
+              <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(74,10,20,0.72), transparent)" }} />
+            </div>
+            <p className="relative z-10 font-mono text-sm font-bold uppercase tracking-[0.3em] text-[#FFDFE3]" style={{ textShadow: "0 1px 2px rgba(0,0,0,0.45)" }}>
+              Your body did this
+            </p>
+            <div className="relative z-10 mt-8 flex flex-col justify-center gap-6">
+              <div className="rounded-2xl border p-5 text-center" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em] text-[#FB723C]">Heart beats</p>
+                <p className="mt-2 font-grotesk text-5xl leading-none text-[#FFDFE3]">~<span data-count={s.beats}>0</span></p>
               </div>
-            </StatBody>
-          </Card>
-
-          {/* 14 · BODY */}
-          <Card index={9} label="The engine" bold="red">
-            <Label>Your body did this</Label>
-            <div className="mt-4 text-center text-6xl">🫀</div>
-            <div className="mt-6 space-y-4">
-              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 text-center">
-                <Label>Heart beats</Label>
-                <p className="mt-1 font-grotesk text-4xl text-white">~<span data-count={s.beats}>0</span></p>
-              </div>
-              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 text-center">
-                <Label>Steps taken</Label>
-                <p className="mt-1 font-grotesk text-4xl text-[#ff4d6d]">~<span data-count={s.steps}>0</span></p>
+              <div className="rounded-2xl border p-5 text-center" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em] text-[#FB723C]">Steps taken</p>
+                <p className="mt-2 font-grotesk text-5xl leading-none text-[#FFDFE3]">~<span data-count={s.steps}>0</span></p>
               </div>
             </div>
           </Card>
 
-          {/* 15 · HALL OF FAME */}
-          <Card index={10} label="Hall of fame" bold="maroon" wide>
+          {/* 9 · HALL OF FAME */}
+          <Card index={9} label="Hall of fame" bold="maroon" wide>
             <div className="text-center">
               <h2 className="font-grotesk text-4xl uppercase text-white">Hall of Fame</h2>
               <p className="mt-1 font-mono text-xs text-white/40">every drop of sweat, every kilometer, every streak.</p>
@@ -815,7 +814,7 @@ const Wrap = () => {
           </Card>
 
           {/* 16 · THE NUMBERS */}
-          <Card index={11} label="The numbers" bold="emerald" wide>
+          <Card index={10} label="The numbers" bold="emerald" wide>
             <div className="text-center">
               <Label>Not just kilometers. Not just calories.</Label>
               <p className="mt-4 font-grotesk text-[80px] leading-none text-white sm:text-[130px] md:text-[170px]">
@@ -837,49 +836,8 @@ const Wrap = () => {
             </div>
           </Card>
 
-          {/* 17 · MOST EPIC RUN */}
-          <Card index={12} label="Most epic run" accent="#FFB84D" wide className="!p-0">
-            <div className="absolute inset-0">
-              {s.topLongestRuns[0]?.map?.summary_polyline && (
-                <div className="absolute inset-0 opacity-85 transition-opacity duration-700 hover:opacity-100">
-                  <RunMapViz activity={s.topLongestRuns[0]} />
-                </div>
-              )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#141317]/90 via-transparent to-[#0e0d12]" />
-            </div>
-            <div className="relative z-10 px-8 pt-4 md:px-10">
-              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.3em]">
-                <span className="text-[#FFB84D]">/ 17</span>
-                <span className="text-white/50">Most epic run · the path where you pushed your limits</span>
-              </div>
-            </div>
-            <div className="relative z-10 mt-auto px-8 pb-8 md:px-10">
-              <div className="mb-4 flex flex-wrap gap-2">
-                {[
-                  { l: "Activity", v: s.topLongestRuns[0]?.name || "Run", c: "text-white" },
-                  { l: "Distance", v: `${(s.topLongestRuns[0]?.distance / 1000).toFixed(2)} km`, c: "text-[#4cc9f0]" },
-                  { l: "Time", v: `${(s.topLongestRuns[0]?.moving_time / 60).toFixed(0)} min`, c: "text-[#ff4d8d]" },
-                  { l: "Pace", v: `${fmtPace((s.topLongestRuns[0]?.moving_time / 60) / (s.topLongestRuns[0]?.distance / 1000))} /km`, c: "text-[#ccff00]" },
-                  { l: "Elevation", v: `+${s.topLongestRuns[0]?.total_elevation_gain} m`, c: "text-[#c084fc]" },
-                ].map((chip) => (
-                  <div key={chip.l} className="min-w-[90px] flex-1 rounded-xl border border-white/10 bg-black/50 p-2.5 backdrop-blur-md">
-                    <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">{chip.l}</p>
-                    <p className={`truncate font-mono text-sm font-bold ${chip.c}`}>{chip.v}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="rounded-full bg-[#FFB84D] p-2 text-black">
-                  <MapPin className="h-5 w-5" />
-                </div>
-                <h2 className="font-grotesk text-3xl uppercase text-white md:text-5xl">{s.city}</h2>
-                <p className="font-condiment text-3xl text-[#FFB84D]">you left your mark.</p>
-              </div>
-            </div>
-          </Card>
-
-          {/* 18 · CLUB */}
-          <Card index={13} label="The family" bold="navy">
+          {/* 11 · CLUB */}
+          <Card index={11} label="The family" bold="navy">
             {clubs.length > 0 ? (
               <div className="text-center">
                 <Crown className="mx-auto h-12 w-12 text-[#FFB84D]" />
@@ -901,7 +859,7 @@ const Wrap = () => {
           </Card>
 
           {/* 19 · ANIMAL PERSONALITY */}
-          <Card index={14} label="Running soul" bold="sky" wide>
+          <Card index={12} label="Running soul" bold="sky" wide>
             <div className="grid flex-1 grid-cols-1 items-center gap-8 md:grid-cols-2">
               <div className="relative mx-auto max-w-[260px]">
                 <div className="absolute inset-0 rounded-full bg-[#FFB84D]/10 blur-[70px]" />
@@ -963,7 +921,7 @@ const Wrap = () => {
           </Card>
 
           {/* 20 · FINALE — Option B (bold: lavender) + OOB mascot breakout */}
-          <Card index={15} label="The finale" bold="lavender" wide className="!overflow-visible">
+          <Card index={13} label="The finale" bold="lavender" wide className="!overflow-visible">
             <div className="relative grid flex-1 grid-cols-1 items-center gap-6 md:grid-cols-[1.05fr_1fr]">
               <div className="relative z-10 text-left">
                 <p className="font-mono text-xs uppercase tracking-[0.35em] text-[#4A3C7A]">2025 was just the beginning</p>
