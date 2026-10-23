@@ -837,7 +837,15 @@ const Wrap = () => {
           </Card>
 
           {/* 9 · HALL OF FAME */}
-          <Card index={9} label="Hall of fame" bold="maroon" wide>
+          <Card
+            index={9}
+            label="Hall of fame"
+            bold="maroon"
+            wide
+            bgImage="/hall-of-fame.png"
+            bgOpacity={0.42}
+            washOpacity={0.3}
+          >
             <div className="text-center">
               <h2 className="font-grotesk text-4xl uppercase text-white">Hall of Fame</h2>
               <p className="mt-1 font-mono text-xs text-white/40">every drop of sweat, every kilometer, every streak.</p>
