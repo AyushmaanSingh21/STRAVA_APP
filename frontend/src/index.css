@@ -426,3 +426,14 @@ All colors MUST be HSL.
   62%      { opacity: 0.45; }
   80%      { opacity: 0.9; }
 }
+
+/* Night-sky scene (Wrap family/club card): shooting stars — brief diagonal
+   streaks that cross the card and then rest invisible for most of the cycle,
+   so they stay occasional instead of constant machine-gun fire. */
+@keyframes star-shoot {
+  0%   { transform: translate3d(0, 0, 0); opacity: 0; }
+  3%   { opacity: 0.95; }
+  14%  { transform: translate3d(320px, 210px, 0); opacity: 0.9; }
+  20%  { transform: translate3d(450px, 295px, 0); opacity: 0; }
+  100% { transform: translate3d(450px, 295px, 0); opacity: 0; }
+}

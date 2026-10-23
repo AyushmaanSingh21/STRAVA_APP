@@ -146,6 +146,49 @@ const Fireflies = () => {
 
 // ---------- data ----------
 
+// Shooting stars for the night-sky club card — brief diagonal streaks that
+// mostly rest so they stay occasional; three stars off different corners.
+const ShootingStars = () => {
+  const stars = useMemo(
+    () =>
+      Array.from({ length: 3 }, (_, i) => ({
+        left: 6 + ((i * 41) % 38),
+        top: 5 + ((i * 27) % 24),
+        delay: -(i * 4.4 + 2),
+        dur: 8 + i * 3,
+        len: 70 + i * 26,
+      })),
+    []
+  );
+  return (
+    <>
+      {stars.map((s, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className="absolute block"
+          style={{
+            left: `${s.left}%`,
+            top: `${s.top}%`,
+            opacity: 0,
+            animation: `star-shoot ${s.dur}s linear ${s.delay}s infinite`,
+          }}
+        >
+          <span
+            className="block h-[2px] rounded-full"
+            style={{
+              width: s.len,
+              marginLeft: -s.len / 2,
+              background: "linear-gradient(90deg, rgba(255,255,255,0.95), rgba(255,255,255,0))",
+              filter: "drop-shadow(0 0 6px rgba(160,190,255,0.8))",
+            }}
+          />
+        </span>
+      ))}
+    </>
+  );
+};
+
 const useWrapData = () => {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<any>(null);
@@ -904,8 +947,17 @@ const Wrap = () => {
             </div>
           </Card>
 
-          {/* 11 · CLUB */}
-          <Card index={11} label="The family" bold="navy">
+          {/* 11 · CLUB — night-sky club artwork glowing through, with the
+              occasional shooting star streaking past */}
+          <Card
+            index={11}
+            label="The family"
+            bold="navy"
+            bgImage="/club-bg.png"
+            bgOpacity={0.65}
+            washOpacity={0.5}
+          >
+            <ShootingStars />
             {clubs.length > 0 ? (
               <div className="text-center">
                 <Crown className="mx-auto h-12 w-12 text-[#FFB84D]" />
