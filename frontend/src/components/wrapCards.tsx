@@ -29,6 +29,27 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   sage: { bg: "#D4E7C5", ink: "#1E2A12", sub: "#47632C" },
   periwinkle: { bg: "#C9CFFB", ink: "#17193A", sub: "#3C4185" },
   yellow: { bg: "#F5C518", ink: "#2E2600", sub: "#6E5B10" },
+  // Great Wall: parchment paper, oxblood ink, tea-gold — vermillion accents
+  china: { bg: "#F6E8CF", ink: "#5B1A0E", sub: "#9C5A24" },
+  // Fight Club: soap-bar pink, plum-black ink, fight-club pink — grunge soap
+  soap: { bg: "#F9E6EE", ink: "#2E0E1A", sub: "#C33B6E" },
+  // Fight Club (dark): tar-black plum, pink-cream ink — the art glows like neon
+  grunge: { bg: "#170A10", ink: "#F9E6EE", sub: "#E37BA6", dark: true },
+  // Pizza parlor (dark): charcoal from the art's shadows, mozzarella cream ink,
+  // the art's own mustard as the accent — oven-lit
+  oven: { bg: "#1C1214", ink: "#FFF3E2", sub: "#FCB230", dark: true },
+  // Hannibal's Alps (dark): slate from the art's peak shadows, snow-cream ink,
+  // the art's own dawn gold as the accent — high-altitude dusk
+  alps: { bg: "#26222C", ink: "#F5EFE6", sub: "#FCA850", dark: true },
+  // Savanna (dark): warm near-black from the art's dusk, tan-cream ink, the
+  // art's coral-sunset orange as the accent — golden hour sprint
+  savanna: { bg: "#1F150A", ink: "#FFEBCF", sub: "#E8825A", dark: true },
+  // Heartbeat (dark): deep crimson from the art's midtone, blush-cream ink,
+  // the art's coral highlight as the accent — the engine room
+  pulse: { bg: "#4A0A14", ink: "#FFDFE3", sub: "#FB723C", dark: true },
+  // Jungle (dark): rain-washed deep slate-green from the art's midtone, pale
+  // mist cream ink, moss green as the accent — running soul in the rain
+  jungle: { bg: "#10181C", ink: "#F2EFE4", sub: "#7FB069", dark: true },
   // deep / saturated (light ink)
   red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
   navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },
@@ -36,7 +57,7 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   maroon: { bg: "#5E1B2E", ink: "#F6E3E9", sub: "#CE8FA3", dark: true },
 };
 
-export const Card = ({ index, label, accent = "#FFB84D", children, wide = false, className = "", bold, fill = false, bgImage, bgOpacity = 0.32 }: {
+export const Card = ({ index, label, accent = "#FFB84D", children, wide = false, className = "", bold, fill = false, bgImage, bgOpacity = 0.32, washOpacity = 1, bare = false }: {
   index: number; label: string; accent?: string; children: ReactNode; wide?: boolean; className?: string;
   /** Option B — set to a BOLD_THEMES key for a fully-coloured pastel card */
   bold?: keyof typeof BOLD_THEMES;
@@ -46,6 +67,12 @@ export const Card = ({ index, label, accent = "#FFB84D", children, wide = false,
   bgImage?: string;
   /** backdrop strength — legibility gradient always sits above it */
   bgOpacity?: number;
+  /** strength of the bgImage legibility wash laid over the photo (0–1). Painted/illustrated
+   * backdrops are already soft and don't need the full darkening — lean it out. */
+  washOpacity?: number;
+  /** skip every decorative layer (legibility wash, diagonal texture, theme sheen/dot grid) —
+   * for full-bleed artwork cards where the image IS the card. Label row + content stay. */
+  bare?: boolean;
 }) => {
   const theme = bold ? BOLD_THEMES[bold] : null;
   const boldStyle = theme
@@ -84,18 +111,21 @@ export const Card = ({ index, label, accent = "#FFB84D", children, wide = false,
           <div
             className="pointer-events-none absolute inset-0"
             style={{
-              background: theme
+              background: theme && !bare
                 ? `linear-gradient(180deg, ${theme.bg}F2 0%, ${theme.bg}B8 48%, ${theme.bg}F2 100%)`
                 : "linear-gradient(180deg, rgba(20,19,23,0.88) 0%, rgba(20,19,23,0.6) 50%, rgba(20,19,23,0.92) 100%)",
+              opacity: bare ? 0 : washOpacity,
             }}
           />
-          <div
-            className="pointer-events-none absolute inset-0 opacity-[0.07]"
-            style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(0,0,0,0.7) 0 2px, transparent 2px 14px)" }}
-          />
+          {!bare && (
+            <div
+              className="pointer-events-none absolute inset-0 opacity-[0.07]"
+              style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(0,0,0,0.7) 0 2px, transparent 2px 14px)" }}
+            />
+          )}
         </>
       )}
-      {theme ? (
+      {theme && !bare ? (
         theme.dark ? (
           /* Deep colour: soft top light + a little bottom depth */
           <>
@@ -115,12 +145,14 @@ export const Card = ({ index, label, accent = "#FFB84D", children, wide = false,
         )
       ) : (
         /* Option A: dark card with a tinted colour wash */
-        <>
-          <div className="pointer-events-none absolute inset-0"
-            style={{ background: `linear-gradient(160deg, ${accent}2e 0%, #141317 58%)` }} />
-          <div className="pointer-events-none absolute inset-0"
-            style={{ background: `radial-gradient(ellipse 80% 45% at 50% 0%, ${accent}12, transparent 70%)` }} />
-        </>
+        !theme && !bare ? (
+          <>
+            <div className="pointer-events-none absolute inset-0"
+              style={{ background: `linear-gradient(160deg, ${accent}2e 0%, #141317 58%)` }} />
+            <div className="pointer-events-none absolute inset-0"
+              style={{ background: `radial-gradient(ellipse 80% 45% at 50% 0%, ${accent}12, transparent 70%)` }} />
+          </>
+        ) : null
       )}
 
       {/* label row */}
@@ -135,16 +167,26 @@ export const Card = ({ index, label, accent = "#FFB84D", children, wide = false,
 
 // Stat card body: big number pinned to the top, a larger refined comparison
 // panel pinned to the bottom — so the vertical space actually gets used.
-export const StatBody = ({ bold, eyebrow, value, unit, children }: {
-  bold: keyof typeof BOLD_THEMES; eyebrow: string; value: ReactNode; unit: string; children: ReactNode;
+// unitInline = render the unit beside the number instead of on its own line.
+export const StatBody = ({ bold, eyebrow, value, unit, unitInline = false, children }: {
+  bold: keyof typeof BOLD_THEMES; eyebrow: string; value: ReactNode; unit: string; unitInline?: boolean; children: ReactNode;
 }) => {
   const t = BOLD_THEMES[bold];
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="shrink-0 pt-1">
-        <p className="font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: t.sub }}>{eyebrow}</p>
-        <p className="mt-4 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>{value}</p>
-        <p className="mt-3 font-condiment text-4xl leading-none md:text-5xl" style={{ color: t.sub }}>{unit}</p>
+        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em]" style={{ color: t.sub }}>{eyebrow}</p>
+        {unitInline ? (
+          <p className="mt-4 flex items-baseline gap-3 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>
+            {value}
+            <span className="font-condiment text-4xl font-normal leading-none tracking-normal md:text-6xl" style={{ color: t.sub }}>{unit}</span>
+          </p>
+        ) : (
+          <>
+            <p className="mt-4 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>{value}</p>
+            <p className="mt-3 font-condiment text-4xl leading-none md:text-5xl" style={{ color: t.sub }}>{unit}</p>
+          </>
+        )}
       </div>
       <div className="mt-6 rounded-3xl border p-6 md:p-7" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
         {children}
@@ -172,7 +214,7 @@ export const DISTANCE_TIERS = [
   { max: 150, label: "Delhi → Meerut", emoji: "🛣️", km: 120, blurb: "a proper road trip" },
   { max: 300, label: "Delhi → Jaipur", emoji: "🐪", km: 280, blurb: "pink city or bust" },
   { max: 800, label: "Delhi → Mumbai (by heart)", emoji: "🚂", km: 1400 / 2, blurb: "halfway down the country" },
-  { max: Infinity, label: "Great Wall of China", emoji: "🏯", km: 21196, blurb: "21,196 km of wall" },
+  { max: Infinity, label: "Great Wall of China", emoji: "🏯", km: 21196, blurb: "end to end, the Gobi to the sea" },
 ];
 
 export const pickDistanceAnalogy = (totalKm: number) => {
@@ -181,3 +223,14 @@ export const pickDistanceAnalogy = (totalKm: number) => {
   const times = totalKm / tier.km;
   return { ...tier, pct, times };
 };
+
+// Out-of-bounds mascot treatment: full opacity, black box melted away with a
+// feathered mask (opaque on the subject, dissolved at the frame edges) plus a
+// warm drop-shadow for the 3D pop. Works on light AND dark cards — no blend
+// modes, nothing translucent.
+export const OOB_FEATHER: CSSProperties = {
+  WebkitMaskImage: "radial-gradient(ellipse 72% 72% at 50% 46%, black 58%, transparent 75%)",
+  maskImage: "radial-gradient(ellipse 72% 72% at 50% 46%, black 58%, transparent 75%)",
+};
+
+export const OOB_SHADOW = "drop-shadow(0 22px 32px rgba(255,150,40,0.35))";
