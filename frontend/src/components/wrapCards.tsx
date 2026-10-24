@@ -47,6 +47,9 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   // Heartbeat (dark): deep crimson from the art's midtone, blush-cream ink,
   // the art's coral highlight as the accent — the engine room
   pulse: { bg: "#4A0A14", ink: "#FFDFE3", sub: "#FB723C", dark: true },
+  // Jungle (dark): rain-washed deep slate-green from the art's midtone, pale
+  // mist cream ink, moss green as the accent — running soul in the rain
+  jungle: { bg: "#10181C", ink: "#F2EFE4", sub: "#7FB069", dark: true },
   // deep / saturated (light ink)
   red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
   navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },

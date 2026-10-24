@@ -505,12 +505,6 @@ const Wrap = () => {
 
   const s = stats;
   const longestKm = s.topLongestRuns[0] ? s.topLongestRuns[0].distance / 1000 : 0;
-  const animalStats = ({ falcon: { speed: 95, stamina: 70, spirit: 85, habitat: "High Altitude" },
-    cheetah: { speed: 100, stamina: 50, spirit: 80, habitat: "The Track" },
-    wolf: { speed: 75, stamina: 90, spirit: 95, habitat: "Endless Roads" },
-    dog: { speed: 60, stamina: 80, spirit: 100, habitat: "The Park" },
-    turtle: { speed: 40, stamina: 100, spirit: 100, habitat: "The Long Haul" },
-  } as any)[s.animal.id] || { speed: 50, stamina: 50, spirit: 50, habitat: "Unknown" };
 
   const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
   const year = 2025;
@@ -978,65 +972,36 @@ const Wrap = () => {
             )}
           </Card>
 
-          {/* 19 · ANIMAL PERSONALITY */}
-          <Card index={12} label="Running soul" bold="sky" wide>
-            <div className="grid flex-1 grid-cols-1 items-center gap-8 md:grid-cols-2">
-              <div className="relative mx-auto max-w-[260px]">
-                <div className="absolute inset-0 rounded-full bg-[#FFB84D]/10 blur-[70px]" />
+          {/* 12 · RUNNING SOUL — rainy jungle, one verdict: sticker + name,
+              nothing else */}
+          <Card
+            index={12}
+            label="Running soul"
+            bold="jungle"
+            bgImage="/Rainy-Jungle.png"
+            bgOpacity={0.65}
+            washOpacity={0.4}
+            className="w-[min(90vw,520px)] md:!h-[min(74vh,560px)]"
+          >
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <div className="relative">
+                <div className="absolute inset-0 rounded-full bg-[#7FB069]/15 blur-[50px]" />
                 <img
                   src={s.animal.image}
                   alt={s.animal.animal}
-                  className="relative w-full object-contain drop-shadow-2xl transition-transform duration-700 hover:scale-105"
+                  className="relative h-40 object-contain drop-shadow-2xl transition-transform duration-700 hover:scale-105"
                   onError={(e) => {
                     e.currentTarget.src = `https://placehold.co/800x800/1a1a1a/ffffff/png?text=${s.animal.animal.replace(/ /g, "+")}`;
                   }}
                 />
               </div>
-              <div className="space-y-5">
-                <div>
-                  <Label>Rare species detected</Label>
-                  <h3 className="mt-1 font-grotesk text-5xl uppercase leading-none text-white">{s.animal.name}</h3>
-                  <p className="mt-2 font-condiment text-2xl text-[#FFB84D]">"{s.animal.desc}"</p>
-                </div>
-                <div className="space-y-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-white/50">
-                    Habitat: <span className="text-white">{animalStats.habitat}</span>
-                  </div>
-                  {[
-                    { label: "Speed", val: animalStats.speed, col: "#4cc9f0" },
-                    { label: "Stamina", val: animalStats.stamina, col: "#f5c518" },
-                    { label: "Spirit", val: animalStats.spirit, col: "#ff4d8d" },
-                  ].map((b) => (
-                    <div key={b.label} className="space-y-1">
-                      <div className="flex justify-between font-mono text-[10px] uppercase tracking-widest text-white/50">
-                        <span>{b.label}</span><span>{b.val}%</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-white/[0.07]">
-                        <div className="h-full rounded-full" data-grow={b.val} style={{ width: `${b.val}%`, background: b.col, boxShadow: `0 0 8px ${b.col}66` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-5 gap-2">
-              {[
-                { icon: "🦅", name: "FALCON", req: "< 4:30/km" },
-                { icon: "🐆", name: "CHEETAH", req: "< 5:30/km" },
-                { icon: "🐺", name: "WOLF", req: "< 6:30/km" },
-                { icon: "🐕", name: "DOG", req: "< 7:30/km" },
-                { icon: "🐢", name: "TURTLE", req: "Any pace" },
-              ].map((tier) => (
-                <div key={tier.name} className={`rounded-xl border p-2 text-center transition-all ${
-                  s.animal.animal.toUpperCase().includes(tier.name)
-                    ? "border-black/40 bg-black/[0.07]"
-                    : "border-white/[0.06] bg-white/[0.02] opacity-40 hover:opacity-80"
-                }`}>
-                  <div className="text-xl">{tier.icon}</div>
-                  <h4 className="font-grotesk text-xs uppercase text-white/80">{tier.name}</h4>
-                  <p className="font-mono text-[8px] uppercase text-white/40">{tier.req}</p>
-                </div>
-              ))}
+              <p className="mt-9 font-mono text-[11px] uppercase tracking-[0.3em] text-white/60">
+                According to your performance, you are
+              </p>
+              <h3 className="mt-3 font-grotesk text-5xl uppercase leading-none text-white md:text-6xl">
+                {s.animal.name}
+              </h3>
+              <p className="mt-4 font-condiment text-2xl text-[#7FB069]">"{s.animal.desc}"</p>
             </div>
           </Card>
 
