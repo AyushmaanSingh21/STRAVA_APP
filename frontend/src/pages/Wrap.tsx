@@ -794,48 +794,67 @@ const Wrap = () => {
             </StatBody>
           </Card>
 
-          {/* 7 · YEAR IN PIXELS — floating-islands full-bleed art; every label
-              and number lives on top of the artwork, aligned to the 2×6 island grid */}
-          {/* 7 · YEAR IN PIXELS — heading over the floating-islands artwork, nothing else */}
+          {/* 7 · YEAR IN PIXELS — the classic monthly day-grid, navy & compact:
+              one tiny cell per month, one glowing pixel per run day */}
           <Card
             index={7}
             label="Year in pixels"
-            bold="sky"
-            wide
-            fill
-            bare
-            bgImage="/month-stats-island.png"
-            bgOpacity={1}
-            className="w-[min(92vw,880px)] md:!h-[min(64vh,560px)]"
+            bold="navy"
+            className="w-[min(92vw,720px)] md:!h-[min(72vh,540px)]"
           >
             {(() => {
-              const glow = "0 1px 2px rgba(20,39,78,0.55), 0 0 12px rgba(20,39,78,0.35)";
+              const year = runActivities[0] ? new Date(runActivities[0].start_date_local).getFullYear() : new Date().getFullYear();
+              const runDates: Set<string> = (s as any).runDates || new Set();
               return (
-                <>
-                  {/* header on the sky */}
-                  <div className="relative z-10 flex items-start justify-between">
+                <div className="flex flex-1 flex-col">
+                  <div className="flex items-start justify-between text-center sm:text-left">
                     <div>
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.4em] text-white" style={{ textShadow: glow }}>
-                        Level progress
-                      </p>
-                      <h2 className="mt-1.5 font-grotesk text-4xl uppercase leading-none text-[#14274E] md:text-5xl">
+                      <Label>Level progress</Label>
+                      <h2 className="mt-1 font-grotesk text-3xl uppercase leading-none text-white md:text-4xl">
                         Year in pixels <span className="ml-1">👾</span>
                       </h2>
-                      <p className="mt-1.5 font-mono text-xs font-bold text-[#14274E]">12 months. {runActivities.length} active days. A whole new you.</p>
+                      <p className="mt-1.5 font-mono text-xs text-white/50">12 months. {runActivities.length} active days. A whole new you.</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-white" style={{ textShadow: glow }}>
-                        Active days
-                      </p>
-                      <p className="mt-1 font-grotesk text-5xl leading-none text-white" style={{ textShadow: glow }}>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/50">Active days</p>
+                      <p className="mt-1 font-grotesk text-4xl leading-none text-[#ccff00] md:text-5xl">
                         <span data-count={runActivities.length}>0</span>
                       </p>
-                      <p className="mt-0.5 font-mono text-xs font-bold text-[#14274E]">/ 365</p>
+                      <p className="mt-0.5 font-mono text-xs text-white/50">/ 365</p>
                     </div>
                   </div>
-                </>
+                  <div className="mt-6 grid flex-1 grid-cols-4 content-center gap-2.5 sm:grid-cols-6 md:gap-3">
+                    {months.map((month, mIdx) => {
+                      const daysInMonth = new Date(year, mIdx + 1, 0).getDate();
+                      const runCount = runActivities.filter((a) => new Date(a.start_date_local).getMonth() === mIdx).length;
+                      return (
+                        <div key={month} className={`rounded-xl border p-2.5 transition-colors ${
+                          runCount > 0 ? "border-[#ccff00]/25 bg-white/[0.05]" : "border-white/[0.05] bg-white/[0.02]"
+                        }`}>
+                          <div className="flex items-center justify-between">
+                            <span className={`font-mono text-[10px] font-bold uppercase ${runCount > 0 ? "text-[#ccff00]" : "text-white/35"}`}>{month}</span>
+                            <span className="font-mono text-[10px] text-white/40">{runCount}</span>
+                          </div>
+                          <div className="mt-2 grid grid-cols-7 gap-[3px]">
+                            {Array.from({ length: daysInMonth }, (_, dIdx) => {
+                              const dateStr = `${year}-${String(mIdx + 1).padStart(2, "0")}-${String(dIdx + 1).padStart(2, "0")}`;
+                              const isRunDay = runDates.has(dateStr);
+                              return (
+                                <span
+                                  key={dIdx}
+                                  title={dateStr}
+                                  className={`aspect-square rounded-[2px] ${isRunDay ? "bg-[#ccff00] shadow-[0_0_5px_#ccff00]" : "bg-white/[0.09]"}`}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               );
-             })()}
+            })()}
           </Card>
 
           {/* 8 · THE ENGINE — Heartbeat scene: crimson art glowing through;
