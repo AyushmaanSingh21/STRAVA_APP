@@ -11,7 +11,7 @@ import {
   monthLabel, shiftMonth, toMonthKey,
 } from "@/utils/periodStats";
 import { assignAnimal } from "@/utils/animalPersonality";
-import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace } from "@/components/wrapCards";
+import { Card, StatBody, Script, pickDistanceAnalogy, fmtPace, ChinaLeaves } from "@/components/wrapCards";
 import RunMapViz from "@/components/RunMapViz";
 import Starfield from "@/components/Starfield";
 
@@ -317,42 +317,42 @@ const Recap = () => {
           </section>
         ) : (
           <>
-            {/* 1 · INTRO */}
+            {/* 1 · INTRO — compact */}
             <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-              <Reveal className="w-[min(88vw,470px)]">
-                <Card index={1} label={`${monthShort} · intro`} bold="navy">
+              <Reveal className="w-[min(92vw,600px)]">
+                <Card index={1} label={`${monthShort} · intro`} bold="navy" className="md:!h-[min(74vh,540px)]">
                   <div className="relative">
-                    <p className="font-mono text-xs uppercase tracking-[0.35em] text-white/50">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/50">
                       {monthLabel(monthKey)}
                     </p>
-                    <h1 className="mt-2 font-grotesk text-6xl uppercase leading-[0.95] text-white md:text-7xl">
+                    <h1 className="mt-2 font-grotesk text-5xl uppercase leading-[0.95] text-white md:text-6xl">
                       {profileName}
                     </h1>
-                    <p className="mt-4 font-condiment text-4xl text-[#FFB84D] md:text-5xl">
+                    <p className="mt-3 font-condiment text-3xl text-[#FFB84D] md:text-4xl">
                       thirty days of showing up.
                     </p>
-                    <div className="mt-10 flex gap-8 font-grotesk text-2xl uppercase text-white/80">
+                    <div className="mt-7 flex gap-8 font-grotesk text-xl uppercase text-white/80">
                       <div>
-                        <p className="text-5xl text-white">
+                        <p className="text-4xl text-white">
                           <CountUp end={stats.count} />
                         </p>
                         <p className="mt-1 font-mono text-[10px] tracking-[0.3em] text-white/40">runs</p>
                       </div>
                       <div>
-                        <p className="text-5xl text-white">
+                        <p className="text-4xl text-white">
                           <CountUp end={stats.totalKm} decimals={1} />
                         </p>
                         <p className="mt-1 font-mono text-[10px] tracking-[0.3em] text-white/40">km</p>
                       </div>
                       <div>
-                        <p className="text-5xl text-[#FFB84D]">
+                        <p className="text-4xl text-[#FFB84D]">
                           <CountUp end={stats.streak} />
                         </p>
                         <p className="mt-1 font-mono text-[10px] tracking-[0.3em] text-white/40">day streak</p>
                       </div>
                     </div>
                     {prevDeltaKm != null && (
-                      <p className="mt-6 font-mono text-xs uppercase tracking-[0.2em] text-white/50">
+                      <p className="mt-5 font-mono text-xs uppercase tracking-[0.2em] text-white/50">
                         {prevDeltaKm >= 0 ? "▲" : "▼"}{" "}
                         <span className={prevDeltaKm >= 0 ? "text-emerald-300" : "text-rose-300"}>
                           {Math.abs(prevDeltaKm).toFixed(1)} km
@@ -372,26 +372,38 @@ const Recap = () => {
                       </p>
                     )}
                   </div>
-                  <div className="mt-auto flex items-center gap-3 pt-8 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
+                  <div className="mt-auto flex items-center gap-3 pt-7 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
                     <span className="h-px w-8 bg-white/15" /> scroll for the story
                   </div>
                 </Card>
               </Reveal>
             </section>
 
-            {/* 2 · DISTANCE */}
+            {/* 2 · DISTANCE — Great Wall scene: parchment, vermillion, red sun, falling maples */}
             <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-              <Reveal className="w-[min(88vw,470px)]">
+              <Reveal className="w-[min(92vw,620px)]">
                 <Card
                   index={2}
                   label="Distance"
-                  bold="mint"
+                  bold="china"
                   fill
-                  bgImage="https://images.unsplash.com/photo-1508804185872-d7badad00f7d?w=900&q=70&auto=format&fit=crop"
-                  bgOpacity={0.28}
+                  bgImage="/great-wall.png"
+                  bgOpacity={0.45}
+                  washOpacity={0.45}
                 >
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                    {/* red sun over the wall */}
+                    <div
+                      className="absolute right-[6%] top-[4%] h-36 w-36 rounded-full"
+                      style={{ background: "radial-gradient(circle, #E2572E 0%, #E2572E 36%, rgba(226,87,46,0.35) 50%, transparent 68%)", opacity: 0.45, filter: "blur(1px)" }}
+                    />
+                    {/* valley mist rising from the bottom, in the parchment tone */}
+                    <div className="absolute inset-x-0 bottom-0 h-2/5" style={{ background: "linear-gradient(to top, rgba(246,232,207,0.7), transparent)" }} />
+                    {/* falling leaves */}
+                    <ChinaLeaves />
+                  </div>
                   <StatBody
-                    bold="mint"
+                    bold="china"
                     eyebrow="Distance this month"
                     unit="kilometers"
                     value={<CountUp end={stats.totalKm} decimals={1} />}
@@ -404,21 +416,21 @@ const Recap = () => {
                           <div className="flex items-start gap-4">
                             <span className="text-4xl md:text-5xl">{a.emoji}</span>
                             <div className="min-w-0">
-                              <p className="font-mono text-xs uppercase tracking-[0.3em] text-[#2C5E4E]">{a.label}</p>
-                              <p className="mt-2 font-grotesk text-5xl leading-[0.9] tracking-tight text-[#0E2A22] md:text-6xl">
+                              <p className="font-mono text-xs uppercase tracking-[0.3em] text-[#9C5A24]">{a.label}</p>
+                              <p className="mt-2 font-grotesk text-5xl leading-[0.9] tracking-tight text-[#5B1A0E] md:text-6xl">
                                 {done ? `${a.times.toFixed(1)}×` : `${a.pct.toFixed(0)}%`}{" "}
-                                <span className="font-condiment text-3xl font-normal text-[#2C5E4E] md:text-4xl">
+                                <span className="font-condiment text-3xl font-normal text-[#9C5A24] md:text-4xl">
                                   {done ? "smashed" : "there"}
                                 </span>
                               </p>
-                              <p className="mt-3 font-mono text-sm leading-relaxed text-[#0E2A22]/75">
+                              <p className="mt-3 font-mono text-sm leading-relaxed text-[#5B1A0E]/75">
                                 {stats.totalKm.toFixed(1)} km · {a.blurb}
                               </p>
                             </div>
                           </div>
                           <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-black/10">
                             <div
-                              className="h-full rounded-full bg-[#0E2A22]"
+                              className="h-full rounded-full bg-[#5B1A0E]"
                               style={{ width: `${Math.min(100, a.pct)}%` }}
                             />
                           </div>
@@ -430,33 +442,44 @@ const Recap = () => {
               </Reveal>
             </section>
 
-            {/* 3 · TIME */}
+            {/* 3 · TIME — dream scene: the poster glowing through, cream ink */}
             <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-              <Reveal className="w-[min(88vw,470px)]">
+              <Reveal className="w-[min(92vw,620px)]">
                 <Card
                   index={3}
                   label="Time on feet"
-                  bold="sky"
+                  bold="dream"
                   bgImage="https://image.tmdb.org/t/p/w780/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg"
-                  bgOpacity={0.22}
+                  bgOpacity={0.5}
+                  washOpacity={0.35}
                 >
-                  <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#2C4E70]">Time on feet</p>
-                  <div className="mt-3 text-center">
+                  {/* soft city-glow above, deep-blue fade below */}
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div
+                      className="absolute left-[10%] top-[2%] h-32 w-32 rounded-full"
+                      style={{ background: "radial-gradient(circle, #7BA8E8 0%, #7BA8E8 32%, rgba(123,168,232,0.3) 52%, transparent 70%)", opacity: 0.35, filter: "blur(2px)" }}
+                    />
+                    <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(11,16,32,0.75), transparent)" }} />
+                  </div>
+                  <p className="relative z-10 font-mono text-sm font-bold uppercase tracking-[0.3em] text-[#E8F0FF]" style={{ textShadow: "0 1px 2px rgba(0,0,0,0.45)" }}>
+                    Time on feet
+                  </p>
+                  <div className="relative z-10 mt-3 text-center">
                     <div className="flex items-baseline justify-center gap-2">
-                      <p className="font-grotesk text-[100px] leading-none text-[#0E2338] md:text-[120px]">
-                        {Math.floor(stats.totalMinutes / 60)}
+                      <p className="font-grotesk text-[100px] leading-none text-[#E8F0FF] md:text-[120px]">
+                        <CountUp end={Math.floor(stats.totalMinutes / 60)} />
                       </p>
-                      <span className="font-mono text-xl text-[#0E2338]/40">h</span>
-                      <p className="font-grotesk text-[100px] leading-none text-[#0E2338] md:text-[120px]">
+                      <span className="font-mono text-xl text-[#E8F0FF]/40">h</span>
+                      <p className="font-grotesk text-[100px] leading-none text-[#E8F0FF] md:text-[120px]">
                         {stats.totalMinutes % 60}
                       </p>
-                      <span className="font-mono text-xl text-[#0E2338]/40">m</span>
+                      <span className="font-mono text-xl text-[#E8F0FF]/40">m</span>
                     </div>
-                    <p className="font-condiment text-4xl text-[#2C4E70]">pure grind</p>
+                    <p className="font-condiment text-4xl text-[#7BA8E8]">pure grind</p>
                   </div>
-                  <div className="mt-8 rounded-2xl border border-black/10 bg-black/[0.04] p-5 backdrop-blur-[1px]">
+                  <div className="relative z-10 mt-8 rounded-2xl border p-5 backdrop-blur-[1px]" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
                     <div className="flex items-center gap-4">
-                      <div className="h-20 w-14 shrink-0 overflow-hidden rounded-md border border-black/10 shadow-md">
+                      <div className="h-20 w-14 shrink-0 overflow-hidden rounded-md border border-white/10 shadow-md">
                         <img
                           src="https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg"
                           alt="Inception movie poster"
@@ -465,18 +488,18 @@ const Recap = () => {
                         />
                       </div>
                       <div className="min-w-0">
-                        <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#2C4E70]">
+                        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.3em] text-[#7BA8E8]">
                           The Inception index
                         </p>
-                        <p className="mt-1 font-grotesk text-5xl leading-[0.9] tracking-tight text-[#0E2338] md:text-6xl">
+                        <p className="mt-1 font-grotesk text-5xl leading-[0.9] tracking-tight text-[#E8F0FF] md:text-6xl">
                           {(stats.totalMinutes / 148).toFixed(1)}×{" "}
-                          <span className="font-condiment text-3xl font-normal text-[#2C4E70] md:text-4xl">
+                          <span className="font-condiment text-3xl font-normal text-[#7BA8E8] md:text-4xl">
                             dream runs
                           </span>
                         </p>
                       </div>
                     </div>
-                    <p className="mt-3 font-mono text-xs italic leading-relaxed text-[#0E2338]/60">
+                    <p className="mt-3 font-mono text-xs italic leading-relaxed text-[#E8F0FF]/60">
                       {stats.calories.toLocaleString()} calories torched this month.
                     </p>
                   </div>
@@ -484,39 +507,39 @@ const Recap = () => {
               </Reveal>
             </section>
 
-            {/* 4 · CONSISTENCY — the monthly signature */}
+            {/* 4 · CONSISTENCY — the monthly signature, navy & neon like the yearly pixels */}
             <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-              <Reveal className="w-[min(88vw,470px)]">
-                <Card index={4} label="Consistency" bold="lavender" fill>
+              <Reveal className="w-[min(92vw,620px)]">
+                <Card index={4} label="Consistency" bold="navy">
                   <div className="flex h-full flex-col">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#4A3C7A]">
+                    <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em] text-white/50">
                       Showing up beats going fast
                     </p>
                     <div className="mt-4 flex items-end justify-center gap-6 text-center">
                       <div>
-                        <p className="font-grotesk text-[88px] leading-none text-[#221A3A]">
+                        <p className="font-grotesk text-[88px] leading-none text-white">
                           <CountUp end={stats.activeDays} />
                         </p>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#4A3C7A]">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/50">
                           active days
                         </p>
                       </div>
                       <div className="pb-2">
-                        <p className="flex items-center justify-center gap-1 font-grotesk text-5xl text-[#4A3C7A]">
+                        <p className="flex items-center justify-center gap-1 font-grotesk text-5xl text-[#FFB84D]">
                           <Flame className="h-7 w-7" />
                           <CountUp end={stats.streak} />
                         </p>
-                        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em] text-[#4A3C7A]">
+                        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em] text-white/50">
                           day streak
                         </p>
                       </div>
                     </div>
-                    <div className="mt-6 rounded-3xl border border-black/10 bg-black/[0.04] p-5">
+                    <div className="mt-6 rounded-3xl border p-5" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
                       <div className="mb-3 flex items-center justify-between">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#4A3C7A]">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/50">
                           {monthShort} · every day
                         </span>
-                        <span className="font-mono text-[10px] text-[#4A3C7A]/70">
+                        <span className="font-mono text-[10px] text-white/60">
                           {stats.activeDays}/{daysInMonth}
                         </span>
                       </div>
@@ -529,7 +552,7 @@ const Recap = () => {
                               key={key}
                               title={key}
                               className={`aspect-square rounded-[5px] transition-transform ${
-                                on ? "bg-[#221A3A] shadow-[0_0_8px_rgba(34,26,58,0.45)]" : "bg-black/[0.07]"
+                                on ? "bg-[#ccff00] shadow-[0_0_8px_rgba(204,255,0,0.6)]" : "bg-white/[0.09]"
                               }`}
                             />
                           );
@@ -595,96 +618,118 @@ const Recap = () => {
               </section>
             )}
 
-            {/* 6 · FASTEST */}
+            {/* 6 · FASTEST — savanna scene: cheetah sprint, dusk palette */}
             {stats.fastest && (
               <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-                <Reveal className="w-[min(88vw,470px)]">
-                  <Card index={6} label="Fastest run" bold="maroon">
-                    <Label>Your fastest pace · {monthShort}</Label>
-                    <div className="mt-3 text-center">
-                      <p className="font-grotesk text-[64px] leading-none text-white sm:text-[100px]">
+                <Reveal className="w-[min(92vw,620px)]">
+                  <Card
+                    index={6}
+                    label="Fastest run"
+                    bold="savanna"
+                    bgImage="/Cheetah-Sprint.png"
+                    bgOpacity={0.55}
+                    washOpacity={0.35}
+                  >
+                    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                      {/* low golden-hour glow, left of the sprint */}
+                      <div
+                        className="absolute left-[4%] bottom-[10%] h-28 w-28 rounded-full"
+                        style={{ background: "radial-gradient(circle, #E8825A 0%, #E8825A 30%, rgba(232,130,90,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+                      />
+                      {/* dusk fade into the warm near-black */}
+                      <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(31,21,10,0.7), transparent)" }} />
+                    </div>
+                    <p className="relative z-10 font-mono text-[11px] uppercase tracking-[0.35em] text-white/60">Fastest pace · {monthShort}</p>
+                    <div className="relative z-10 mt-3 text-center">
+                      <p className="font-grotesk text-[64px] leading-none text-[#FFEBCF] sm:text-[100px]">
                         {fmtPace((stats.fastest.moving_time / 60) / (stats.fastest.distance / 1000))}
                       </p>
-                      <p className="font-condiment text-4xl text-[#b18cff]">min/km</p>
+                      <p className="font-condiment text-4xl text-[#E8825A]">min/km</p>
                     </div>
-                    <div className="mt-8 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5">
-                      <div className="flex items-center gap-3">
-                        <span className="text-3xl">🦖</span>
-                        <p className="font-mono text-sm text-white/70">
-                          <span className="block font-mono text-[10px] uppercase tracking-[0.25em] text-[#b18cff]">
-                            Danger zone
-                          </span>
-                          At{" "}
-                          <span className="text-white">
-                            {(stats.fastest.average_speed * 3.6).toFixed(1)} km/h
-                          </span>{" "}
-                          you could outrun a T-Rex 🦕
-                        </p>
-                      </div>
+                    <div className="relative z-10 mt-8 rounded-2xl border p-5" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
+                      <p className="font-mono text-sm text-[#FFEBCF]/70">
+                        <span className="block font-mono text-[10px] uppercase tracking-[0.25em] text-[#E8825A]">
+                          The predator index
+                        </span>
+                        At{" "}
+                        <span className="text-[#FFEBCF]">
+                          {(stats.fastest.average_speed * 3.6).toFixed(1)} km/h
+                        </span>{" "}
+                        even the cheetah takes notes.
+                      </p>
                     </div>
                   </Card>
                 </Reveal>
               </section>
             )}
 
-            {/* 7 · RUNNING SOUL */}
+            {/* 7 · RUNNING SOUL — rainy jungle, one verdict: sticker + name */}
             {animal && (
               <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-                <Reveal className="w-[min(88vw,470px)]">
-                  <Card index={7} label="Running soul" bold="sky">
-                    <Label>{monthShort} · spirit animal</Label>
-                    <div className="relative mx-auto mt-2 max-w-[220px]">
-                      <div className="absolute inset-0 rounded-full bg-[#FFB84D]/10 blur-[70px]" />
-                      <img
-                        src={animal.image}
-                        alt={animal.animal}
-                        className="relative w-full object-contain drop-shadow-2xl"
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.src = `https://placehold.co/600x600/1a1a1a/ffffff/png?text=${animal.animal.replace(/ /g, "+")}`;
-                        }}
-                      />
+                <Reveal className="w-[min(92vw,520px)]">
+                  <Card
+                    index={7}
+                    label="Running soul"
+                    bold="jungle"
+                    bgImage="/Rainy-Jungle.png"
+                    bgOpacity={0.65}
+                    washOpacity={0.4}
+                  >
+                    <div className="flex flex-1 flex-col items-center justify-center text-center">
+                      <div className="relative">
+                        <div className="absolute inset-0 rounded-full bg-[#7FB069]/15 blur-[50px]" />
+                        <img
+                          src={animal.image}
+                          alt={animal.animal}
+                          className="relative h-40 object-contain drop-shadow-2xl transition-transform duration-700 hover:scale-105"
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.src = `https://placehold.co/600x600/1a1a1a/ffffff/png?text=${animal.animal.replace(/ /g, "+")}`;
+                          }}
+                        />
+                      </div>
+                      <p className="mt-9 font-mono text-[11px] uppercase tracking-[0.3em] text-white/60">
+                        According to your performance, you are
+                      </p>
+                      <h3 className="mt-3 font-grotesk text-4xl uppercase leading-none text-white md:text-5xl">
+                        {animal.name}
+                      </h3>
+                      <p className="mt-4 font-condiment text-2xl text-[#7FB069]">"{animal.desc}"</p>
+                      <p className="mt-4 font-mono text-xs text-white/45">
+                        {(stats.totalKm / (daysInMonth / 7)).toFixed(1)} km/week ·{" "}
+                        {stats.avgPace != null ? `${fmtPace(stats.avgPace)} /km` : "easy miles"}
+                      </p>
                     </div>
-                    <h3 className="mt-4 text-center font-grotesk text-4xl uppercase leading-none text-white">
-                      {animal.name}
-                    </h3>
-                    <p className="mt-2 text-center font-condiment text-2xl text-[#FFB84D]">
-                      "{animal.desc}"
-                    </p>
-                    <p className="mt-4 text-center font-mono text-xs text-white/50">
-                      {(stats.totalKm / (daysInMonth / 7)).toFixed(1)} km/week ·{" "}
-                      {stats.avgPace != null ? `${fmtPace(stats.avgPace)} /km` : "easy miles"}
-                    </p>
                   </Card>
                 </Reveal>
               </section>
             )}
 
-            {/* 8 · FINALE */}
+            {/* 8 · FINALE — compact */}
             <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-              <Reveal className="w-[min(94vw,860px)]">
-                <Card index={8} label="The finale" bold="emerald" wide>
+              <Reveal className="w-[min(92vw,620px)]">
+                <Card index={8} label="The finale" bold="emerald" className="md:!h-[min(74vh,540px)]">
                   <div className="relative flex-1 text-center">
-                    <p className="font-mono text-xs uppercase tracking-[0.35em] text-white/60">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/60">
                       {monthLabel(monthKey)} · in the books
                     </p>
-                    <h2 className="mt-4 font-grotesk text-6xl uppercase leading-none text-white sm:text-7xl md:text-8xl">
+                    <h2 className="mt-3 font-grotesk text-6xl uppercase leading-none text-white md:text-7xl">
                       {stats.totalKm.toFixed(0)} km
                     </h2>
-                    <p className="mt-2 font-condiment text-4xl text-[#FFB84D] md:text-5xl">
+                    <p className="mt-2 font-condiment text-3xl text-[#FFB84D] md:text-4xl">
                       {stats.count} runs. {stats.activeDays} days out. zero regrets.
                     </p>
                     <StandingTeaser month={monthKey} />
-                    <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+                    <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                       <Link
                         to="/cards"
-                        className="rounded-full bg-white px-8 py-3 font-mono text-xs uppercase tracking-[0.25em] text-black transition-transform hover:scale-105 active:scale-95"
+                        className="rounded-full bg-white px-7 py-2.5 font-mono text-[11px] uppercase tracking-[0.25em] text-black transition-transform hover:scale-105 active:scale-95"
                       >
                         Get your card →
                       </Link>
                       <Link
                         to={`/recap/${prevKey}`}
-                        className="flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 font-mono text-xs uppercase tracking-[0.25em] text-white/70 transition-colors hover:border-white hover:text-white"
+                        className="flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.25em] text-white/70 transition-colors hover:border-white hover:text-white"
                       >
                         ← {prevKey.slice(0, 7)}
                       </Link>
