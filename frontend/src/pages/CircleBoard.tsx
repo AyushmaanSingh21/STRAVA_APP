@@ -67,54 +67,68 @@ const PODIUM_SLOTS = [
 const Podium = ({ top, on, metric }: { top: LeaderboardEntry[]; on: boolean; metric: Metric }) => {
   const slots = PODIUM_SLOTS.filter((s) => top[s.place]);
   return (
-    <div className="mt-10 flex items-end justify-center gap-3 md:gap-5">
-      {slots.map((s) => {
-        const e = top[s.place];
-        return (
-          <div key={e.stravaId} className="flex w-24 flex-col items-center md:w-32">
-            <div
-              className={`mb-2 flex flex-col items-center transition-all duration-500 ease-out ${
-                on ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-75 opacity-0"
-              }`}
-              style={{ transitionDelay: `${s.delay + 0.55}s` }}
-            >
-              <div className="relative">
-                <Avatar e={e} size="h-12 w-12 md:h-14 md:w-14" />
-                <Crown
-                  className="absolute -right-2 -top-2 h-5 w-5"
-                  style={{ color: s.crown }}
-                  fill={s.crown}
-                  strokeWidth={0}
-                />
-              </div>
-              <span className="mt-1.5 max-w-full truncate font-mono text-[10px] uppercase tracking-[0.15em] text-white/70">
-                {e.firstname}
-              </span>
-            </div>
-            <div className="flex h-36 w-full items-end md:h-44">
-              <div
-                className="flex w-full flex-col items-center justify-end rounded-t-2xl border border-white/10 bg-gradient-to-b from-white/[0.10] to-white/[0.02] pb-3 transition-all duration-700 ease-out"
-                style={{
-                  height: on ? `${s.target}%` : "0%",
-                  transitionDelay: `${s.delay}s`,
-                  boxShadow: s.place === 0 ? "0 0 24px rgba(255,197,61,0.18), inset 0 1px 0 rgba(255,255,255,0.12)" : "inset 0 1px 0 rgba(255,255,255,0.08)",
-                }}
-              >
-                <span className={`font-grotesk text-2xl leading-none text-white transition-opacity duration-500 md:text-3xl ${on ? "opacity-100" : "opacity-0"}`} style={{ transitionDelay: `${s.delay + 0.6}s` }}>
-                  <TickUp end={e.value} on={on} decimals={metric === "distance" ? 1 : 0} />
+        <div className="mt-8 flex items-end justify-center gap-4 md:gap-8">
+          {slots.map((s) => {
+            const e = top[s.place];
+            return (
+              <div key={e.stravaId} className={`flex flex-col items-center ${s.place === 0 ? "w-32 md:w-44" : "w-24 md:w-36"}`}>
+                <div
+                  className={`mb-3 flex flex-col items-center transition-all duration-500 ease-out ${
+                    on ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-75 opacity-0"
+                  }`}
+                  style={{ transitionDelay: `${s.delay + 0.55}s` }}
+                >
+                  <div className="relative">
+                    <Avatar e={e} size={s.place === 0 ? "h-16 w-16 md:h-20 md:w-20" : "h-14 w-14 md:h-16 md:w-16"} />
+                    <Crown
+                      className={s.place === 0 ? "absolute -right-3 -top-3 h-8 w-8" : "absolute -right-2 -top-2 h-5 w-5"}
+                      style={{ color: s.crown }}
+                      fill={s.crown}
+                      strokeWidth={0}
+                    />
+                  </div>
+                  <span className="mt-2 max-w-full truncate font-mono text-[10px] uppercase tracking-[0.15em] text-[#EAF0FF]/75 md:text-[11px]">
+                    {e.firstname}
+                  </span>
+                </div>
+                <div className="flex h-44 w-full items-end md:h-60">
+                  <div
+                    className="relative flex w-full flex-col items-center justify-end overflow-hidden rounded-t-2xl pb-3 transition-all duration-700 ease-out md:pb-4"
+                    style={{
+                      height: on ? `${s.target}%` : "0%",
+                      transitionDelay: `${s.delay}s`,
+                      background: `linear-gradient(180deg, ${s.crown}4d 0%, ${s.crown}1a 55%, rgba(19,28,78,0.35) 100%)`,
+                      border: `1px solid ${s.crown}59`,
+                      borderBottom: "none",
+                      boxShadow: s.place === 0
+                        ? "0 0 32px rgba(255,197,61,0.28), inset 0 1px 0 rgba(255,255,255,0.25)"
+                        : `0 0 20px ${s.crown}22, inset 0 1px 0 rgba(255,255,255,0.18)`,
+                    }}
+                  >
+                    {/* wrap-card weave + top light on every bar */}
+                    <div
+                      className="pointer-events-none absolute inset-0 opacity-[0.10]"
+                      style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(0,0,0,0.7) 0 2px, transparent 2px 14px)" }}
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-x-0 top-0 h-1/2"
+                      style={{ background: `radial-gradient(ellipse 100% 80% at 50% -20%, ${s.crown}26, transparent 70%)` }}
+                    />
+                    <span className={`relative font-grotesk text-3xl leading-none text-[#EAF0FF] transition-opacity duration-500 md:text-5xl ${on ? "opacity-100" : "opacity-0"}`} style={{ transitionDelay: `${s.delay + 0.6}s` }}>
+                      <TickUp end={e.value} on={on} decimals={metric === "distance" ? 1 : 0} />
+                    </span>
+                    <span className={`relative mt-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-[#A9B6E8]/70 transition-opacity duration-500 md:text-[10px] ${on ? "opacity-100" : "opacity-0"}`} style={{ transitionDelay: `${s.delay + 0.7}s` }}>
+                      {METRIC_UNITS[metric] || METRIC_LABELS[metric]}
+                    </span>
+                  </div>
+                </div>
+                <span className={`mt-3 font-grotesk text-2xl leading-none transition-colors duration-500 md:text-3xl ${on ? "text-[#EAF0FF]/85" : "text-[#EAF0FF]/0"}`} style={{ transitionDelay: `${s.delay + 0.6}s` }}>
+                  {MEDALS[s.place]}
                 </span>
-                <span className={`mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-white/40 transition-opacity duration-500 ${on ? "opacity-100" : "opacity-0"}`} style={{ transitionDelay: `${s.delay + 0.7}s` }}>
-                  {METRIC_UNITS[metric] || METRIC_LABELS[metric]}
-                </span>
               </div>
-            </div>
-            <span className={`mt-2 font-grotesk text-lg leading-none transition-colors duration-500 ${on ? "text-white/80" : "text-white/0"}`} style={{ transitionDelay: `${s.delay + 0.6}s` }}>
-              {MEDALS[s.place]}
-            </span>
-          </div>
-        );
-      })}
-    </div>
+            );
+          })}
+        </div>
   );
 };
 
@@ -273,7 +287,7 @@ const CircleBoard = () => {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(142,123,232,0.12),transparent_60%)]" />
       <Navigation />
 
-      <div className="relative z-10 mx-auto max-w-3xl px-6 pb-24 pt-32 md:pt-36">
+      <div className="relative z-10 mx-auto max-w-3xl px-6 pb-24 pt-24 md:pt-28">
         <div className="flex items-center justify-between">
           <Link
             to="/circles"
@@ -290,15 +304,15 @@ const CircleBoard = () => {
           </button>
         </div>
 
-        <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">
+        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">
           / {circleCode}
         </p>
-        <h1 className="mt-4 font-grotesk text-5xl uppercase leading-[0.9] tracking-tight md:text-7xl">
+        <h1 className="mt-2 font-grotesk text-5xl uppercase leading-[0.9] tracking-tight md:text-7xl">
           {name}
         </h1>
 
         {/* month + metric controls */}
-        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-2 py-1.5">
             <button
               onClick={() => setMonth(shiftMonth(month, -1))}
@@ -405,8 +419,16 @@ const CircleBoard = () => {
                 </p>
               </div>
             )}
-            {podium.length > 0 && <Podium top={podium} on={boardOn} metric={metric} />}
-            <ol className="mt-6 space-y-3">
+            <div
+              className="relative mt-8 overflow-hidden rounded-[24px] border border-white/[0.07] p-5 md:p-8"
+              style={{ background: "linear-gradient(180deg, #1C2A72 0%, #131C4E 100%)" }}
+            >
+              {/* wrap-card texture: top light, dot grid, faint diagonal weave */}
+              <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255,255,255,0.12), transparent 60%)" }} />
+              <div className="pointer-events-none absolute inset-0 dot-grid opacity-[0.05]" />
+              <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(0,0,0,0.7) 0 2px, transparent 2px 14px)" }} />
+              {podium.length > 0 && <Podium top={podium} on={boardOn} metric={metric} />}
+              <ol className="relative mt-6 space-y-3">
               {rest.map((e, idx) => {
                 const isMe = e.stravaId === myId;
                 return (
@@ -416,7 +438,7 @@ const CircleBoard = () => {
                     className={`flex items-center gap-4 rounded-[20px] border p-4 transition-all duration-500 ease-out md:p-5 ${
                       isMe
                         ? "border-[#FFB84D]/50 bg-[#FFB84D]/[0.07]"
-                        : "border-white/[0.07] bg-white/[0.02]"
+                        : "border-white/[0.08] bg-white/[0.03]"
                     } ${e.hasData ? "" : "opacity-45"} ${
                       boardOn ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
                     }`}
@@ -426,7 +448,7 @@ const CircleBoard = () => {
                     </span>
                     <Avatar e={e} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-grotesk text-xl uppercase md:text-2xl">
+                      <span className="block truncate font-grotesk text-xl uppercase text-[#EAF0FF] md:text-2xl">
                         {e.firstname}
                         {isMe && <span className="ml-2 font-mono text-[10px] tracking-[0.2em] text-[#FFB84D]">you</span>}
                       </span>
@@ -437,17 +459,18 @@ const CircleBoard = () => {
                       )}
                     </span>
                     <span className="shrink-0 text-right">
-                      <span className="block font-grotesk text-2xl leading-none md:text-3xl">
+                      <span className="block font-grotesk text-2xl leading-none text-[#EAF0FF] md:text-3xl">
                         {e.value.toLocaleString("en-US", { maximumFractionDigits: 1 })}
                       </span>
-                      <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
+                      <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.2em] text-[#A9B6E8]/60">
                         {METRIC_UNITS[metric] || METRIC_LABELS[metric]}
                       </span>
                     </span>
                   </li>
                 );
               })}
-            </ol>
+              </ol>
+            </div>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <button
                 onClick={onJoin}
