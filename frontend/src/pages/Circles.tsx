@@ -59,18 +59,18 @@ const Circles = () => {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(142,123,232,0.12),transparent_60%)]" />
       <Navigation />
 
-      <div className="relative z-10 mx-auto max-w-3xl px-6 pb-24 pt-32 md:pt-36">
+      <div className="relative z-10 mx-auto max-w-3xl px-6 pb-24 pt-24 md:pt-28">
         <Link
           to="/dashboard"
           className="flex w-fit items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-white/60 transition-colors hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" /> Hub
         </Link>
-        <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">/ circles</p>
-        <h1 className="mt-4 font-grotesk text-5xl uppercase leading-[0.9] tracking-tight md:text-7xl">
+        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">/ circles</p>
+        <h1 className="mt-2 font-grotesk text-5xl uppercase leading-[0.9] tracking-tight md:text-7xl">
           Race your <span className="font-condiment lowercase tracking-normal text-[#FFB84D]">friends</span>
         </h1>
-        <p className="mt-5 max-w-xl font-mono text-sm leading-relaxed text-white/60">
+        <p className="mt-4 max-w-xl font-mono text-sm leading-relaxed text-white/60">
           Monthly standings inside your circle. Everyone syncs their own runs — the board reads the
           cached totals, never anyone's private activities.
         </p>

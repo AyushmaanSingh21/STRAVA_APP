@@ -97,12 +97,12 @@ const Podium = ({ top, on, metric }: { top: LeaderboardEntry[]; on: boolean; met
                     style={{
                       height: on ? `${s.target}%` : "0%",
                       transitionDelay: `${s.delay}s`,
-                      background: `linear-gradient(180deg, ${s.crown}4d 0%, ${s.crown}1a 55%, rgba(19,28,78,0.35) 100%)`,
-                      border: `1px solid ${s.crown}59`,
+                      background: s.crown,
+                      border: `1px solid ${s.crown}`,
                       borderBottom: "none",
                       boxShadow: s.place === 0
-                        ? "0 0 32px rgba(255,197,61,0.28), inset 0 1px 0 rgba(255,255,255,0.25)"
-                        : `0 0 20px ${s.crown}22, inset 0 1px 0 rgba(255,255,255,0.18)`,
+                        ? "0 0 32px rgba(255,197,61,0.35), inset 0 1px 0 rgba(255,255,255,0.35)"
+                        : `0 0 20px ${s.crown}44, inset 0 1px 0 rgba(255,255,255,0.3)`,
                     }}
                   >
                     {/* wrap-card weave + top light on every bar */}
@@ -114,10 +114,10 @@ const Podium = ({ top, on, metric }: { top: LeaderboardEntry[]; on: boolean; met
                       className="pointer-events-none absolute inset-x-0 top-0 h-1/2"
                       style={{ background: `radial-gradient(ellipse 100% 80% at 50% -20%, ${s.crown}26, transparent 70%)` }}
                     />
-                    <span className={`relative font-grotesk text-3xl leading-none text-[#EAF0FF] transition-opacity duration-500 md:text-5xl ${on ? "opacity-100" : "opacity-0"}`} style={{ transitionDelay: `${s.delay + 0.6}s` }}>
+                    <span className={`relative font-grotesk text-3xl leading-none text-[#131C4E] transition-opacity duration-500 md:text-5xl ${on ? "opacity-100" : "opacity-0"}`} style={{ transitionDelay: `${s.delay + 0.6}s` }}>
                       <TickUp end={e.value} on={on} decimals={metric === "distance" ? 1 : 0} />
                     </span>
-                    <span className={`relative mt-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-[#A9B6E8]/70 transition-opacity duration-500 md:text-[10px] ${on ? "opacity-100" : "opacity-0"}`} style={{ transitionDelay: `${s.delay + 0.7}s` }}>
+                    <span className={`relative mt-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-[#131C4E]/70 transition-opacity duration-500 md:text-[10px] ${on ? "opacity-100" : "opacity-0"}`} style={{ transitionDelay: `${s.delay + 0.7}s` }}>
                       {METRIC_UNITS[metric] || METRIC_LABELS[metric]}
                     </span>
                   </div>
