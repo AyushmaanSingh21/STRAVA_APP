@@ -15,6 +15,24 @@ import { assignAnimal } from "../utils/animalPersonality";
 import { isRunActivity } from "../utils/activityTypes";
 import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
 
+// Stat numbers tick up once the card mounts (~0.9s, cubic ease-out).
+const useCountUp = (end: number, on: boolean, duration = 900) => {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    if (!on || end === 0) { setVal(on ? end : 0); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / duration);
+      setVal(Math.round(end * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [on, end, duration]);
+  return val;
+};
+
 const Cards = () => {
   const cardRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -38,6 +56,19 @@ const Cards = () => {
   
   // State to manage which image source to display
   const [displayImage, setDisplayImage] = useState<string | undefined>(undefined);
+
+  // Card mount animation: everything pops/staggers in once data is ready.
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (loading || !cardData) return;
+    const t = setTimeout(() => setOn(true), 80);
+    return () => clearTimeout(t);
+  }, [loading, cardData]);
+
+  const runsCount = useCountUp(cardData?.totalRuns ?? 0, on);
+  const distCount = useCountUp(cardData?.totalDistance ?? 0, on);
+  const calsCount = useCountUp(cardData?.calories ?? 0, on);
+  const minsCount = useCountUp(cardData?.totalMinutes ?? 0, on);
 
   // Helper function to get proxied image URL
   const getProxiedImageUrl = (url: string): string => {
@@ -221,6 +252,8 @@ const Cards = () => {
             const card = clonedDoc.getElementById('strava-card');
             if (card) {
                 card.style.transform = 'none'; // Remove hover effects
+                // Freeze infinite sparkle animations at their base (perfect) state
+                card.querySelectorAll<HTMLElement>('*').forEach((el) => { el.style.animation = 'none'; });
             }
         }
       });
@@ -253,6 +286,7 @@ const Cards = () => {
             const card = clonedDoc.getElementById('strava-card');
             if (card) {
                 card.style.transform = 'none';
+                card.querySelectorAll<HTMLElement>('*').forEach((el) => { el.style.animation = 'none'; });
             }
         }
       });
@@ -309,51 +343,60 @@ const Cards = () => {
       <Navigation />
 
       {/* Main Content */}
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-sm flex-col items-center justify-center px-4 pb-16 pt-28">
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-sm flex-col items-center justify-center px-4 pb-10 pt-24">
 
         {/* Header */}
-        <div className="mb-10 max-w-2xl text-center">
+        <div className="mb-6 max-w-2xl text-center">
           <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">/ my card</p>
-          <h1 className="mt-4 font-grotesk text-5xl uppercase leading-[0.9] text-white md:text-6xl">
+          <h1 className="mt-3 font-grotesk text-4xl uppercase leading-[0.9] text-white md:text-5xl">
             Your <span className="font-condiment normal-case tracking-normal text-[#FFB84D]">wrapped</span> card
           </h1>
-          <p className="mt-4 font-mono text-sm text-white/55">
-            Ready to share your 2025 story?
-          </p>
         </div>
 
-        {/* Card Container */}
-        <div className="flex w-full flex-col items-center gap-8">
+        {/* Card Container — sized by viewport height so the whole card is
+            always on screen; width follows the 9/16 ratio. */}
+        <div
+          className={`flex flex-col items-center gap-6 transition-all duration-700 ease-out ${
+            on ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
+          }`}
+          style={{ width: "min(100%, max(320px, calc(min(72vh, 620px) * 9 / 16)))" }}
+        >
 
-            {/* The Card — pastel butter, same Option B family as the Wrap cards.
-                NOTE for html2canvas: solid hexes + simple gradients only, no
-                backdrop-blur or color-mix inside this tree. */}
-            <div id="strava-card" ref={cardRef} className="relative flex aspect-[9/16] w-full flex-col overflow-hidden rounded-[32px] bg-[#FFE9A8] p-5 text-[#332800]">
+            {/* The Card — wallet-card look, dark theme: deep navy shell, solid
+                colour stat cards. NOTE for html2canvas: solid hexes + simple
+                gradients only, no backdrop-blur or color-mix inside this tree. */}
+            <div id="strava-card" ref={cardRef} className="relative flex aspect-[9/16] w-full flex-col overflow-hidden rounded-[32px] bg-[#171B36] p-4 text-[#F2EFE4]">
 
-              {/* Paper sheen + dot texture */}
-              <div className="pointer-events-none absolute inset-0 opacity-50"
-                   style={{ background: 'radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255,255,255,0.7), transparent 60%)' }}>
-              </div>
-              <div className="pointer-events-none absolute inset-0 opacity-[0.08]"
-                   style={{ backgroundImage: 'radial-gradient(rgba(0,0,0,0.55) 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
-              </div>
+              {/* Galaxy scene backdrop + legibility wash */}
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  backgroundImage: "url(/card-bg.png)",
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                }}
+              />
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{ background: "linear-gradient(180deg, rgba(23,27,54,0.6) 0%, rgba(23,27,54,0.18) 42%, rgba(23,27,54,0.25) 62%, rgba(23,27,54,0.65) 100%)" }}
+              />
 
               {/* Header */}
-              <div className="relative z-10 mb-2 flex items-start justify-between">
-                <div className="rounded-full bg-[#332800] px-3 py-1">
-                  <span className="font-mono text-xs tracking-[0.2em] text-[#FFE9A8]">#2025</span>
+              <div className="relative z-10 flex items-start justify-between">
+                <div className="rounded-full bg-[#FFC53D] px-3 py-1">
+                  <span className="font-mono text-[10px] tracking-[0.2em] text-[#3A2A00]">#2025</span>
                 </div>
-                <div className="font-grotesk text-xl uppercase tracking-tight text-[#332800]">
-                  RUNWRAPPED<span className="text-[#6E5510]">.ME</span>
+                <div className="font-grotesk text-lg uppercase tracking-tight text-[#F2EFE4]">
+                  RUNWRAPPED<span className="text-[#FFC53D]">.ME</span>
                 </div>
               </div>
 
-              {/* Main Content */}
-              <div className="relative z-10 mt-1 flex flex-1 flex-col items-center text-center">
+              {/* Main Content — nudged up so the bottom art (kid + dog) breathes */}
+              <div className="relative z-10 mt-2 flex flex-1 flex-col items-center justify-center text-center -translate-y-9">
 
                 {/* Profile Image */}
-                <div className="relative mb-4">
-                  <div className="relative z-10 h-32 w-32 overflow-hidden rounded-full border-4 border-[#332800] bg-white">
+                <div className="relative mb-2">
+                  <div className="relative z-10 h-16 w-16 overflow-hidden rounded-full border-4 border-[#FFC53D] bg-[#2D3B8E] md:h-20 md:w-20">
                     {displayImage ? (
                       <img
                         src={displayImage}
@@ -362,84 +405,106 @@ const Cards = () => {
                         crossOrigin={displayImage.includes('/api/proxy') ? "anonymous" : undefined}
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#332800] font-grotesk text-5xl text-[#FFE9A8]">
+                      <div className="flex h-full w-full items-center justify-center font-grotesk text-3xl text-[#F2EFE4]">
                         {cardData.name.charAt(0)}
                       </div>
                     )}
                   </div>
-                  <div className="absolute -right-4 top-0 text-4xl">✨</div>
-                  <div className="absolute -left-4 bottom-0 text-4xl">⚡</div>
+                  <div className="absolute -right-3 top-0 text-2xl" style={{ animation: "card-bob 2.8s ease-in-out infinite" }}>✨</div>
+                  <div className="absolute -left-3 bottom-0 text-2xl" style={{ animation: "card-bob-b 3.2s ease-in-out infinite" }}>⚡</div>
                 </div>
 
                 {/* Name & Title */}
-                <h2 className="mb-1 font-grotesk text-3xl uppercase leading-none tracking-tight text-[#332800]">
+                <h2 className="font-grotesk text-xl uppercase leading-none tracking-tight text-[#F2EFE4] md:text-2xl">
                   @{cardData.username}
                 </h2>
-                <div className="mb-6 flex flex-col items-center">
-                  <p className="font-condiment text-3xl text-[#6E5510]">
-                    you the besh! 💅
-                  </p>
-                </div>
+                <p className="mt-1 font-condiment text-xl text-[#FFC53D]">
+                  you the besh! 💅
+                </p>
 
-                {/* Row 1: Runs & Distance */}
-                <div className="mb-3 grid w-full grid-cols-2 gap-3">
-                  {/* Total Runs */}
-                  <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#1C2A72] p-3">
-                    <span className="mb-1 text-xl">👟</span>
-                    <span className="whitespace-nowrap font-grotesk text-3xl leading-none text-white">
-                      {cardData.totalRuns}
+                {/* Row 1: Runs & Distance — wallet cards */}
+                <div className="mt-4 grid w-full grid-cols-2 gap-2">
+                  {/* Total Runs — navy */}
+                  <div
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[14px] border border-white/10 bg-[#3A4CAD] p-2 transition-all duration-500 ease-out ${
+                      on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
+                    }`}
+                    style={{ transitionDelay: "0.25s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.18)" }}
+                  >
+                    <span className="mb-0.5 text-base">👟</span>
+                    <span className="whitespace-nowrap font-grotesk text-2xl leading-none text-white">
+                      {runsCount}
                     </span>
-                    <span className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.2em] text-white/60">Total Runs</span>
+                    <span className="mt-0.5 whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.2em] text-white/60">Total Runs</span>
                   </div>
 
-                  {/* Total Distance */}
-                  <div className="relative flex flex-col items-center justify-center overflow-hidden rounded-[16px] bg-[#332800] p-3">
-                    <div className="absolute left-0 top-0 h-1 w-full bg-[#F5C518]"></div>
-                    <span className="mb-1 text-xl">📏</span>
+                  {/* Total Distance — yellow */}
+                  <div
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[14px] bg-[#FFC53D] p-2 transition-all duration-500 ease-out ${
+                      on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
+                    }`}
+                    style={{ transitionDelay: "0.35s", boxShadow: "inset 0 3px 0 rgba(0,0,0,0.08)" }}
+                  >
+                    <span className="mb-0.5 text-base">📏</span>
                     <div className="flex items-baseline gap-1">
-                        <span className="whitespace-nowrap font-grotesk text-3xl leading-none text-white">
-                        {Math.round(cardData.totalDistance).toLocaleString()}
+                        <span className="whitespace-nowrap font-grotesk text-2xl leading-none text-[#3A2A00]">
+                        {distCount.toLocaleString()}
                         </span>
-                        <span className="whitespace-nowrap font-mono text-xs text-[#F5C518]">KM</span>
+                        <span className="whitespace-nowrap font-mono text-[10px] text-[#3A2A00]/70">KM</span>
                     </div>
-                    <span className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.2em] text-white/60">Distance</span>
+                    <span className="mt-0.5 whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.2em] text-[#3A2A00]/60">Distance</span>
                   </div>
                 </div>
 
-                {/* Row 2: Calories, Mins, Regrets */}
-                <div className="grid w-full grid-cols-3 gap-2">
-                  {/* Calories */}
-                  <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#FFD3B6] p-2">
-                    <span className="mb-1 text-lg">🔥</span>
-                    <span className="whitespace-nowrap font-grotesk text-xl leading-none text-[#3A1A0E]">
-                      {(cardData.calories / 1000).toFixed(1)}k
+                {/* Row 2: Calories, Mins, Regrets — wallet cards */}
+                <div className="mt-2 grid w-full grid-cols-3 gap-1.5">
+                  {/* Calories — green */}
+                  <div
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#2EBD85] p-1.5 transition-all duration-500 ease-out ${
+                      on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
+                    }`}
+                    style={{ transitionDelay: "0.5s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.16)" }}
+                  >
+                    <span className="mb-0.5 text-sm">🔥</span>
+                    <span className="whitespace-nowrap font-grotesk text-lg leading-none text-white">
+                      {(calsCount / 1000).toFixed(1)}k
                     </span>
-                    <span className="whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.2em] text-[#3A1A0E]/70">Cals</span>
+                    <span className="mt-0.5 whitespace-nowrap font-mono text-[7px] uppercase tracking-[0.2em] text-white/70">Cals</span>
                   </div>
 
-                  {/* Total Minutes */}
-                  <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#5E1B2E] p-2">
-                    <span className="mb-1 text-lg">⏱️</span>
-                    <span className="whitespace-nowrap font-grotesk text-xl leading-none text-white">
-                      {cardData.totalMinutes.toLocaleString()}
+                  {/* Total Minutes — red */}
+                  <div
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#EF4444] p-1.5 transition-all duration-500 ease-out ${
+                      on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
+                    }`}
+                    style={{ transitionDelay: "0.6s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.16)" }}
+                  >
+                    <span className="mb-0.5 text-sm">⏱️</span>
+                    <span className="whitespace-nowrap font-grotesk text-lg leading-none text-white">
+                      {minsCount.toLocaleString()}
                     </span>
-                    <span className="whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.2em] text-white/60">Mins</span>
+                    <span className="mt-0.5 whitespace-nowrap font-mono text-[7px] uppercase tracking-[0.2em] text-white/70">Mins</span>
                   </div>
 
-                  {/* 0 Regrets */}
-                  <div className="flex flex-col items-center justify-center rounded-[16px] bg-[#BEE1FF] p-2">
-                    <span className="mb-1 text-lg">😎</span>
-                    <span className="whitespace-nowrap font-grotesk text-xl leading-none text-[#0E2338]">
+                  {/* 0 Regrets — light blue */}
+                  <div
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#BEE1FF] p-1.5 transition-all duration-500 ease-out ${
+                      on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
+                    }`}
+                    style={{ transitionDelay: "0.7s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.5)" }}
+                  >
+                    <span className="mb-0.5 text-sm">😎</span>
+                    <span className="whitespace-nowrap font-grotesk text-lg leading-none text-[#0E2338]">
                       0
                     </span>
-                    <span className="whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.2em] text-[#0E2338]/70">Regrets</span>
+                    <span className="mt-0.5 whitespace-nowrap font-mono text-[7px] uppercase tracking-[0.2em] text-[#0E2338]/70">Regrets</span>
                   </div>
                 </div>
 
                 {/* Running Soul - Footer */}
                 {cardData.animal && (
-                  <div className="mt-4 flex w-full items-center gap-4 rounded-2xl border border-black/10 bg-black/[0.05] p-3">
-                    <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#332800] bg-white">
+                  <div className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-2.5">
+                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#FFC53D] bg-[#2D3B8E]">
                         <img
                            src={cardData.animal.image}
                            alt={cardData.animal.animal}
@@ -448,8 +513,8 @@ const Cards = () => {
                         />
                     </div>
                     <div className="text-left leading-none">
-                      <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#6E5510]">Running Soul</p>
-                      <p className="font-grotesk text-2xl uppercase tracking-tight text-[#332800]">{cardData.animal.name}</p>
+                      <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.2em] text-[#FFC53D]">Running Soul</p>
+                      <p className="font-grotesk text-xl uppercase tracking-tight text-[#F2EFE4]">{cardData.animal.name}</p>
                     </div>
                   </div>
                 )}
