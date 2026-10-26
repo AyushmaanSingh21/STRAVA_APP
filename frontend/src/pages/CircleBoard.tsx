@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Check, EyeOff, LogOut } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Check, EyeOff, LogOut, Crown } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
 import { shiftMonth, toMonthKey } from "@/utils/periodStats";
+import { isMockMode, getMockLeaderboard, getMockMyStravaId } from "@/utils/mockData";
 import {
   METRIC_LABELS, METRIC_UNITS, getLeaderboard, getMyStravaId,
   joinCircle, updateMembership, type LeaderboardEntry, type Metric,
@@ -12,6 +13,110 @@ import {
 const METRICS: Metric[] = ["distance", "runs", "time", "days", "streak"];
 
 const MEDALS = ["🥇", "🥈", "🥉"];
+
+// ---------- animated board pieces ----------
+
+// Avatar with a graceful letter fallback (mock data has no photos).
+const Avatar = ({ e, size = "h-11 w-11" }: { e: LeaderboardEntry; size?: string }) =>
+  e.profile ? (
+    <img
+      src={e.profile}
+      alt={e.firstname}
+      className={`${size} shrink-0 rounded-full border border-white/15 object-cover`}
+      loading="lazy"
+    />
+  ) : (
+    <span className={`${size} flex shrink-0 items-center justify-center rounded-full bg-white/10 font-grotesk text-xl`}>
+      {(e.firstname || "R").charAt(0).toUpperCase()}
+    </span>
+  );
+
+// Tiny mount-driven count-up for the podium bars (no scroll observer needed —
+// the board is one screen; it ticks when the board animates in).
+const TickUp = ({ end, on, decimals = 0 }: { end: number; on: boolean; decimals?: number }) => {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    if (!on) {
+      setVal(0);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now();
+    const dur = 900;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / dur);
+      setVal(end * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [on, end]);
+  return (
+    <span>{val.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</span>
+  );
+};
+
+// Podium: 2nd / 1st / 3rd bars that grow out of the floor with staggered
+// delays (centre first), avatars + crowns popping in above, values ticking up.
+const PODIUM_SLOTS = [
+  { place: 1, target: 68, delay: 0.55, crown: "#C9D2E0" },  // 2nd — silver
+  { place: 0, target: 100, delay: 0.3, crown: "#FFC53D" },  // 1st — gold, tallest
+  { place: 2, target: 48, delay: 0.8, crown: "#E29A5A" },   // 3rd — bronze
+];
+
+const Podium = ({ top, on, metric }: { top: LeaderboardEntry[]; on: boolean; metric: Metric }) => {
+  const slots = PODIUM_SLOTS.filter((s) => top[s.place]);
+  return (
+    <div className="mt-10 flex items-end justify-center gap-3 md:gap-5">
+      {slots.map((s) => {
+        const e = top[s.place];
+        return (
+          <div key={e.stravaId} className="flex w-24 flex-col items-center md:w-32">
+            <div
+              className={`mb-2 flex flex-col items-center transition-all duration-500 ease-out ${
+                on ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-75 opacity-0"
+              }`}
+              style={{ transitionDelay: `${s.delay + 0.55}s` }}
+            >
+              <div className="relative">
+                <Avatar e={e} size="h-12 w-12 md:h-14 md:w-14" />
+                <Crown
+                  className="absolute -right-2 -top-2 h-5 w-5"
+                  style={{ color: s.crown }}
+                  fill={s.crown}
+                  strokeWidth={0}
+                />
+              </div>
+              <span className="mt-1.5 max-w-full truncate font-mono text-[10px] uppercase tracking-[0.15em] text-white/70">
+                {e.firstname}
+              </span>
+            </div>
+            <div className="flex h-36 w-full items-end md:h-44">
+              <div
+                className="flex w-full flex-col items-center justify-end rounded-t-2xl border border-white/10 bg-gradient-to-b from-white/[0.10] to-white/[0.02] pb-3 transition-all duration-700 ease-out"
+                style={{
+                  height: on ? `${s.target}%` : "0%",
+                  transitionDelay: `${s.delay}s`,
+                  boxShadow: s.place === 0 ? "0 0 24px rgba(255,197,61,0.18), inset 0 1px 0 rgba(255,255,255,0.12)" : "inset 0 1px 0 rgba(255,255,255,0.08)",
+                }}
+              >
+                <span className={`font-grotesk text-2xl leading-none text-white transition-opacity duration-500 md:text-3xl ${on ? "opacity-100" : "opacity-0"}`} style={{ transitionDelay: `${s.delay + 0.6}s` }}>
+                  <TickUp end={e.value} on={on} decimals={metric === "distance" ? 1 : 0} />
+                </span>
+                <span className={`mt-1 font-mono text-[9px] uppercase tracking-[0.2em] text-white/40 transition-opacity duration-500 ${on ? "opacity-100" : "opacity-0"}`} style={{ transitionDelay: `${s.delay + 0.7}s` }}>
+                  {METRIC_UNITS[metric] || METRIC_LABELS[metric]}
+                </span>
+              </div>
+            </div>
+            <span className={`mt-2 font-grotesk text-lg leading-none transition-colors duration-500 ${on ? "text-white/80" : "text-white/0"}`} style={{ transitionDelay: `${s.delay + 0.6}s` }}>
+              {MEDALS[s.place]}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 const CircleBoard = () => {
   const { code = "" } = useParams();
@@ -24,7 +129,8 @@ const CircleBoard = () => {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const myId = getMyStravaId();
+  const isMock = isMockMode();
+  const myId = isMock ? getMockMyStravaId() : getMyStravaId();
   // Auto-scan runs once on mount: an empty current month shouldn't be the
   // first thing a new member sees when older months have miles.
   const scannedRef = useRef(false);
@@ -32,6 +138,14 @@ const CircleBoard = () => {
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    // Mock mode: no backend, no tokens — pure UI reference data.
+    if (isMock) {
+      const b = getMockLeaderboard(metric);
+      setName(b.circle.name);
+      setEntries(b.entries);
+      setLoading(false);
+      return;
+    }
     try {
       const b = await getLeaderboard(circleCode, month, metric);
       setName(b.circle.name);
@@ -41,7 +155,7 @@ const CircleBoard = () => {
     } finally {
       setLoading(false);
     }
-  }, [circleCode, month, metric]);
+  }, [circleCode, month, metric, isMock]);
 
   useEffect(() => {
     load();
@@ -79,6 +193,10 @@ const CircleBoard = () => {
 
   const onJoin = async () => {
     setNotice(null);
+    if (isMock) {
+      setNotice("Mock mode — you're already on the board.");
+      return;
+    }
     try {
       await joinCircle(circleCode);
       setNotice("You're in — visit your Recap so this month's miles show up here.");
@@ -90,6 +208,10 @@ const CircleBoard = () => {
 
   const onToggleSharing = async (sharing: boolean) => {
     setNotice(null);
+    if (isMock) {
+      setNotice(sharing ? "Mock mode — you're visible." : "Mock mode — you're paused.");
+      return;
+    }
     try {
       await updateMembership(circleCode, { sharing });
       setNotice(sharing ? "You're visible on the board again." : "Paused — you're hidden from this board.");
@@ -100,6 +222,10 @@ const CircleBoard = () => {
   };
 
   const onLeave = async () => {
+    if (isMock) {
+      setNotice("Mock mode — leaving is disabled.");
+      return;
+    }
     if (!window.confirm(`Leave ${name}? You can rejoin anytime with the code.`)) return;
     setNotice(null);
     try {
@@ -122,6 +248,24 @@ const CircleBoard = () => {
   };
 
   const me = entries.find((e) => e.stravaId === myId);
+
+  // Board mount animation: whenever the month/metric changes and fresh
+  // entries land, everything replays (podium regrows, rows re-stagger).
+  const boardKey = `${month}|${metric}|${entries.length}`;
+  const [boardOn, setBoardOn] = useState(false);
+  useEffect(() => {
+    setBoardOn(false);
+    if (loading || entries.length === 0) return;
+    const t = setTimeout(() => setBoardOn(true), 80);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardKey, loading]);
+
+  // Podium takes the top three WITH data; everyone else flows into the list.
+  const withData = entries.filter((e) => e.hasData);
+  const podium = withData.length >= 2 ? withData.slice(0, 3) : [];
+  const podiumIds = new Set(podium.map((e) => e.stravaId));
+  const rest = entries.filter((e) => !podiumIds.has(e.stravaId));
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#05040a] text-white">
@@ -261,33 +405,26 @@ const CircleBoard = () => {
                 </p>
               </div>
             )}
+            {podium.length > 0 && <Podium top={podium} on={boardOn} metric={metric} />}
             <ol className="mt-6 space-y-3">
-              {entries.map((e) => {
+              {rest.map((e, idx) => {
                 const isMe = e.stravaId === myId;
                 return (
                   <li
                     key={e.stravaId}
-                    className={`flex items-center gap-4 rounded-[20px] border p-4 transition-all md:p-5 ${
+                    style={{ transitionDelay: `${1.15 + idx * 0.08}s` }}
+                    className={`flex items-center gap-4 rounded-[20px] border p-4 transition-all duration-500 ease-out md:p-5 ${
                       isMe
                         ? "border-[#FFB84D]/50 bg-[#FFB84D]/[0.07]"
                         : "border-white/[0.07] bg-white/[0.02]"
-                    } ${e.hasData ? "" : "opacity-45"}`}
+                    } ${e.hasData ? "" : "opacity-45"} ${
+                      boardOn ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+                    }`}
                   >
                     <span className="w-10 shrink-0 text-center font-grotesk text-2xl">
                       {e.rank <= 3 ? MEDALS[e.rank - 1] : <span className="text-white/40">{e.rank}</span>}
                     </span>
-                    {e.profile ? (
-                      <img
-                        src={e.profile}
-                        alt={e.firstname}
-                        className="h-11 w-11 shrink-0 rounded-full border border-white/15 object-cover"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 font-grotesk text-xl">
-                        {(e.firstname || "R").charAt(0).toUpperCase()}
-                      </span>
-                    )}
+                    <Avatar e={e} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-grotesk text-xl uppercase md:text-2xl">
                         {e.firstname}
