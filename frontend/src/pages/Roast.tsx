@@ -243,7 +243,7 @@ const Roast = () => {
               <div className="pt-8">
                 <Button
                   onClick={handleStartRoast}
-                  className="w-full rounded-full bg-[#FFB84D] px-12 py-7 font-grotesk text-2xl uppercase tracking-wide text-black transition-transform hover:scale-105 md:w-auto"
+                  className="w-full rounded-full bg-[#FFB84D] px-12 py-7 font-grotesk text-2xl uppercase tracking-wide text-black transition-transform hover:scale-105 hover:bg-[#FFC86B] md:w-auto"
                 >
                   Generate roast 🔥
                 </Button>
@@ -358,7 +358,7 @@ const Roast = () => {
                 <div className="mt-6 grid grid-cols-3 gap-3 md:gap-4">
                   <Button
                     onClick={handleDownload}
-                    className="rounded-2xl bg-[#FFB84D] py-6 font-grotesk text-base uppercase tracking-wide text-black transition-transform hover:scale-[1.02] md:text-lg"
+                    className="rounded-2xl bg-[#FFB84D] py-6 font-grotesk text-base uppercase tracking-wide text-black transition-transform hover:scale-[1.02] hover:bg-[#FFC86B] md:text-lg"
                   >
                     <Download className="mr-2 h-5 w-5" />
                     Save
