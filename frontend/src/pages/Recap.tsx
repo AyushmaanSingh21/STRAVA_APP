@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Flame } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getActivitiesByRange } from "@/services/stravaAPI";
 import { syncMonthlyStat } from "@/services/circlesAPI";
@@ -316,6 +316,21 @@ const Recap = () => {
             }
           );
         });
+
+        gsap.utils.toArray<HTMLElement>("[data-rise]").forEach((el, i) => {
+          gsap.fromTo(
+            el,
+            { scaleY: 0 },
+            {
+              scaleY: 1,
+              transformOrigin: "bottom",
+              duration: 0.9,
+              ease: "power3.out",
+              delay: (i % 5) * 0.08,
+              scrollTrigger: { trigger: el, containerAnimation: tween, start: "left 95%", once: true },
+            }
+          );
+        });
       });
 
       return () => mm.revert();
@@ -600,57 +615,80 @@ const Recap = () => {
                   </div>
             </Card>
 
-            {/* 4 · CONSISTENCY — the monthly signature, navy & neon like the yearly pixels */}
+            {/* 4 · CONSISTENCY — weekly rhythm: one bar per week scaled to km,
+                active-day beads under each bar, this week glowing amber */}
             <Card index={4} label="Consistency" bold="navy" className="w-[min(92vw,620px)] md:!h-[min(74vh,540px)]">
-                  <div className="flex h-full flex-col">
-                    <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em] text-white/50">
-                      Showing up beats going fast
-                    </p>
-                    <div className="mt-4 flex items-end justify-center gap-6 text-center">
+              {(() => {
+                const weeks = [0, 1, 2, 3, 4].map((w) => {
+                  const wk = stats.runs.filter((a) => {
+                    const d = new Date(a.start_date_local || a.start_date);
+                    return Math.ceil(d.getDate() / 7) === w + 1;
+                  });
+                  return {
+                    km: wk.reduce((s, a) => s + (a.distance || 0), 0) / 1000,
+                    days: new Set(wk.map((a) => new Date(a.start_date_local || a.start_date).getDate())).size,
+                  };
+                });
+                const maxKm = Math.max(...weeks.map((w) => w.km), 1);
+                const nowWeek =
+                  monthKey === toMonthKey(new Date()) ? Math.ceil(new Date().getDate() / 7) : 0;
+                return (
+                  <div className="flex flex-1 flex-col justify-center">
+                    <div className="flex items-start justify-between text-center sm:text-left">
                       <div>
-                        <p className="font-grotesk text-[88px] leading-none text-white">
-                          <CountUp end={stats.activeDays} />
+                        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em] text-white/50">
+                          The rhythm of {monthShort}
                         </p>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/50">
-                          active days
+                        <h2 className="mt-1 font-grotesk text-3xl uppercase leading-none text-white md:text-4xl">
+                          Week by week <span className="ml-1">📈</span>
+                        </h2>
+                        <p className="mt-1.5 font-mono text-xs text-white/50">
+                          {stats.count} runs · {stats.activeDays} active days · best streak {stats.streak}
                         </p>
                       </div>
-                      <div className="pb-2">
-                        <p className="flex items-center justify-center gap-1 font-grotesk text-5xl text-[#FFB84D]">
-                          <Flame className="h-7 w-7" />
+                      <div className="text-right">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/50">
+                          Day streak
+                        </p>
+                        <p className="mt-1 flex items-center justify-end gap-1.5 font-grotesk text-4xl leading-none text-[#FFB84D] md:text-5xl">
                           <CountUp end={stats.streak} />
                         </p>
-                        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.3em] text-white/50">
-                          day streak
-                        </p>
                       </div>
                     </div>
-                    <div className="mt-6 w-full max-w-[340px] mx-auto rounded-3xl border p-4" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
-                      <div className="mb-3 flex items-center justify-between">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/50">
-                          {monthShort} · every day
-                        </span>
-                        <span className="font-mono text-[10px] text-white/60">
-                          {stats.activeDays}/{daysInMonth}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-7 gap-1">
-                        {Array.from({ length: daysInMonth }, (_, i) => {
-                          const key = `${monthKey}-${String(i + 1).padStart(2, "0")}`;
-                          const on = stats.runDaySet.has(key);
-                          return (
-                            <div
-                              key={key}
-                              title={key}
-                              className={`aspect-square rounded-[5px] transition-transform ${
-                                on ? "bg-[#ccff00] shadow-[0_0_8px_rgba(204,255,0,0.6)]" : "bg-white/[0.09]"
-                              }`}
-                            />
-                          );
-                        })}
-                      </div>
+                    <div className="mt-6 flex items-end justify-center gap-3 sm:gap-5">
+                      {weeks.map((w, wIdx) => {
+                        const isNow = wIdx + 1 === nowWeek;
+                        return (
+                          <div key={wIdx} className="flex w-12 flex-col items-center gap-2 sm:w-14">
+                            <span className="font-mono text-[10px] text-white/55">
+                              {w.km > 0 ? w.km.toFixed(1) : "–"}
+                            </span>
+                            <div className="flex h-40 w-full items-end justify-center sm:h-44">
+                              <div
+                                data-rise
+                                className={`w-full max-w-[34px] rounded-t-xl ${
+                                  isNow
+                                    ? "bg-gradient-to-t from-[#FFB84D]/25 to-[#FFB84D] shadow-[0_0_18px_rgba(255,184,77,0.35)]"
+                                    : "border border-white/10 bg-gradient-to-t from-white/[0.06] to-white/30"
+                                }`}
+                                style={{ height: `${Math.max(w.km > 0 ? 6 : 2, (w.km / maxKm) * 100)}%` }}
+                              />
+                            </div>
+                            <div className="flex h-2 flex-wrap items-center justify-center gap-[3px]">
+                              {Array.from({ length: w.days }, (_, d) => (
+                                <span key={d} className={`h-1.5 w-1.5 rounded-full ${isNow ? "bg-[#FFB84D]" : "bg-[#ccff00]"}`} />
+                              ))}
+                            </div>
+                            <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/35">
+                              wk {wIdx + 1}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
+                );
+              })()}
             </Card>
 
             {/* 5 · FASTEST — savanna scene: cheetah sprint, dusk palette */}
