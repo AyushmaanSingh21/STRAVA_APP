@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Flame, MapPin } from "lucide-react";
+import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getActivitiesByRange } from "@/services/stravaAPI";
 import { syncMonthlyStat } from "@/services/circlesAPI";
 import StandingTeaser from "@/components/StandingTeaser";
@@ -15,44 +16,7 @@ import { Card, StatBody, Script, pickDistanceAnalogy, fmtPace, ChinaLeaves } fro
 import RunMapViz from "@/components/RunMapViz";
 import Starfield from "@/components/Starfield";
 
-// ---------- scroll reveals + counters (lightweight, no GSAP needed) ----------
-
-const Reveal = ({ children, delay = 0, className = "" }: {
-  children: React.ReactNode; delay?: number; className?: string;
-}) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setSeen(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setSeen(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.25 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`${className} transition-all duration-700 ease-out will-change-transform ${
-        seen ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"
-      }`}
-    >
-      {children}
-    </div>
-  );
-};
+// ---------- counters (lightweight, IO-driven — fires as cards slide into view) ----------
 
 const CountUp = ({ end, decimals = 0, suffix = "" }: {
   end: number; decimals?: number; suffix?: string;
@@ -236,6 +200,131 @@ const Recap = () => {
     return assignAnimal(stats.avgPace, stats.totalKm / (daysInMonth / 7));
   }, [stats, daysInMonth]);
 
+  // ----- horizontal deck (same mechanism as the yearly /wrap deck) -----
+  const rootRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const snapPointsRef = useRef<number[]>([]);
+  const [active, setActive] = useState(0);
+  // 4 fixed cards (intro, distance, time, consistency) + optionals + finale
+  const deckLen = stats
+    ? 5 + (stats.longest ? 1 : 0) + (stats.fastest ? 1 : 0) + (animal ? 1 : 0)
+    : 0;
+
+  const goTo = (i: number) => {
+    const st = ScrollTrigger.getAll().find((t) => t.vars?.id === "recapPin");
+    if (!st || deckLen < 2) return;
+    const clamped = Math.max(0, Math.min(deckLen - 1, i));
+    const p = snapPointsRef.current[clamped] ?? clamped / (deckLen - 1);
+    window.scrollTo({ top: st.start + p * (st.end - st.start), behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") goTo(active + 1);
+      if (e.key === "ArrowLeft") goTo(active - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, deckLen]);
+
+  // fresh month → start from the intro card
+  useEffect(() => {
+    setActive(0);
+  }, [monthParam]);
+
+  // focus effect: one card at a time
+  useEffect(() => {
+    if (loading || !trackRef.current) return;
+    const cards = trackRef.current.querySelectorAll<HTMLElement>("[data-card]");
+    cards.forEach((c, i) => {
+      const d = Math.abs(i - active);
+      gsap.to(c, {
+        scale: d === 0 ? 1 : 0.85,
+        autoAlpha: d === 0 ? 1 : d === 1 ? 0.25 : 0.08,
+        filter: d === 0 ? "blur(0px)" : "blur(4px)",
+        duration: 0.55,
+        ease: "power2.out",
+        overwrite: "auto",
+      });
+    });
+  }, [active, loading, stats]);
+
+  useGSAP(
+    () => {
+      if (loading || !stats || !trackRef.current) return;
+      const track = trackRef.current;
+      const cards = gsap.utils.toArray<HTMLElement>("[data-card]");
+      if (!cards.length) return;
+
+      const mm = gsap.matchMedia();
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const vw = () => window.innerWidth;
+        const centerOf = (c: HTMLElement) => c.offsetLeft + c.offsetWidth / 2;
+        const first = () => centerOf(cards[0]);
+        const last = () => centerOf(cards[cards.length - 1]);
+        const span = () => Math.max(1, last() - first());
+
+        const computeSnapPoints = () => {
+          const f = first();
+          const sp = span();
+          snapPointsRef.current = cards.map((c) => (centerOf(c) - f) / sp);
+        };
+        computeSnapPoints();
+
+        const tween = gsap.fromTo(
+          track,
+          { x: () => vw() / 2 - first() },
+          {
+            x: () => vw() / 2 - last(),
+            ease: "none",
+            scrollTrigger: {
+              id: "recapPin",
+              trigger: rootRef.current,
+              start: "top top",
+              end: () => `+=${span()}`,
+              pin: true,
+              scrub: 1,
+              invalidateOnRefresh: true,
+              onRefresh: computeSnapPoints,
+              snap: {
+                snapTo: (v: number) =>
+                  snapPointsRef.current.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a), 0),
+                duration: { min: 0.2, max: 0.5 },
+                ease: "power1.inOut",
+              },
+              onUpdate: (self) => {
+                const pts = snapPointsRef.current;
+                let nearest = 0;
+                pts.forEach((p, i) => {
+                  if (Math.abs(p - self.progress) < Math.abs(pts[nearest] - self.progress)) nearest = i;
+                });
+                setActive(nearest);
+              },
+            },
+          }
+        );
+
+        gsap.utils.toArray<HTMLElement>("[data-grow]").forEach((el) => {
+          gsap.fromTo(
+            el,
+            { scaleX: 0 },
+            {
+              scaleX: parseFloat(el.dataset.grow || "0") / 100,
+              transformOrigin: "left",
+              duration: 1,
+              ease: "power3.out",
+              scrollTrigger: { trigger: el, containerAnimation: tween, start: "left 95%", once: true },
+            }
+          );
+        });
+      });
+
+      return () => mm.revert();
+    },
+    { scope: rootRef, dependencies: [loading, stats] }
+  );
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0e0d12]">
@@ -250,77 +339,91 @@ const Recap = () => {
   }
 
   return (
-    <main className="relative h-screen w-full overflow-hidden bg-[#05040a] text-white">
+    <main ref={rootRef} className="relative h-screen w-full overflow-hidden bg-[#05040a] text-white">
       <Starfield className="pointer-events-none absolute inset-0 h-full w-full" density={2.4} />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(142,123,232,0.12),transparent_60%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_85%_110%,rgba(255,184,77,0.08),transparent_60%)]" />
 
       {/* top bar */}
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-4 md:px-10">
-        <Link
-          to="/dashboard"
-          className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-white/60 transition-colors hover:text-white"
-        >
-          <ArrowLeft className="h-4 w-4" /> Hub
-        </Link>
-        <nav className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.25em] md:gap-2 md:text-xs">
+        <div className="flex items-center gap-4">
           <Link
-            to={`/recap/${prevKey}`}
-            aria-label="Previous month"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+            to="/dashboard"
+            className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.3em] text-white/60 transition-colors hover:text-white"
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" /> Hub
           </Link>
-          <span className="min-w-[7rem] text-center text-[#FFB84D]">{monthLabel(monthKey)}</span>
-          <Link
-            to={`/recap/${nextKey}`}
-            aria-label="Next month"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Link>
-        </nav>
-        <span className="hidden font-mono text-[11px] uppercase tracking-[0.3em] text-white/35 sm:block">
-          / recap{source !== "strava" ? ` · ${source}` : ""}
-        </span>
+          <span className="hidden font-mono text-[11px] uppercase tracking-[0.3em] text-[#FFB84D] sm:block">
+            / {monthLabel(monthKey)}{source !== "strava" ? ` · ${source}` : ""}
+          </span>
+        </div>
+        <div className="flex items-center gap-3">
+          {/* card progress dots — same as the yearly deck */}
+          <nav className="hidden items-center gap-2 md:flex">
+            {Array.from({ length: deckLen }).map((_, i) => (
+              <button
+                key={i}
+                onClick={() => goTo(i)}
+                aria-label={`Go to card ${i + 1}`}
+                className={`h-1 rounded-full transition-all duration-300 ${
+                  i === active ? "w-7 bg-[#FFB84D]" : "w-1 bg-white/20 hover:bg-white/50"
+                }`}
+              />
+            ))}
+          </nav>
+          <nav className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.25em] md:gap-2 md:text-xs">
+            <Link
+              to={`/recap/${prevKey}`}
+              aria-label="Previous month"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Link>
+            <span className="min-w-[7rem] text-center text-[#FFB84D] md:hidden">{monthLabel(monthKey)}</span>
+            <Link
+              to={`/recap/${nextKey}`}
+              aria-label="Next month"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </nav>
+        </div>
       </header>
 
-      {/* vertical snap journey */}
-      <div className="h-full snap-y snap-mandatory overflow-y-auto">
-        {!stats ? (
-          <section className="flex min-h-full snap-start items-center justify-center px-6 py-24">
-            <Reveal className="w-[min(88vw,470px)]">
-              <div className="rounded-[24px] border border-white/[0.07] bg-[#141317] p-8 text-center md:p-10">
-                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/40">
-                  {monthLabel(monthKey)}
-                </p>
-                <p className="mt-4 font-grotesk text-5xl uppercase leading-none">Rest month?</p>
-                <p className="mt-3 font-condiment text-3xl text-[#FFB84D]">no runs on record.</p>
-                <p className="mt-5 font-mono text-sm leading-relaxed text-white/55">
-                  Log a run on Strava and it will show up here — or hop to a month with miles.
-                </p>
-                <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                  <Link
-                    to={`/recap/${prevKey}`}
-                    className="rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black transition-transform hover:scale-105"
-                  >
-                    ← {monthLabel(prevKey).split(" ")[0]}
-                  </Link>
-                  <Link
-                    to="/dashboard"
-                    className="rounded-full border border-white/15 px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-white/40 hover:text-white"
-                  >
-                    Hub
-                  </Link>
-                </div>
-              </div>
-            </Reveal>
-          </section>
-        ) : (
-          <>
+      {!stats ? (
+        <div className="flex h-full items-center justify-center px-6">
+          <div className="w-[min(88vw,470px)] rounded-[24px] border border-white/[0.07] bg-[#141317] p-8 text-center md:p-10">
+            <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/40">
+              {monthLabel(monthKey)}
+            </p>
+            <p className="mt-4 font-grotesk text-5xl uppercase leading-none">Rest month?</p>
+            <p className="mt-3 font-condiment text-3xl text-[#FFB84D]">no runs on record.</p>
+            <p className="mt-5 font-mono text-sm leading-relaxed text-white/55">
+              Log a run on Strava and it will show up here — or hop to a month with miles.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                to={`/recap/${prevKey}`}
+                className="rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black transition-transform hover:scale-105"
+              >
+                ← {monthLabel(prevKey).split(" ")[0]}
+              </Link>
+              <Link
+                to="/dashboard"
+                className="rounded-full border border-white/15 px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-white/40 hover:text-white"
+              >
+                Hub
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex h-full items-center overflow-hidden">
+          <div ref={trackRef} className="flex items-center gap-[6vw] px-[14vw] will-change-transform">
+
             {/* 1 · INTRO — compact */}
-            <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-              <Reveal className="w-[min(92vw,600px)]">
-                <Card index={1} label={`${monthShort} · intro`} bold="navy" className="md:!h-[min(74vh,540px)]">
+            <Card index={1} label={`${monthShort} · intro`} bold="navy" className="w-[min(92vw,600px)] md:!h-[min(74vh,540px)]">
                   <div className="relative">
                     <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/50">
                       {monthLabel(monthKey)}
@@ -375,22 +478,19 @@ const Recap = () => {
                   <div className="mt-auto flex items-center gap-3 pt-7 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
                     <span className="h-px w-8 bg-white/15" /> scroll for the story
                   </div>
-                </Card>
-              </Reveal>
-            </section>
+            </Card>
 
             {/* 2 · DISTANCE — Great Wall scene: parchment, vermillion, red sun, falling maples */}
-            <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-              <Reveal className="w-[min(92vw,620px)]">
-                <Card
-                  index={2}
-                  label="Distance"
-                  bold="china"
-                  fill
-                  bgImage="/great-wall.png"
-                  bgOpacity={0.45}
-                  washOpacity={0.45}
-                >
+            <Card
+              index={2}
+              label="Distance"
+              bold="china"
+              fill
+              bgImage="/great-wall.png"
+              bgOpacity={0.45}
+              washOpacity={0.45}
+              className="w-[min(92vw,620px)]"
+            >
                   <div className="pointer-events-none absolute inset-0 overflow-hidden">
                     {/* red sun over the wall */}
                     <div
@@ -438,21 +538,18 @@ const Recap = () => {
                       );
                     })()}
                   </StatBody>
-                </Card>
-              </Reveal>
-            </section>
+            </Card>
 
             {/* 3 · TIME — dream scene: the poster glowing through, cream ink */}
-            <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-              <Reveal className="w-[min(92vw,620px)]">
-                <Card
-                  index={3}
-                  label="Time on feet"
-                  bold="dream"
-                  bgImage="https://image.tmdb.org/t/p/w780/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg"
-                  bgOpacity={0.5}
-                  washOpacity={0.35}
-                >
+            <Card
+              index={3}
+              label="Time on feet"
+              bold="dream"
+              bgImage="https://image.tmdb.org/t/p/w780/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg"
+              bgOpacity={0.5}
+              washOpacity={0.35}
+              className="w-[min(92vw,620px)]"
+            >
                   {/* soft city-glow above, deep-blue fade below */}
                   <div className="pointer-events-none absolute inset-0 overflow-hidden">
                     <div
@@ -503,14 +600,10 @@ const Recap = () => {
                       {stats.calories.toLocaleString()} calories torched this month.
                     </p>
                   </div>
-                </Card>
-              </Reveal>
-            </section>
+            </Card>
 
             {/* 4 · CONSISTENCY — the monthly signature, navy & neon like the yearly pixels */}
-            <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-              <Reveal className="w-[min(92vw,620px)]">
-                <Card index={4} label="Consistency" bold="navy">
+            <Card index={4} label="Consistency" bold="navy" className="w-[min(92vw,620px)]">
                   <div className="flex h-full flex-col">
                     <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em] text-white/50">
                       Showing up beats going fast
@@ -560,15 +653,11 @@ const Recap = () => {
                       </div>
                     </div>
                   </div>
-                </Card>
-              </Reveal>
-            </section>
+            </Card>
 
             {/* 5 · BEST RUN + MAP */}
             {stats.longest && (
-              <section className="flex min-h-full snap-start items-center justify-center px-[4vw] py-24">
-                <Reveal className="w-[min(94vw,860px)]">
-                  <Card index={5} label="Best run" bold="butter" wide fill>
+              <Card index={5} label="Best run" bold="butter" wide fill className="w-[min(94vw,860px)]">
                     <div className="grid flex-1 grid-cols-1 items-center gap-6 md:grid-cols-2">
                       <div className="dark-inset relative aspect-square max-h-[380px] w-full overflow-hidden rounded-2xl border border-[#4cc9f0]/25 bg-[#020617]">
                         {stats.longest?.map?.summary_polyline ? (
@@ -613,23 +702,20 @@ const Recap = () => {
                         </div>
                       </div>
                     </div>
-                  </Card>
-                </Reveal>
-              </section>
+              </Card>
             )}
 
             {/* 6 · FASTEST — savanna scene: cheetah sprint, dusk palette */}
             {stats.fastest && (
-              <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-                <Reveal className="w-[min(92vw,620px)]">
-                  <Card
-                    index={6}
-                    label="Fastest run"
-                    bold="savanna"
-                    bgImage="/Cheetah-Sprint.png"
-                    bgOpacity={0.55}
-                    washOpacity={0.35}
-                  >
+              <Card
+                index={6}
+                label="Fastest run"
+                bold="savanna"
+                bgImage="/Cheetah-Sprint.png"
+                bgOpacity={0.55}
+                washOpacity={0.35}
+                className="w-[min(92vw,620px)]"
+              >
                     <div className="pointer-events-none absolute inset-0 overflow-hidden">
                       {/* low golden-hour glow, left of the sprint */}
                       <div
@@ -658,23 +744,20 @@ const Recap = () => {
                         even the cheetah takes notes.
                       </p>
                     </div>
-                  </Card>
-                </Reveal>
-              </section>
+              </Card>
             )}
 
             {/* 7 · RUNNING SOUL — rainy jungle, one verdict: sticker + name */}
             {animal && (
-              <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-                <Reveal className="w-[min(92vw,520px)]">
-                  <Card
-                    index={7}
-                    label="Running soul"
-                    bold="jungle"
-                    bgImage="/Rainy-Jungle.png"
-                    bgOpacity={0.65}
-                    washOpacity={0.4}
-                  >
+              <Card
+                index={7}
+                label="Running soul"
+                bold="jungle"
+                bgImage="/Rainy-Jungle.png"
+                bgOpacity={0.65}
+                washOpacity={0.4}
+                className="w-[min(92vw,520px)]"
+              >
                     <div className="flex flex-1 flex-col items-center justify-center text-center">
                       <div className="relative">
                         <div className="absolute inset-0 rounded-full bg-[#7FB069]/15 blur-[50px]" />
@@ -700,15 +783,11 @@ const Recap = () => {
                         {stats.avgPace != null ? `${fmtPace(stats.avgPace)} /km` : "easy miles"}
                       </p>
                     </div>
-                  </Card>
-                </Reveal>
-              </section>
+              </Card>
             )}
 
             {/* 8 · FINALE — compact */}
-            <section className="flex min-h-full snap-start items-center justify-center px-[6vw] py-24">
-              <Reveal className="w-[min(92vw,620px)]">
-                <Card index={8} label="The finale" bold="emerald" className="md:!h-[min(74vh,540px)]">
+            <Card index={8} label="The finale" bold="emerald" className="w-[min(92vw,620px)] md:!h-[min(74vh,540px)]">
                   <div className="relative flex-1 text-center">
                     <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/60">
                       {monthLabel(monthKey)} · in the books
@@ -722,7 +801,7 @@ const Recap = () => {
                     <StandingTeaser month={monthKey} />
                     <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                       <Link
-                        to="/cards"
+                        to={`/cards/monthly/${monthKey}`}
                         className="rounded-full bg-white px-7 py-2.5 font-mono text-[11px] uppercase tracking-[0.25em] text-black transition-transform hover:scale-105 active:scale-95"
                       >
                         Get your card →
@@ -735,17 +814,16 @@ const Recap = () => {
                       </Link>
                     </div>
                   </div>
-                </Card>
-              </Reveal>
-            </section>
-          </>
-        )}
-      </div>
+            </Card>
+
+          </div>
+        </div>
+      )}
 
       {/* bottom hint */}
       <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-center px-6 py-4">
         <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
-          <ArrowRight className="h-3.5 w-3.5 rotate-90 animate-bounce" /> scroll
+          scroll <ArrowRight className="h-3.5 w-3.5 animate-pulse" />
         </p>
       </footer>
     </main>

@@ -1,18 +1,21 @@
 import { useEffect, useState, useRef } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import html2canvas from "html2canvas";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
-import { getAthleteProfile, getActivities } from "../services/stravaAPI";
-import { 
-  calculateTotalDistance, 
-  calculateTotalTime, 
-  getAveragePace,
-  findPersonalRecords 
-} from "../utils/dataProcessor";
+import { getAthleteProfile, getActivities, getActivitiesByRange } from "../services/stravaAPI";
+import { isDumpMode, getDumpData } from "@/services/dumpAPI";
+import {
+  computePeriodStats,
+  filterByMonth,
+  latestActiveMonth,
+  monthBounds,
+  monthLabel,
+  toMonthKey,
+} from "../utils/periodStats";
 import { assignAnimal } from "../utils/animalPersonality";
-import { isRunActivity } from "../utils/activityTypes";
 import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
 
 // Stat numbers tick up once the card mounts (~0.9s, cubic ease-out).
@@ -33,15 +36,19 @@ const useCountUp = (end: number, on: boolean, duration = 900) => {
   return val;
 };
 
-const Cards = () => {
+const Cards = ({ monthly = false }: { monthly?: boolean }) => {
+  const { month: monthParam } = useParams();
+  const navigate = useNavigate();
   const cardRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [resolvedMonth, setResolvedMonth] = useState<string>("");
   const [cardData, setCardData] = useState<{
     name: string;
     username: string;
     profilePhoto?: string;
     originalProfilePhoto?: string;
+    badge: string;
     totalDistance: number;
     totalRuns: number;
     totalTime: number;
@@ -64,6 +71,13 @@ const Cards = () => {
     const t = setTimeout(() => setOn(true), 80);
     return () => clearTimeout(t);
   }, [loading, cardData]);
+
+  // Monthly card opened without a param: rewrite the URL to the resolved
+  // month so refresh/share always lands on the same month.
+  useEffect(() => {
+    if (!monthly || (monthParam && monthParam !== "__latest") || !resolvedMonth) return;
+    if (!loading) navigate(`/cards/monthly/${resolvedMonth}`, { replace: true });
+  }, [monthly, monthParam, resolvedMonth, loading, navigate]);
 
   const runsCount = useCountUp(cardData?.totalRuns ?? 0, on);
   const distCount = useCountUp(cardData?.totalDistance ?? 0, on);
@@ -106,121 +120,127 @@ const Cards = () => {
         setLoading(true);
         setError(null);
 
-        if (isMockMode()) {
-          const mockProfile = getMockProfile();
-          // Run-only: card stats must exclude Walk/Ride/etc. (PHASE-2-PLAN §3).
-          const mockActs = getMockActivities().filter(isRunActivity);
-          const totalDistance = calculateTotalDistance(mockActs);
-          const avgPaceNum = getAveragePace(mockActs);
-          const totalMinutes = Math.round(mockActs.reduce((acc, c) => acc + c.moving_time, 0) / 60);
-          const fastest = [...mockActs].sort((a, b) => b.average_speed - a.average_speed)[0];
-          const longest = Math.max(...mockActs.map((a) => a.distance)) / 1000;
-          const morningRuns = mockActs.filter((a) => new Date(a.start_date_local).getHours() >= 5 && new Date(a.start_date_local).getHours() < 11).length;
-          const eveningRuns = mockActs.filter((a) => new Date(a.start_date_local).getHours() >= 17 && new Date(a.start_date_local).getHours() < 22).length;
+        // Shared builder — every stat flows through computePeriodStats so the
+        // card is run-only by construction (Walk/Ride can never leak in).
+        const buildStats = (
+          acts: any[],
+          person: { name: string; username: string; photo?: string },
+          animalWeeklyKm: number,
+          badge: string,
+          emptyLabel: string
+        ) => {
+          const ps = computePeriodStats(acts);
+          if (!ps) {
+            throw new Error(`No runs found for ${emptyLabel}. Run more, come back!`);
+          }
+          const fastestPaceVal = ps.fastest ? (16.666666666667 / (ps.fastest.average_speed || 1)) : 0;
+          const animal = assignAnimal(ps.avgPace ?? 10, animalWeeklyKm);
+          return {
+            name: person.name || "Runner",
+            username: person.username || "athlete",
+            profilePhoto: person.photo,
+            originalProfilePhoto: person.photo,
+            badge,
+            totalDistance: Math.round(ps.totalKm),
+            totalRuns: ps.count,
+            totalTime: ps.totalMinutes,
+            totalMinutes: ps.totalMinutes,
+            avgPace: ps.avgPace ? formatPace(ps.avgPace) : "-",
+            topGenre: "Runner",
+            calories: ps.calories,
+            fastestPace: fastestPaceVal ? formatPace(fastestPaceVal) : "-",
+            longestRun: ps.longest ? parseFloat((ps.longest.distance / 1000).toFixed(1)) : 0,
+            animal,
+          };
+        };
 
-          setCardData({
-            name: `${mockProfile.firstname} ${mockProfile.lastname}`.trim(),
-            username: mockProfile.username,
-            profilePhoto: "",
-            originalProfilePhoto: "",
-            totalDistance: Math.round(totalDistance),
-            totalRuns: mockActs.length,
-            totalTime: Math.round(calculateTotalTime(mockActs)),
-            totalMinutes,
-            avgPace: formatPace(avgPaceNum),
-            topGenre: morningRuns > eveningRuns ? "Morning Runner" : "Evening Warrior",
-            calories: Math.round(mockActs.reduce((acc, c) => acc + c.calories, 0)),
-            fastestPace: fastest ? formatPace(16.666666666667 / fastest.average_speed) : "-",
-            longestRun: parseFloat(longest.toFixed(1)),
-            animal: null,
-          });
-          setLoading(false);
+        if (monthly) {
+          // ----- MONTHLY CARD: strictly one month of runs -----
+          const param = monthParam ?? "__latest";
+          let acts: any[] = [];
+          let target = param;
+          let person = { name: "Runner", username: "athlete", photo: undefined as string | undefined };
+
+          if (isDumpMode()) {
+            const dump = await getDumpData();
+            const all = dump?.activities ?? [];
+            target = param === "__latest" ? latestActiveMonth(all) ?? toMonthKey(new Date()) : param;
+            acts = filterByMonth(all, target);
+            if (dump?.profile) {
+              person = {
+                name: `${dump.profile.firstname ?? ""} ${dump.profile.lastname ?? ""}`.trim(),
+                username: dump.profile.username || dump.profile.firstname || "athlete",
+                photo: dump.profile.profile || dump.profile.profile_medium,
+              };
+            }
+          } else if (isMockMode()) {
+            const all = getMockActivities();
+            target = param === "__latest" ? latestActiveMonth(all) ?? toMonthKey(new Date()) : param;
+            acts = filterByMonth(all, target);
+            const mp = getMockProfile();
+            person = {
+              name: `${mp.firstname} ${mp.lastname}`.trim(),
+              username: mp.username,
+              photo: undefined,
+            };
+          } else {
+            target = param === "__latest" ? toMonthKey(new Date()) : param;
+            const prof = await getAthleteProfile();
+            if (!prof) throw new Error("Failed to load athlete profile. Please try logging in again.");
+            person = {
+              name: `${prof.firstname ?? ""} ${prof.lastname ?? ""}`.trim(),
+              username: prof.username || prof.firstname || "athlete",
+              photo: prof.profile || prof.profile_medium,
+            };
+            const { after, before } = monthBounds(target);
+            acts = (await getActivitiesByRange(after, before)) || [];
+          }
+
+          setResolvedMonth(target);
+          const [yy, mm] = target.split("-").map(Number);
+          const daysInMonth = new Date(yy, mm, 0).getDate();
+          const monthShort = new Date(yy, mm - 1, 1)
+            .toLocaleString("en-US", { month: "short" })
+            .toUpperCase();
+
+          setCardData(buildStats(acts, person, acts.length ? (acts.reduce((s, a) => s + (a.distance || 0), 0) / 1000) / (daysInMonth / 7) : 0, `#${monthShort} ${yy}`, monthLabel(target)));
+          return;
+        }
+
+        // ----- YEARLY CARD: the full 2025 story -----
+        if (isMockMode()) {
+          const mp = getMockProfile();
+          const mockActs = getMockActivities();
+          setCardData(buildStats(mockActs, { name: `${mp.firstname} ${mp.lastname}`.trim(), username: mp.username }, (() => {
+            const dates = mockActs.map((a) => new Date(a.start_date).getTime());
+            const weeks = Math.max(1, Math.ceil((Math.max(...dates) - Math.min(...dates)) / (7 * 86400000)));
+            return mockActs.reduce((s, a) => s + (a.distance || 0), 0) / 1000 / weeks;
+          })(), "#2025", "2025"));
           return;
         }
 
         const profile = await getAthleteProfile();
         const rawActivities = await getActivities(1, 200);
         if (!profile || !rawActivities) throw new Error("Failed to fetch data");
-        const activities = rawActivities.filter(isRunActivity);
-        if (!activities.length) throw new Error("No runs found. Log a run on Strava and come back!");
+        const activities = rawActivities;
 
-        const totalDistance = calculateTotalDistance(activities);
-        const totalTime = calculateTotalTime(activities);
-        const avgPaceNum = getAveragePace(activities);
+        const dates = activities.map((a: any) => new Date(a.start_date).getTime());
+        const diffWeeks = Math.max(1, Math.ceil((Math.max(...dates) - Math.min(...dates)) / (7 * 86400000)));
+        const weeklyKm = activities.reduce((s: number, a: any) => s + (a.distance || 0), 0) / 1000 / diffWeeks;
 
-        // Calculate total minutes directly
-        const totalTimeSeconds = activities.reduce((acc: number, curr: any) => acc + (curr.moving_time || 0), 0);
-        const totalMinutes = Math.round(totalTimeSeconds / 60);
-
-        // Calculate additional stats
-        // Calories
-        const totalCalories = activities.reduce((acc: number, curr: any) => {
-            if (curr.calories) return acc + curr.calories;
-            if (curr.kilojoules) return acc + (curr.kilojoules * 0.239);
-            return acc + ((curr.distance || 0) / 1000 * 60);
-        }, 0);
-
-        // Fastest Run
-        const fastestRunObj = [...activities]
-            .filter((a: any) => a.type === "Run")
-            .sort((a: any, b: any) => (b.average_speed || 0) - (a.average_speed || 0))[0];
-        const fastestPaceVal = fastestRunObj ? (16.666666666667 / (fastestRunObj.average_speed || 1)) : 0;
-
-        // Longest Run
-        const longestRunObj = [...activities]
-            .filter((a: any) => a.type === "Run")
-            .sort((a: any, b: any) => (b.distance || 0) - (a.distance || 0))[0];
-        const longestRunDist = longestRunObj ? (longestRunObj.distance / 1000) : 0;
-
-        // Determine top genre based on time of day
-        const morningRuns = activities.filter((a: any) => {
-          const hour = new Date(a.start_date_local).getHours();
-          return hour >= 5 && hour < 11;
-        }).length;
-        const eveningRuns = activities.filter((a: any) => {
-          const hour = new Date(a.start_date_local).getHours();
-          return hour >= 17 && hour < 22;
-        }).length;
-        
-        let topGenre = "Consistent Runner";
-        if (morningRuns > eveningRuns && morningRuns > activities.length * 0.4) topGenre = "Morning Runner";
-        else if (eveningRuns > activities.length * 0.4) topGenre = "Evening Warrior";
-
-        // Calculate Animal Personality
-        let animal = null;
-        if (activities.length > 0) {
-            const dates = activities.map((a: any) => new Date(a.start_date));
-            const minDate = new Date(Math.min(...dates.map((d: any) => d.getTime())));
-            const maxDate = new Date(Math.max(...dates.map((d: any) => d.getTime())));
-            const diffTime = Math.abs(maxDate.getTime() - minDate.getTime());
-            const diffWeeks = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24 * 7)));
-            const weeklyDist = totalDistance / diffWeeks;
-            animal = assignAnimal(avgPaceNum || 10, weeklyDist);
-        }
-
-        // Get proxied profile photo URL
-        // Prefer high-res profile image, fallback to medium
-        const photoUrl = profile.profile || profile.profile_medium;
-        // We don't set the proxy URL immediately anymore, we let the effect handle the upgrade
-        
-        const stats = {
-          name: `${profile.firstname ?? ""} ${profile.lastname ?? ""}`.trim() || "Runner",
-          username: profile.username || profile.firstname || "athlete",
-          profilePhoto: photoUrl, // Default to original
-          originalProfilePhoto: photoUrl,
-          totalDistance: Math.round(totalDistance),
-          totalRuns: activities.length,
-          totalTime: Math.round(totalTime),
-          totalMinutes,
-          avgPace: avgPaceNum ? formatPace(avgPaceNum) : "-",
-          topGenre,
-          calories: Math.round(totalCalories),
-          fastestPace: fastestPaceVal ? formatPace(fastestPaceVal) : "-",
-          longestRun: parseFloat(longestRunDist.toFixed(1)),
-          animal
-        };
-
-        setCardData(stats);
+        setCardData(
+          buildStats(
+            activities,
+            {
+              name: `${profile.firstname ?? ""} ${profile.lastname ?? ""}`.trim(),
+              username: profile.username || profile.firstname || "athlete",
+              photo: profile.profile || profile.profile_medium,
+            },
+            weeklyKm,
+            "#2025",
+            "2025"
+          )
+        );
       } catch (e: any) {
         setError(e?.message || "Could not load stats");
       } finally {
@@ -228,7 +248,7 @@ const Cards = () => {
       }
     };
     load();
-  }, []);
+  }, [monthly, monthParam]);
 
   function formatPace(paceMinPerKm: number) {
     const minutes = Math.floor(paceMinPerKm);
@@ -262,7 +282,7 @@ const Cards = () => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `strava-wrapped-${(cardData.name || "runner").replace(/\s/g, "-")}.png`;
+        a.download = `runwrapped-${monthly ? resolvedMonth : "2025"}-${(cardData.name || "runner").replace(/\s/g, "-")}.png`;
         a.click();
         URL.revokeObjectURL(url);
       }, "image/png");
@@ -347,7 +367,7 @@ const Cards = () => {
 
         {/* Header */}
         <div className="mb-6 max-w-2xl text-center">
-          <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">/ my card</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">{monthly ? "/ monthly card" : "/ my card"}</p>
           <h1 className="mt-3 font-grotesk text-4xl uppercase leading-[0.9] text-white md:text-5xl">
             Your <span className="font-condiment normal-case tracking-normal text-[#FFB84D]">wrapped</span> card
           </h1>
@@ -384,7 +404,7 @@ const Cards = () => {
               {/* Header */}
               <div className="relative z-10 flex items-start justify-between">
                 <div className="rounded-full bg-[#FFC53D] px-3 py-1">
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-[#3A2A00]">#2025</span>
+                  <span className="font-mono text-[10px] tracking-[0.2em] text-[#3A2A00]">{cardData.badge}</span>
                 </div>
                 <div className="font-grotesk text-lg uppercase tracking-tight text-[#F2EFE4]">
                   RUNWRAPPED<span className="text-[#FFC53D]">.ME</span>
