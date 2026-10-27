@@ -1,15 +1,60 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
 import ChatInterface from "@/components/ChatInterface";
-import { Check, Flame, Sparkles, Download, Share2 } from "lucide-react";
+import { Check, Flame, Sparkles, Download, Share2, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { generateRoast, chatWithAI } from "../services/roastAPI";
 import { getStoredToken } from "../services/stravaAuth";
+import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
 
 type PageState = "pricing" | "analyzing" | "roast" | "chat" | "summary";
+
+const MOCK_ROAST = `Ah, there you are — the human equivalent of a low-battery warning: impossible to ignore, mildly alarming, and somehow always at 4%.\n\nYou logged 12 runs this month, which sounds impressive until you notice most were 3 km "shakeouts" that shook absolutely nothing loose. Your longest was 21.1 km — brave, considering the last hour was powered purely by spite and a podcast.\n\nYour average pace of 5:47 /km is what scientists call "confident jogging." Your fastest split appeared only when a dog chased you for 400 glorious meters.\n\nConsistency score: 4/10. Your training plan has the structure of a dream about another dream. The only streak you've maintained is skipping strength work — 47 weeks and counting.\n\nVerdict: your shoes deserve an apology, and your sofa has never been prouder of its most loyal tenant. 🏃‍♂️💨`;
+
+interface RoastStat {
+  label: string;
+  value: string;
+  comment?: string;
+}
+
+const buildMockRoast = () => {
+  const runs = getMockActivities();
+  const dists = runs.map((a) => (a.distance || 0) / 1000);
+  const totalKm = dists.reduce((s, d) => s + d, 0);
+  const totalMin = runs.reduce((s, a) => s + (a.elapsed_time || a.moving_time || 0) / 60, 0);
+  const avgPace = totalKm > 0 ? totalMin / totalKm : 0;
+  const fmtPace = (min: number) =>
+    `${Math.floor(min)}:${String(Math.round((min % 1) * 60)).padStart(2, "0")}`;
+  const profile = getMockProfile();
+  return {
+    roastText: MOCK_ROAST,
+    athlete: {
+      name: `${profile.firstname} ${profile.lastname}`,
+      location: profile.city,
+      photo: profile.profile,
+    },
+    analysisStats: [
+      { label: "Total distance", value: `${totalKm.toFixed(1)} km` },
+      { label: "Runs logged", value: String(runs.length) },
+      { label: "Avg pace", value: `${fmtPace(avgPace)} /km` },
+      { label: "Longest run", value: `${Math.max(...dists).toFixed(1)} km` },
+      { label: "Shortest run", value: `${Math.min(...dists).toFixed(1)} km` },
+      { label: "Consistency", value: "4/10" },
+    ] as RoastStat[],
+    rawStats: {
+      totalDistance: totalKm.toFixed(1),
+      runs: runs.length,
+      avgPace: fmtPace(avgPace),
+      longestRun: Math.max(...dists).toFixed(1),
+      shortestRun: Math.min(...dists).toFixed(1),
+      consistencyScore: 4,
+    },
+  };
+};
 
 const Roast = () => {
   const [pageState, setPageState] = useState<PageState>("pricing");
@@ -19,7 +64,9 @@ const Roast = () => {
   const [analysisStats, setAnalysisStats] = useState<any>(null);
   const [rawStats, setRawStats] = useState<any>(null);
   const [athlete, setAthlete] = useState<any>(null);
+  const [messageCount, setMessageCount] = useState(0);
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   const loadingMessages = [
     "Analyzing 247.3 km of data...",
@@ -31,6 +78,7 @@ const Roast = () => {
 
   // Check for stored roast on mount
   useEffect(() => {
+    if (isMockMode()) return; // mock sessions always regenerate fresh
     const storedRoast = localStorage.getItem("strava_roast_data");
     if (storedRoast) {
       try {
@@ -62,22 +110,53 @@ const Roast = () => {
     }, 1200);
 
     const progressInterval = setInterval(() => {
-      progressValue += 2;
+      progressValue = Math.min(progressValue + 2, 95); // cap until data lands
       setProgress(progressValue);
     }, 100);
+
+    const finishRoast = (
+      roastContent: string,
+      statsData: any,
+      athleteData: any,
+      statsList: RoastStat[]
+    ) => {
+      setRoastText(roastContent);
+      setRawStats(statsData);
+      setAthlete(athleteData);
+      setAnalysisStats(statsList);
+      setProgress(100);
+      if (!isMockMode()) {
+        localStorage.setItem(
+          "strava_roast_data",
+          JSON.stringify({
+            roastText: roastContent,
+            rawStats: statsData,
+            analysisStats: statsList,
+            athlete: athleteData,
+          })
+        );
+      }
+      setTimeout(() => setPageState("roast"), 300);
+    };
 
     // Kick off backend roast generation
     (async () => {
       try {
+        // Mock session: no backend / LLM key needed — screens preview only
+        if (isMockMode()) {
+          const mock = buildMockRoast();
+          setTimeout(() => finishRoast(mock.roastText, mock.rawStats, mock.athlete, mock.analysisStats), 3800);
+          return;
+        }
         const token = getStoredToken();
         if (!token?.access_token) {
           throw new Error("Please login with Strava first");
         }
         const result = await generateRoast(token.access_token);
-        
+
         const roastContent = result.roast || "No roast generated";
         const statsData = result.stats || null;
-        
+
         // Build simple stats list for display
         const s = result.stats || {};
         const statsList = [
@@ -86,24 +165,9 @@ const Roast = () => {
           s.avgPace ? { label: "Avg pace", value: `${s.avgPace} /km` } : null,
           s.totalDistance ? { label: "Total distance", value: `${s.totalDistance} km` } : null,
           s.consistencyScore ? { label: "Consistency score", value: `${s.consistencyScore}/10` } : null,
-        ].filter(Boolean) as Array<{ label: string; value: string; comment?: string }>;
+        ].filter(Boolean) as RoastStat[];
 
-        setRoastText(roastContent);
-        setRawStats(statsData);
-        setAthlete(result.athlete);
-        setAnalysisStats(statsList);
-        
-        // Save to localStorage
-        localStorage.setItem("strava_roast_data", JSON.stringify({
-          roastText: roastContent,
-          rawStats: statsData,
-          analysisStats: statsList,
-          athlete: result.athlete
-        }));
-        
-        clearInterval(progressInterval);
-        clearInterval(messageInterval);
-        setTimeout(() => setPageState("roast"), 300);
+        finishRoast(roastContent, statsData, result.athlete, statsList);
       } catch (e: any) {
         console.error("Roast generation error:", e);
         clearInterval(progressInterval);
@@ -124,17 +188,21 @@ const Roast = () => {
   };
 
   const handleDownload = () => {
-    toast({
-      title: "Downloading...",
-      description: "Your roast report is being prepared",
-    });
+    const blob = new Blob([roastText || "No roast generated."], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "runwrapped-roast.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Downloaded!", description: "Your roast report is saved 📄" });
   };
 
   const handleShare = () => {
-    toast({
-      title: "Copied!",
-      description: "Roast card copied to clipboard 📸",
-    });
+    navigator.clipboard
+      .writeText(roastText || "")
+      .then(() => toast({ title: "Copied!", description: "Roast copied to clipboard 🔥" }))
+      .catch(() => toast({ title: "Copy failed", variant: "destructive" }));
   };
 
   return (
@@ -242,7 +310,7 @@ const Roast = () => {
                     style={{ background: "radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255,255,255,0.7), transparent 60%)" }} />
 
                   {/* Content */}
-                  <div className="relative z-10 mb-8 min-h-[300px]">
+                  <div className="relative z-10 mb-8">
                     <div className="mb-4 flex items-center gap-2">
                       <Flame className="h-5 w-5 text-[#7A3A22]" />
                       <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-[#7A3A22]">AI roast generated</span>
@@ -250,6 +318,17 @@ const Roast = () => {
                     <p className="whitespace-pre-wrap font-mono text-base leading-relaxed text-[#3A1A0E] md:text-lg">
                       {roastText || "No roast generated. Please try again."}
                     </p>
+
+                    {analysisStats && analysisStats.length > 0 && (
+                      <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {analysisStats.map((s: RoastStat) => (
+                          <div key={s.label} className="rounded-xl border border-black/10 bg-black/[0.04] px-3 py-2 text-left">
+                            <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-[#3A1A0E]/60">{s.label}</p>
+                            <p className="mt-0.5 font-grotesk text-lg uppercase leading-none text-[#3A1A0E]">{s.value}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Footer */}
@@ -276,17 +355,24 @@ const Roast = () => {
                 </div>
 
                 {/* Actions */}
-                <div className="mt-6 flex gap-4">
+                <div className="mt-6 grid grid-cols-3 gap-3 md:gap-4">
                   <Button
                     onClick={handleDownload}
-                    className="flex-1 rounded-2xl bg-[#FFB84D] py-6 font-grotesk text-lg uppercase tracking-wide text-black transition-transform hover:scale-[1.02]"
+                    className="rounded-2xl bg-[#FFB84D] py-6 font-grotesk text-base uppercase tracking-wide text-black transition-transform hover:scale-[1.02] md:text-lg"
                   >
                     <Download className="mr-2 h-5 w-5" />
-                    Download
+                    Save
+                  </Button>
+                  <Button
+                    onClick={() => setPageState("chat")}
+                    className="rounded-2xl border border-white/15 bg-white/[0.04] py-6 font-grotesk text-base uppercase tracking-wide text-white transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D] md:text-lg"
+                  >
+                    <MessageSquare className="mr-2 h-5 w-5" />
+                    Chat
                   </Button>
                   <Button
                     onClick={handleShare}
-                    className="flex-1 rounded-2xl border border-white/15 bg-white/[0.04] py-6 font-grotesk text-lg uppercase tracking-wide text-white transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+                    className="rounded-2xl border border-white/15 bg-white/[0.04] py-6 font-grotesk text-base uppercase tracking-wide text-white transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D] md:text-lg"
                   >
                     <Share2 className="mr-2 h-5 w-5" />
                     Share
@@ -300,7 +386,14 @@ const Roast = () => {
 
       {pageState === "chat" && (
         <div className="fixed inset-0 z-50 animate-in bg-[#05040a] duration-300 slide-in-from-bottom">
-          <ChatInterface onEndSession={() => setPageState("summary")} userData={rawStats} />
+          <ChatInterface
+            roastText={roastText}
+            userData={rawStats}
+            onEndSession={(count) => {
+              if (count) setMessageCount(count);
+              setPageState("summary");
+            }}
+          />
         </div>
       )}
 
@@ -315,16 +408,19 @@ const Roast = () => {
               Session Complete
             </h2>
             <p className="mb-8 font-mono text-sm text-white/60">
-              You exchanged 12 messages with your AI coach
+              You exchanged {messageCount} message{messageCount === 1 ? "" : "s"} with your AI coach
             </p>
             <div className="space-y-4">
-              <Button className="w-full rounded-xl bg-[#FFB84D] py-6 font-grotesk text-lg uppercase tracking-wide text-black hover:bg-[#e6a63d]">
+              <Button
+                onClick={handleDownload}
+                className="w-full rounded-xl bg-[#FFB84D] py-6 font-grotesk text-lg uppercase tracking-wide text-black hover:bg-[#e6a63d]"
+              >
                 Download Report
               </Button>
               <Button
                 variant="outline"
                 className="w-full rounded-xl border-white/20 py-6 font-grotesk text-lg uppercase tracking-wide text-white hover:bg-white/10"
-                onClick={() => setPageState("pricing")}
+                onClick={() => navigate("/dashboard")}
               >
                 Back to Dashboard
               </Button>
