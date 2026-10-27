@@ -1,4 +1,4 @@
-import { Sparkles, CreditCard, Flame, Check } from "lucide-react";
+import { Sparkles, CreditCard, Flame, Trophy, CalendarDays, Check } from "lucide-react";
 import { useRef } from "react";
 import { useReveal } from "@/lib/gsap";
 
@@ -13,19 +13,35 @@ const FEATURES = [
   },
   {
     number: "02",
-    title: "Wrapped Card",
-    shortCopy: "One card. All the flex.",
-    items: ["One clean, shareable card", "Auto-generated", "Instagram/X ready"],
-    icon: CreditCard,
+    title: "Monthly Recap",
+    shortCopy: "A cinematic recap of every month, not just New Year's.",
+    items: ["Scroll-through story per month", "Weekly rhythm & streaks", "Months-in-motion animations", "One-tap share card"],
+    icon: CalendarDays,
     accent: "#4C6FFF",
   },
   {
     number: "03",
+    title: "Circles Leaderboard",
+    shortCopy: "Add your friends, then let the stats settle it.",
+    items: ["Create or join a circle", "Battle on km, pace, streaks", "Podium with live rankings", "Flex your rank all month"],
+    icon: Trophy,
+    accent: "#2EBD85",
+  },
+  {
+    number: "04",
+    title: "Wrapped Card",
+    shortCopy: "One card. All the flex.",
+    items: ["One clean, shareable card", "Auto-generated", "Instagram/X ready"],
+    icon: CreditCard,
+    accent: "#8E7BE8",
+  },
+  {
+    number: "05",
     title: "The Roast",
     shortCopy: "We roast your runs. Respectfully.",
     items: ["Playful, not toxic", "Based on your data only"],
     icon: Flame,
-    accent: "#8E7BE8",
+    accent: "#EF4444",
   },
 ];
 
