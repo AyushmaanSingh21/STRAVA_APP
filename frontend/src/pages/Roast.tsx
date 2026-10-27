@@ -418,9 +418,8 @@ const Roast = () => {
                 Download Report
               </Button>
               <Button
-                variant="outline"
-                className="w-full rounded-xl border-white/20 py-6 font-grotesk text-lg uppercase tracking-wide text-white hover:bg-white/10"
                 onClick={() => navigate("/dashboard")}
+                className="w-full rounded-xl border border-white/20 bg-transparent py-6 font-grotesk text-lg uppercase tracking-wide text-white hover:bg-white/10 hover:text-white"
               >
                 Back to Dashboard
               </Button>
