@@ -437,3 +437,13 @@ All colors MUST be HSL.
   20%  { transform: translate3d(450px, 295px, 0); opacity: 0; }
   100% { transform: translate3d(450px, 295px, 0); opacity: 0; }
 }
+
+/* Share-card sparkles: gentle bob, frozen at base by html2canvas onclone */
+@keyframes card-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(8deg); }
+}
+@keyframes card-bob-b {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(5px) rotate(-10deg); }
+}

@@ -204,3 +204,46 @@ export const getMockClubs = () => [
 ];
 
 export const getMockActivities = (): MockActivity[] => buildActivities();
+
+// --- Circles leaderboard mock ---
+// Same run-only baseline as the activities above: values are one month's
+// aggregate per runner. "mock-me" mirrors getMockProfile's first name so the
+// board highlights "you" exactly like a signed-in session would.
+
+const MOCK_BOARD_MY_ID = "mock-me";
+
+export const getMockMyStravaId = (): string | null =>
+  isMockMode() ? MOCK_BOARD_MY_ID : null;
+
+const MOCK_BOARD_RUNNERS: Array<{
+  stravaId: string; firstname: string; km: number; runs: number;
+  min: number; days: number; streak: number; hasData: boolean;
+}> = [
+  { stravaId: "mock-me", firstname: "Ayushmaan", km: 102.4, runs: 12, min: 585, days: 11, streak: 4, hasData: true },
+  { stravaId: "mock-priya", firstname: "Priya", km: 88.2, runs: 10, min: 540, days: 9, streak: 3, hasData: true },
+  { stravaId: "mock-kabir", firstname: "Kabir", km: 76.9, runs: 9, min: 472, days: 8, streak: 6, hasData: true },
+  { stravaId: "mock-sara", firstname: "Sara", km: 64.3, runs: 8, min: 395, days: 7, streak: 2, hasData: true },
+  { stravaId: "mock-dev", firstname: "Dev", km: 42.1, runs: 5, min: 262, days: 5, streak: 2, hasData: true },
+  { stravaId: "mock-meera", firstname: "Meera", km: 31.6, runs: 4, min: 198, days: 4, streak: 1, hasData: true },
+  { stravaId: "mock-rohan", firstname: "Rohan", km: 18.9, runs: 2, min: 118, days: 2, streak: 1, hasData: true },
+  { stravaId: "mock-arjun", firstname: "Arjun", km: 0, runs: 0, min: 0, days: 0, streak: 0, hasData: false },
+];
+
+export type MockMetric = "distance" | "runs" | "time" | "days" | "streak";
+
+export const getMockLeaderboard = (metric: MockMetric) => {
+  const val = (r: (typeof MOCK_BOARD_RUNNERS)[number]) =>
+    metric === "distance" ? r.km : metric === "runs" ? r.runs : metric === "time" ? r.min : metric === "days" ? r.days : r.streak;
+  const entries = [...MOCK_BOARD_RUNNERS]
+    .sort((a, b) => val(b) - val(a))
+    .map((r, i) => ({
+      stravaId: r.stravaId,
+      firstname: r.firstname,
+      profile: "",
+      value: val(r),
+      hasData: r.hasData,
+      updatedAt: new Date().toISOString(),
+      rank: i + 1,
+    }));
+  return { circle: { code: "RUN-MOCK", name: "Delhi Runners Collective" }, entries };
+};

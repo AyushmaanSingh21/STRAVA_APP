@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { Leaf } from "lucide-react";
 
 export const fmtPace = (paceMinPerKm: number) => {
   if (!paceMinPerKm || !isFinite(paceMinPerKm)) return "-";
@@ -8,6 +9,43 @@ export const fmtPace = (paceMinPerKm: number) => {
 };
 
 // ---------- card shells (shared by Yearly Wrap + Monthly Recap) ----------
+
+// Falling red maples for the Great Wall card — pure CSS, gentle depth (a few
+// softened leaves blur-read as nearer/further).
+const LEAF_COLORS = ["#B33A22", "#C0392B", "#D98032", "#8E2F1B"];
+export const ChinaLeaves = () => {
+  const leaves = useMemo(
+    () =>
+      Array.from({ length: 16 }, (_, i) => ({
+        left: (i * 61.8) % 100,
+        delay: -(Math.random() * 10),
+        dur: 7 + Math.random() * 5,
+        size: Math.round(16 + Math.random() * 20),
+        soft: i % 3 === 0,
+        color: LEAF_COLORS[i % LEAF_COLORS.length],
+      })),
+    []
+  );
+  return (
+    <>
+      {leaves.map((l, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className="absolute top-0 block"
+          style={{
+            left: `${l.left}%`,
+            opacity: 0,
+            animation: `leaf-fall ${l.dur}s linear ${l.delay}s infinite`,
+            filter: l.soft ? "blur(1.5px)" : undefined,
+          }}
+        >
+          <Leaf size={l.size} fill={l.color} color={l.color} strokeWidth={0} style={{ transform: `rotate(${(i * 137) % 360}deg)` }} />
+        </span>
+      ))}
+    </>
+  );
+};
 
 const cardBase =
   "wrap-card relative flex h-[min(84vh,700px)] shrink-0 flex-col overflow-hidden rounded-[24px] border border-white/[0.07] bg-[#141317] will-change-transform";
@@ -50,6 +88,9 @@ export const BOLD_THEMES: Record<string, BoldTheme> = {
   // Jungle (dark): rain-washed deep slate-green from the art's midtone, pale
   // mist cream ink, moss green as the accent — running soul in the rain
   jungle: { bg: "#10181C", ink: "#F2EFE4", sub: "#7FB069", dark: true },
+  // Dream (dark): inception midnight blue, pale ice-cream ink, soft sky accent —
+  // time on feet as dream levels
+  dream: { bg: "#0B1020", ink: "#E8F0FF", sub: "#7BA8E8", dark: true },
   // deep / saturated (light ink)
   red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
   navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },

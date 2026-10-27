@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, RotateCcw, MapPin, Globe, Rocket, Flame, Zap,
-  Trophy, Crown, Star, Medal, Leaf,
+  Trophy, Crown, Star, Medal,
 } from "lucide-react";
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getAllActivities, getAthleteClubs } from "@/services/stravaAPI";
 import { isMockMode, getMockProfile, getMockActivities, getMockClubs } from "@/utils/mockData";
 import { assignAnimal } from "@/utils/animalPersonality";
 import { isRunActivity } from "@/utils/activityTypes";
-import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace, OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
+import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace, ChinaLeaves, OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
 
 import Starfield from "@/components/Starfield";
 import maskImage from "@/assets/paoel.jpg";
@@ -18,43 +18,6 @@ import maskImage from "@/assets/paoel.jpg";
 // Landscape 1524×1032; if any future swap frames differently, tweak bgOpacity
 // or the card's bg position via `backgroundPosition` in Card's bgImage layer.
 const GREAT_WALL_BG = "/great-wall.png";
-
-// Falling red maples for the Great Wall card — pure CSS, gentle depth (a few
-// softened leaves blur-read as nearer/further).
-const LEAF_COLORS = ["#B33A22", "#C0392B", "#D98032", "#8E2F1B"];
-const ChinaLeaves = () => {
-  const leaves = useMemo(
-    () =>
-      Array.from({ length: 16 }, (_, i) => ({
-        left: (i * 61.8) % 100,
-        delay: -(Math.random() * 10),
-        dur: 7 + Math.random() * 5,
-        size: Math.round(16 + Math.random() * 20),
-        soft: i % 3 === 0,
-        color: LEAF_COLORS[i % LEAF_COLORS.length],
-      })),
-    []
-  );
-  return (
-    <>
-      {leaves.map((l, i) => (
-        <span
-          key={i}
-          aria-hidden
-          className="absolute top-0 block"
-          style={{
-            left: `${l.left}%`,
-            opacity: 0,
-            animation: `leaf-fall ${l.dur}s linear ${l.delay}s infinite`,
-            filter: l.soft ? "blur(1.5px)" : undefined,
-          }}
-        >
-          <Leaf size={l.size} fill={l.color} color={l.color} strokeWidth={0} style={{ transform: `rotate(${(i * 137) % 360}deg)` }} />
-        </span>
-      ))}
-    </>
-  );
-};
 
 // Snowfall for the Hannibal Alps card — slow dots with tiny sway, every 3rd
 // flake blurred for depth; stays gentle so the copy keeps priority.

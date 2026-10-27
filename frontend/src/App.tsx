@@ -47,6 +47,15 @@ const App = () => (
               </ProtectedRoute>
             }
           />
+          {/* Monthly share card: same design, one month of runs only */}
+          <Route
+            path="/cards/monthly/:month?"
+            element={
+              <ProtectedRoute>
+                <Cards monthly />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/roast"
             element={
