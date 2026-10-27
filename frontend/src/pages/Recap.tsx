@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Flame, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getActivitiesByRange } from "@/services/stravaAPI";
 import { syncMonthlyStat } from "@/services/circlesAPI";
@@ -13,7 +13,6 @@ import {
 } from "@/utils/periodStats";
 import { assignAnimal } from "@/utils/animalPersonality";
 import { Card, StatBody, Script, pickDistanceAnalogy, fmtPace, ChinaLeaves } from "@/components/wrapCards";
-import RunMapViz from "@/components/RunMapViz";
 import Starfield from "@/components/Starfield";
 
 // ---------- counters (lightweight, IO-driven — fires as cards slide into view) ----------
@@ -194,7 +193,6 @@ const Recap = () => {
   const daysInMonth = new Date(y, m, 0).getDate();
   const monthShort = new Date(y, m - 1, 1).toLocaleString("en-US", { month: "short" }).toUpperCase();
 
-  const longestKm = stats?.longest ? stats.longest.distance / 1000 : 0;
   const animal = useMemo(() => {
     if (!stats || stats.avgPace == null) return null;
     return assignAnimal(stats.avgPace, stats.totalKm / (daysInMonth / 7));
@@ -207,7 +205,7 @@ const Recap = () => {
   const [active, setActive] = useState(0);
   // 4 fixed cards (intro, distance, time, consistency) + optionals + finale
   const deckLen = stats
-    ? 5 + (stats.longest ? 1 : 0) + (stats.fastest ? 1 : 0) + (animal ? 1 : 0)
+    ? 5 + (stats.fastest ? 1 : 0) + (animal ? 1 : 0)
     : 0;
 
   const goTo = (i: number) => {
@@ -603,7 +601,7 @@ const Recap = () => {
             </Card>
 
             {/* 4 · CONSISTENCY — the monthly signature, navy & neon like the yearly pixels */}
-            <Card index={4} label="Consistency" bold="navy" className="w-[min(92vw,620px)]">
+            <Card index={4} label="Consistency" bold="navy" className="w-[min(92vw,620px)] md:!h-[min(74vh,540px)]">
                   <div className="flex h-full flex-col">
                     <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em] text-white/50">
                       Showing up beats going fast
@@ -627,7 +625,7 @@ const Recap = () => {
                         </p>
                       </div>
                     </div>
-                    <div className="mt-6 rounded-3xl border p-5" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
+                    <div className="mt-6 w-full max-w-[340px] mx-auto rounded-3xl border p-4" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
                       <div className="mb-3 flex items-center justify-between">
                         <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/50">
                           {monthShort} · every day
@@ -636,7 +634,7 @@ const Recap = () => {
                           {stats.activeDays}/{daysInMonth}
                         </span>
                       </div>
-                      <div className="grid grid-cols-7 gap-1.5">
+                      <div className="grid grid-cols-7 gap-1">
                         {Array.from({ length: daysInMonth }, (_, i) => {
                           const key = `${monthKey}-${String(i + 1).padStart(2, "0")}`;
                           const on = stats.runDaySet.has(key);
@@ -655,60 +653,10 @@ const Recap = () => {
                   </div>
             </Card>
 
-            {/* 5 · BEST RUN + MAP */}
-            {stats.longest && (
-              <Card index={5} label="Best run" bold="butter" wide fill className="w-[min(94vw,860px)]">
-                    <div className="grid flex-1 grid-cols-1 items-center gap-6 md:grid-cols-2">
-                      <div className="dark-inset relative aspect-square max-h-[380px] w-full overflow-hidden rounded-2xl border border-[#4cc9f0]/25 bg-[#020617]">
-                        {stats.longest?.map?.summary_polyline ? (
-                          <div className="absolute inset-0 opacity-90 mix-blend-screen">
-                            <RunMapViz activity={stats.longest} />
-                          </div>
-                        ) : (
-                          <div className="flex h-full items-center justify-center">
-                            <MapPin className="h-10 w-10 text-white/30" />
-                          </div>
-                        )}
-                        <div className="absolute bottom-3 left-3 rounded-md border border-white/10 bg-black/60 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.25em] text-white/90 backdrop-blur">
-                          {monthShort} · longest
-                        </div>
-                      </div>
-                      <div className="space-y-4">
-                        <p className="font-mono text-xs uppercase tracking-[0.3em] text-[#6E5510]">
-                          {new Date(stats.longest.start_date).toLocaleDateString(undefined, {
-                            day: "numeric", month: "long",
-                          })}
-                        </p>
-                        <h3 className="line-clamp-3 font-grotesk text-4xl uppercase leading-tight text-[#332800] md:text-5xl">
-                          "{stats.longest.name}"
-                        </h3>
-                        <p className="font-grotesk text-6xl leading-none text-[#332800]">
-                          {longestKm.toFixed(1)}{" "}
-                          <span className="text-2xl text-[#6E5510]">km</span>
-                        </p>
-                        <div className="flex gap-5 font-mono text-xs text-[#332800]/70">
-                          <span>
-                            time{" "}
-                            <span className="text-[#332800]">
-                              {(stats.longest.moving_time / 60).toFixed(0)} min
-                            </span>
-                          </span>
-                          <span>
-                            pace{" "}
-                            <span className="text-[#332800]">
-                              {fmtPace((stats.longest.moving_time / 60) / longestKm)} /km
-                            </span>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-              </Card>
-            )}
-
-            {/* 6 · FASTEST — savanna scene: cheetah sprint, dusk palette */}
+            {/* 5 · FASTEST — savanna scene: cheetah sprint, dusk palette */}
             {stats.fastest && (
               <Card
-                index={6}
+                index={5}
                 label="Fastest run"
                 bold="savanna"
                 bgImage="/Cheetah-Sprint.png"
@@ -747,10 +695,10 @@ const Recap = () => {
               </Card>
             )}
 
-            {/* 7 · RUNNING SOUL — rainy jungle, one verdict: sticker + name */}
+            {/* 6 · RUNNING SOUL — rainy jungle, one verdict: sticker + name */}
             {animal && (
               <Card
-                index={7}
+                index={6}
                 label="Running soul"
                 bold="jungle"
                 bgImage="/Rainy-Jungle.png"
@@ -786,8 +734,8 @@ const Recap = () => {
               </Card>
             )}
 
-            {/* 8 · FINALE — compact */}
-            <Card index={8} label="The finale" bold="emerald" className="w-[min(92vw,620px)] md:!h-[min(74vh,540px)]">
+            {/* 7 · FINALE — compact */}
+            <Card index={7} label="The finale" bold="emerald" className="w-[min(92vw,620px)] md:!h-[min(74vh,540px)]">
                   <div className="relative flex-1 text-center">
                     <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/60">
                       {monthLabel(monthKey)} · in the books
