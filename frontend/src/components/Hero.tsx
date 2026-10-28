@@ -91,18 +91,23 @@ const Hero = () => {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.4))]" />
 
       {/* Headline — left-aligned block */}
-      <div className="relative z-10 flex h-full flex-col items-start justify-center px-6 pt-20 md:px-16 md:pt-28">
+      <div className="relative z-10 flex h-full flex-col items-start justify-center px-6 pt-20 md:px-10 md:pt-28">
         <h1
           className={`text-left font-grotesk uppercase leading-[0.95] tracking-tight text-white drop-shadow-[0_2px_28px_rgba(0,0,0,0.5)] ${hold}`}
         >
           <span className="block overflow-hidden pb-1">
-            <span className="nb-line-inner block text-[clamp(2.2rem,7.5vw,7rem)]">
+            <span className="nb-line-inner block text-[clamp(1.9rem,5.8vw,5.4rem)]">
               Your Strava<span className="text-[#FFB84D]">.</span>
             </span>
           </span>
           <span className="block overflow-hidden pb-1">
-            <span className="nb-line-inner block text-[clamp(2.2rem,7.5vw,7rem)]">
-              Smarter<span className="text-[#FFB84D]">.</span>
+            <span className="nb-line-inner block text-[clamp(1.9rem,5.8vw,5.4rem)]">
+              Your story<span className="text-[#FFB84D]">.</span>
+            </span>
+          </span>
+          <span className="block overflow-hidden pb-2">
+            <span className="nb-line-inner block font-condiment normal-case leading-[0.85] tracking-normal text-[#FFB84D] text-[clamp(2.4rem,7.2vw,6.4rem)]">
+              Wrapped<span className="text-white">.</span>
             </span>
           </span>
         </h1>
