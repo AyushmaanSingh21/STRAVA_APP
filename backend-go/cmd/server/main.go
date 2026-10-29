@@ -1,0 +1,67 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/config"
+	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/store"
+)
+
+func main() {
+	logger := slog.Default()
+	cfg := config.Load()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	st, err := store.Connect(ctx, cfg.MongoURI)
+	if err != nil {
+		// Same stance as server.js: log loudly but keep serving.
+		logger.Error("MongoDB connection error", "err", err)
+	} else {
+		logger.Info("Connected to MongoDB")
+		if err := st.EnsureIndexes(ctx); err != nil {
+			logger.Error("index setup failed", "err", err)
+		}
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"ok": true})
+	})
+
+	srv := &http.Server{
+		Addr:              ":" + cfg.Port,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	go func() {
+		logger.Info("Server listening on port " + cfg.Port)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("listen failed", "err", err)
+			os.Exit(1)
+		}
+	}()
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	<-stop
+	logger.Info("shutting down")
+
+	shutCtx, shutCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer shutCancel()
+	if err := srv.Shutdown(shutCtx); err != nil {
+		logger.Error("shutdown error", "err", err)
+	}
+	if st != nil {
+		st.Close(shutCtx)
+	}
+}
