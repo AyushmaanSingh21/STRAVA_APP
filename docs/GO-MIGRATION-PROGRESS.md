@@ -101,7 +101,7 @@ Rule that now governs every action:
 
 ## Status after resume (updated)
 
-Phases 1–3 are complete as of the resume session:
+Phases 0–3 complete and **Phase 4 complete** as of this session:
 
 - Phases 0–2 done as stated above (toolchain, contract import, scaffold, httpx).
 - Phase 3 — ALL endpoints ported and committed:
@@ -113,7 +113,31 @@ Phases 1–3 are complete as of the resume session:
     leaderboard w/ metric aliases + rank sort, patch-me w/ leave)
   - `go-mig: roast generate + chat` (athlete/stats/activities calls, full analysis
     port incl. consistency score + insights, Gemini REST client, dev dump route)
-- Remaining: Phase 4 parity run (go on :5001 vs node on :5000) and Phase 5 cutover.
-- `backend-go/strava-data-dump.json` must be copied next to the server binary
-  for the dev dump route to work locally.
+- **Phase 4 — parity (done):**
+  - Golden tests: `backend/scripts/parity/extract-node-roast.js` evaluates the REAL
+    Node analysis functions and writes goldens into
+    `backend-go/internal/handlers/testdata/`; Go golden tests
+    (`roast_parity_test.go`) compare against them. All pass.
+  - Live parity smoke: `parity-smoke.ps1` boots Node on :5000 + Go on :5001
+    against the same Atlas DB — **14/14 checks passed** (health, dev dump
+    fingerprint, users track upsert/count, proxy shapes, 401 boundaries,
+    leaderboard 404s, roast validation shapes).
+  - One REAL bug found and fixed by the harness: `parseJSDate` needed
+    `.Local()` to match JS `getHours()` semantics (docs/GO-VS-NODE-DECISIONS.md §11).
+  - Residual (needs a real Strava OAuth login): full authed-flow E2E —
+    stats sync upsert comparison, circles create/join/leaderboard against each
+    other, roastωμα generation with both runtimes live.
+- **Phase 5 — ready:** `docs/PHASE-5-CUTOVER.md` is the runbook
+  (staging service → verify → domain/env swap → freeze old Node service;
+  rollback = flip back; data lives in the same Mongo DB).
+  Execute manually in the Render dashboard.
+- Architecture decisions + Node↔Go mapping for learning: `docs/GO-VS-NODE-DECISIONS.md`.
+- `backend-go/strava-data-dump.json` note: dev dump route resolves the file
+  from the server's working directory; `parity-smoke.ps1` runs it with CWD=
+  `backend/` so zero copying is needed (frontend `?dump` mode already points
+  at whatever port it runs on).
+- The Atlas test cluster now contains one `parity-smoke-test` user row
+  (written by the smoke run to both runtimes identically). Harmless; delete
+  via Atlas/mongo tools if desired.
+
 
