@@ -42,6 +42,7 @@ func main() {
 	mux.HandleFunc("POST /api/users/track", handlers.TrackUser(st))
 	mux.HandleFunc("GET /api/users/count", handlers.CountUsers(st))
 	mux.HandleFunc("GET /api/proxy/image", handlers.ProxyImage)
+	mux.HandleFunc("POST /stats/sync", handlers.SyncStats(st))
 
 	var root http.Handler = mux
 	root = httpx.CORS(cfg.AllowedOrigins, root)
