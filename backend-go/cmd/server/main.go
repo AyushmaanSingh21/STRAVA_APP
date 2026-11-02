@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -48,6 +49,24 @@ func main() {
 	mux.HandleFunc("GET /circles/mine", handlers.MyCircles(st))
 	mux.HandleFunc("GET /circles/{code}/leaderboard", handlers.Leaderboard(st))
 	mux.HandleFunc("PATCH /circles/{code}/me", handlers.UpdateMe(st))
+	mux.HandleFunc("POST /api/roast/generate", handlers.GenerateRoast)
+	mux.HandleFunc("POST /api/roast/chat", handlers.ChatWithAI)
+
+	// DEV DUMP (local dev only): real Strava-shaped data from
+	// strava-data-dump.json for the frontend's `?dump` mode.
+	if cfg.DevMode() {
+		mux.HandleFunc("GET /api/dev/dump", func(w http.ResponseWriter, _ *http.Request) {
+			raw, err := os.ReadFile(filepath.Join(".", "strava-data-dump.json"))
+			if err != nil {
+				logger.Error("Error serving dev dump", "err", err)
+				httpx.Error(w, http.StatusInternalServerError, "Failed to load dev dump")
+				return
+			}
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write(raw)
+		})
+	}
 
 	var root http.Handler = mux
 	root = httpx.CORS(cfg.AllowedOrigins, root)
