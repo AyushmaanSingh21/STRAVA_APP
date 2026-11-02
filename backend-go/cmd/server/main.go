@@ -43,6 +43,11 @@ func main() {
 	mux.HandleFunc("GET /api/users/count", handlers.CountUsers(st))
 	mux.HandleFunc("GET /api/proxy/image", handlers.ProxyImage)
 	mux.HandleFunc("POST /stats/sync", handlers.SyncStats(st))
+	mux.HandleFunc("POST /circles", handlers.CreateCircle(st))
+	mux.HandleFunc("POST /circles/{code}/join", handlers.JoinCircle(st))
+	mux.HandleFunc("GET /circles/mine", handlers.MyCircles(st))
+	mux.HandleFunc("GET /circles/{code}/leaderboard", handlers.Leaderboard(st))
+	mux.HandleFunc("PATCH /circles/{code}/me", handlers.UpdateMe(st))
 
 	var root http.Handler = mux
 	root = httpx.CORS(cfg.AllowedOrigins, root)
