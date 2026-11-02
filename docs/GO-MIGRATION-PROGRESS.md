@@ -85,3 +85,35 @@ Desktop folder. Correct pattern going forward (and used in the resume plan):
 **one shell command action with the exact `workdir` parameter** — no directory
 climbing inside commands. Commands like builds/commits are split into separate
 calls with their own workdir (`...\\STRAVA_APP` for git, `...\\backend-go` for go).
+
+### Standing rule (updated after a second incident)
+
+A later file write used a mistyped path (`LENOVo` instead of `LENOVO`), which
+created a file OUTSIDE the workspace — and the follow-up cleanup command
+referenced that outside path, triggering another Desktop-access prompt.
+Rule that now governs every action:
+
+> All file operations and shell commands must stay strictly inside
+> `C:\Users\LENOVO\Desktop\STRAVA_APP`. The `workdir` parameter is always set
+> to an in-repo directory, `cd`/`Set-Location` never appears inside a command,
+> and no command ever references a path outside the repo (including "cleanup"
+> of accidental writes — those get reported to the user instead).
+
+## Status after resume (updated)
+
+Phases 1–3 are complete as of the resume session:
+
+- Phases 0–2 done as stated above (toolchain, contract import, scaffold, httpx).
+- Phase 3 — ALL endpoints ported and committed:
+  - `go-mig: users endpoints` (track upsert incl. joinedAt-on-insert parity, count)
+  - `go-mig: image proxy`
+  - `go-mig: strava client + auth middleware` (GET /athlete verification → context)
+  - `go-mig: stats sync` (month regex, range caps, monthlystats upsert, identity refresh)
+  - `go-mig: circles` (create w/ 5-attempt collision retry, join, mine w/ sharing counts,
+    leaderboard w/ metric aliases + rank sort, patch-me w/ leave)
+  - `go-mig: roast generate + chat` (athlete/stats/activities calls, full analysis
+    port incl. consistency score + insights, Gemini REST client, dev dump route)
+- Remaining: Phase 4 parity run (go on :5001 vs node on :5000) and Phase 5 cutover.
+- `backend-go/strava-data-dump.json` must be copied next to the server binary
+  for the dev dump route to work locally.
+
