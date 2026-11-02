@@ -1,0 +1,86 @@
+[
+  {
+    "type": "Run",
+    "distance": 5000,
+    "moving_time": 1500,
+    "start_date_local": "2026-10-31T02:45:00.000Z",
+    "total_elevation_gain": 120
+  },
+  {
+    "type": "TrailRun",
+    "distance": 12000,
+    "moving_time": 3900,
+    "start_date_local": "2026-10-31T12:45:00.000Z",
+    "total_elevation_gain": 480
+  },
+  {
+    "type": "Run",
+    "distance": 10000,
+    "moving_time": 3300,
+    "start_date_local": "2026-10-30T02:45:00.000Z",
+    "total_elevation_gain": 65
+  },
+  {
+    "type": "VirtualRun",
+    "distance": 8000,
+    "moving_time": 2820,
+    "start_date_local": "2026-10-30T12:45:00.000Z",
+    "total_elevation_gain": 40
+  },
+  {
+    "type": "Run",
+    "distance": 3200,
+    "moving_time": 960,
+    "start_date_local": "2026-10-28T02:45:00.000Z",
+    "total_elevation_gain": 15
+  },
+  {
+    "type": "Run",
+    "distance": 21095,
+    "moving_time": 7560,
+    "start_date_local": "2026-10-23T02:45:00.000Z",
+    "total_elevation_gain": 320
+  },
+  {
+    "type": "Run",
+    "distance": 6000,
+    "moving_time": 1980,
+    "start_date_local": "2026-10-21T12:45:00.000Z",
+    "total_elevation_gain": 90
+  },
+  {
+    "type": "Walk",
+    "distance": 4000,
+    "moving_time": 2400,
+    "start_date_local": "2026-10-20T02:45:00.000Z",
+    "total_elevation_gain": 10
+  },
+  {
+    "type": "Run",
+    "distance": 15000,
+    "moving_time": 5400,
+    "start_date_local": "2026-10-18T02:45:00.000Z",
+    "total_elevation_gain": 210
+  },
+  {
+    "type": "Ride",
+    "distance": 42000,
+    "moving_time": 6300,
+    "start_date_local": "2026-10-15T06:45:00.000Z",
+    "total_elevation_gain": 540
+  },
+  {
+    "type": "Run",
+    "distance": 7000,
+    "moving_time": 2340,
+    "start_date_local": "2026-10-13T02:45:00.000Z",
+    "total_elevation_gain": 55
+  },
+  {
+    "type": "Run",
+    "distance": 2500,
+    "moving_time": 810,
+    "start_date_local": "2026-10-08T02:45:00.000Z",
+    "total_elevation_gain": 8
+  }
+]

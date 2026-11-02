@@ -1,0 +1,22 @@
+{
+  "paces": [
+    {
+      "in": 4.985,
+      "out": "4:59"
+    },
+    {
+      "in": 6.4167,
+      "out": "6:25"
+    },
+    {
+      "in": 0,
+      "out": "0:00"
+    },
+    {
+      "in": 12.87,
+      "out": "12:52"
+    }
+  ],
+  "consistencyFixtureA": 9,
+  "consistencyShort": 3
+}

@@ -450,10 +450,18 @@ func clamp(v, lo, hi float64) float64 {
 }
 
 func parseJSDate(s string) (time.Time, error) {
-	// Strava start_date_local ends with a UTC designator but is local wall
-	// clock — parse it as wall clock exactly like JS new Date(...) does.
+	// JS new Date(iso) treats the instant identically, and .getHours() reads
+	// the LOCAL hour of that instant. time.Parse keeps the ISO string's own
+	// zone (UTC for "Z"-suffixed Strava strings), so convert to the machine's
+	// local zone here — making t.Hour() equivalent to getHours() for every
+	// caller (time bins) while instant math (gaps, weekly filters) stays
+	// zone-independent.
 	layout := "2006-01-02T15:04:05Z07:00"
-	return time.Parse(layout, s)
+	parsed, err := time.Parse(layout, s)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return parsed.Local(), nil
 }
 
 func prettyJSON(v any) string {
