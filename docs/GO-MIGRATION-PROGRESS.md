@@ -127,10 +127,20 @@ Phases 0–3 complete and **Phase 4 complete** as of this session:
   - Residual (needs a real Strava OAuth login): full authed-flow E2E —
     stats sync upsert comparison, circles create/join/leaderboard against each
     other, roastωμα generation with both runtimes live.
-- **Phase 5 — ready:** `docs/PHASE-5-CUTOVER.md` is the runbook
-  (staging service → verify → domain/env swap → freeze old Node service;
-  rollback = flip back; data lives in the same Mongo DB).
-  Execute manually in the Render dashboard.
+- **Phase 5 — in execution (started 2026-11-02):** `docs/PHASE-5-CUTOVER.md`
+  updated with A0 repo-prep section (all repo-side cutover prep verified):
+  - go.mod pins go 1.27.0; prod-mode behaviors verified locally
+    (dev-dump 404 under APP_ENV=production, ALLOWED_ORIGINS echo + foreign
+    blocked, preflight 204, health up even with Mongo temporarily down).
+  - Node backend source removed from the branch (parity passed); archived
+    parity artifacts under docs/phase4-parity/; goldens remain committed and
+    `go test ./...` green standalone.
+  - Remaining (requires the user's Render dashboard access):
+    A1 create staging Go service (branch `backend-migration-go`, Root
+    `backend-go`, env from old service) → A2 verify (`/health`, `/api/users/
+    count`, dump 404, roast-shape 400s, human E2E on the site) → A3 swap
+    `VITE_BACKEND_URL`/domain → A4 freeze old Node service. Rollback = flip
+    back; same Mongo DB both sides, nothing to migrate.
 - Architecture decisions + Node↔Go mapping for learning: `docs/GO-VS-NODE-DECISIONS.md`.
 - `backend-go/strava-data-dump.json` note: dev dump route resolves the file
   from the server's working directory; `parity-smoke.ps1` runs it with CWD=

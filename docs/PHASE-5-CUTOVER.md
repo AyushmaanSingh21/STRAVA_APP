@@ -17,19 +17,29 @@ order; every step has a rollback. Hosts: frontend Vercel, backend Render.*
 
 ## Option A (recommended): new Render service, then swap
 
+### A0. Repo-side prep — DONE (2026-11-02)
+- `backend-go/go.mod` pins `go 1.27.0` (Render's native Go runtime accepts it).
+- Production-mode verified locally: `APP_ENV=production` kills the dev dump
+  (404), `ALLOWED_ORIGINS=https://runwrapped.me` echoes correct ACAO,
+  foreign origins blocked, OPTIONS preflight → 204, `/health` → `{"ok":true}`
+  even when Mongo is briefly unreachable (same stance as the Node server).
+- Live parity smoke: 14/14 (docs/phase4-parity/README.md).
+
 ### A1. Create the Go service (staging first)
 1. Render → New → Web Service → repo `AyushmaanSingh21/STRAVA_APP`.
-2. Root Directory: `backend-go` (the monorepo trick, same as Root=`backend` before).
-3. Runtime auto-detects Go from `backend-go/go.mod`; if it asks:
+2. **Branch: `backend-migration-go`** (staging verifies this exact branch;
+   after merging to main, later flip the service's branch to main in Settings).
+3. Root Directory: `backend-go` (the monorepo trick, same as Root=`backend` before).
+4. Runtime auto-detects Go from `backend-go/go.mod`; if it asks:
    Build: `go build -o app ./cmd/server` · Start: `./app`.
-4. Env vars (copy values from the old Node service, do NOT invent):
+5. Env vars (copy values from the old Node service, do NOT invent):
    - `MONGODB_URI` (same value)
    - `GEMINI_API_KEY` (same value)
    - `GEMINI_MODEL=gemini-2.5-flash`
    - `ALLOWED_ORIGINS=https://runwrapped.me` (add `http://localhost:5173` if you test dev against prod API)
    - `APP_ENV=production` (disables the dev-dump route — see server.js parity)
    - Do NOT set `PORT`: Render injects it and `main.go` binds it.
-5. Free instance → Deploy. First boot should log "Connected to MongoDB" then "Server listening on port". Health check path: Render "Health Check Path" = `/health` (it returns `{"ok":true}`).
+6. Free instance → Deploy. First boot should log "Connected to MongoDB" then "Server listening on port". Health check path: Render "Health Check Path" = `/health` (it returns `{"ok":true}`).
 
 ### A2. Verify the Staging service without touching prod
 ```
