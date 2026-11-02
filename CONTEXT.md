@@ -21,8 +21,8 @@ New monorepo: `AyushmaanSingh21/STRAVA_APP` with `frontend/`, `backend/`, `docs/
 
 ## How to run
 * Frontend: `cd frontend; npm install; npm run dev` — needs `VITE_API_URL`.
-* Backend: `cd backend; npm install; node src/server.js` — needs `MONGO_URI, STRAVA_CLIENT_ID/SECRET, GEMINI_API_KEY, STRIPE_*`.
-* No `.env` files are committed. Create from memory/old repos/Render dashboard.
+* Backend (Go, on `backend-migration-go`): `cd backend-go; go run ./cmd/server` — reads a local `.env`-style file only if exported; set `MONGODB_URI, GEMINI_API_KEY, GEMINI_MODEL, APP_ENV, ALLOWED_ORIGINS` (a local `backend-go/.env` exists, untracked). Neo route check: `GET /health`.
+* Node backend REMOVED from this branch (2026-11-02) after Phase 4 parity passed; retrieve via `git checkout <rev> -- backend/` if the Parity scripts need the source again (see docs/phase4-parity/README.md).
 
 ## Next
-Continue Phase 2 on `ui-redesign` in this monorepo. When ready: point Vercel Root=`frontend`, Render Root=`backend` to this repo, then archive old repos.
+Execute docs/PHASE-5-CUTOVER.md (Render: new service Root=`backend-go`, env from old service, staging URL verify, then swap). Deploy cutover AFTER merging to main. Old repos can be archived anytime.
