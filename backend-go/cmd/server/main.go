@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/config"
+	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/httpx"
 	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/store"
 )
 
@@ -37,9 +38,14 @@ func main() {
 		json.NewEncoder(w).Encode(map[string]any{"ok": true})
 	})
 
+	var root http.Handler = mux
+	root = httpx.CORS(cfg.AllowedOrigins, root)
+	root = httpx.RequestLogger(logger, root)
+	root = httpx.Recover(logger, root)
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           mux,
+		Handler:           root,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

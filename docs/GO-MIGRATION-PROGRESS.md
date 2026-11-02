@@ -1,0 +1,87 @@
+# Go Migration — Progress Report
+
+*Branch: `backend-migration-go` · Written at the pause point, 2026-10-28*
+
+---
+
+## Where we are
+
+Phases follow `docs/BACKEND-GO-MIGRATION.md` Part 2.
+
+| Phase | Status | Notes |
+|---|---|---|
+| Setup: Go toolchain | ✅ Done | Go **1.27.0** installed on this machine via winget (`go build/vet/fmt` all working) |
+| Phase 0 — contract freeze | ✅ Done (better than planned) | The full reference Node backend (incl. stats, circles, auth middleware, models) was **imported into this branch** and committed — the Node source of truth lives right next to the Go port now |
+| Phase 1 — scaffold | ✅ Committed `fdfc24f` | Builds clean |
+| Phase 2 — middleware | 🟡 Code written, build not yet verified, **not committed** | `backend-go/internal/httpx/` is on disk, wiring into `main.go` is on disk (uncommitted `M backend-go/cmd/server/main.go`) |
+| Phase 3 — endpoints | ⬜ Not started | None ported yet (health only, from scaffold) |
+| Phase 4 — parity | ⬜ Not started | |
+| Phase 5 — cutover | ⬜ Not started | |
+
+## Commits so far (this branch only, nothing lost)
+
+```
+fdfc24f go-mig: scaffold Go module - config, Mongo store with Mongoose-parity
+         collections/indexes, health endpoint, graceful shutdown
+7e4adc1 go-mig: import complete reference Node backend from ui-redesign
+         (stats, circles, auth middleware, models)
+5f06c9b monorepo: frontend + backend clean base (base commit)
+```
+
+## What exists in `backend-go/` right now
+
+**Built + committed (`fdfc24f`):**
+
+| File | What it does |
+|---|---|
+| `go.mod` | module `github.com/AyushmaanSingh21/STRAVA_APP/backend-go`, mongo-driver v2 pinned |
+| `internal/config/config.go` | env parsing — `PORT`, `MONGODB_URI`, `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`), `ALLOWED_ORIGINS`, `APP_ENV`. `DevMode()` mirrors `NODE_ENV !== 'production'` |
+| `internal/store/store.go` | Mongo connect + ping; collection names locked to Mongoose's (`users`, `circles`, `circlemembers`, `monthlystats`); URI db-name parsing matches Mongoose rule (else `"test"`); `EnsureIndexes()` recreates the 5 unique/lookup indexes Mongoose declared |
+| `cmd/server/main.go` | boots config → Mongo → mux → `/health` (`{"ok":true}`) → HTTP server; SIGTERM/SIGINT graceful shutdown; same failure stance as server.js (Mongo down ≠ crash) |
+
+**Written but NOT yet verified/committed (Phase 2):**
+
+| File | What it does |
+|---|---|
+| `internal/httpx/httpx.go` (new) | `JSON`/`Error` writers (`{"error": "..."}` shape exact), `DecodeBody` with the 1 MB cap, CORS with allowlist (falls back to wide-open like the old `cors()`), request logger (slog), panic recover → 500 |
+| `cmd/server/main.go` (modified) | wraps the mux with `CORS → RequestLogger → Recover` chain |
+
+## Verification status
+
+- `go build ./...` — **passing** on the scaffold commit
+- `gofmt` applied; `go vet` was in-flight when the step was paused
+- httpx code: `go vet`/`build` **not yet run** on it → first action on resume
+
+## Nothing is lost
+
+- All work is committed on `backend-migration-go`; the uncommitted httpx
+  changes sit harmlessly in the working tree and just need vet + build +
+  one commit.
+- `docs/` additions (`BACKEND-GO-MIGRATION.md`, `DEPLOYMENT.md`) are untracked
+  — commit them too on resume.
+- The frontend and deployed plans are untouched; branch discipline held
+  (no branch switches, no files outside the repo).
+
+## Resume plan (in order, one commit per step)
+
+1. `go vet ./... && go build ./...` inside `backend-go`; fix anything; commit
+   `go-mig: httpx middleware - CORS, logging, recover, body cap, JSON helpers`
+   (this also picks up the `main.go` chain wiring)
+2. Commit the two docs (`go-mig: add migration + deployment docs`)
+3. Port `POST /api/users/track` + `GET /api/users/count` → `internal/handlers/users.go`
+4. Port `GET /api/proxy/image`
+5. Port `verifyStravaToken` → `internal/auth` (+ `internal/strava` client)
+6. Port `POST /stats/sync`
+7. Circles: create / join / mine, then leaderboard / patch-me
+8. Roast: chat first, then `/generate` (Gemini REST + full analysis port)
+9. Parity: node on `:5000` vs go on `:5001` diff + frontend walk-through
+10. Cutover per doc Part 2 Phase 5
+
+## Environment note (why the pause happened)
+
+Two commands were rejected by the permission system because they contained
+`Set-Location ..` / `cd ..`, which moves the shell out of the repo into the
+Desktop folder. Correct pattern going forward (and used in the resume plan):
+**one shell command action with the exact `workdir` parameter** — no directory
+climbing inside commands. Commands like builds/commits are split into separate
+calls with their own workdir (`...\\STRAVA_APP` for git, `...\\backend-go` for go).
