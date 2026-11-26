@@ -38,3 +38,10 @@ temp/
 *.tmp
 *.pid
 *.pid.lock
+
+# Go build output / local test binaries
+backend-go/.bin/
+*.exe
+
+# Real Strava export (GPS + personal data) - local dev only, never commit
+strava-data-dump.json

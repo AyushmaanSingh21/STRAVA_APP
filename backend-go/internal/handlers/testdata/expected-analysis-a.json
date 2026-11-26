@@ -1,0 +1,26 @@
+{
+  "totalActivities": 10,
+  "totalDistance": 89.8,
+  "totalTime": 8.5,
+  "avgDistance": 9,
+  "avgPace": "5:31",
+  "fastestPace": "5:00",
+  "slowestPace": "6:00",
+  "paceVariance": 1,
+  "longestRun": 21.1,
+  "shortestRun": 2.5,
+  "shortRuns": 2,
+  "mediumRuns": 4,
+  "longRuns": 4,
+  "lastWeekRuns": 5,
+  "lastMonthRuns": 10,
+  "morningRuns": 7,
+  "eveningRuns": 3,
+  "totalElevation": 1403,
+  "avgElevation": 140,
+  "flatRuns": 3,
+  "consistencyScore": 9,
+  "insights": [
+    "Very consistent runner"
+  ]
+}

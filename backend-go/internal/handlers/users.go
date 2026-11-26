@@ -1,0 +1,80 @@
+// Package handlers ports the Node endpoints 1:1. users.go covers the two
+// user-stats routes from server.js: POST /api/users/track (upsert) and
+// GET /api/users/count (live counter for the landing page banner).
+package handlers
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/httpx"
+	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/store"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+type TrackRequest struct {
+	StravaID  string `json:"stravaId"`
+	Firstname string `json:"firstname"`
+	Lastname  string `json:"lastname"`
+	Profile   string `json:"profile"`
+}
+
+// TrackUser is POST /api/users/track: upsert stravaId with profile fields +
+// lastLogin; joinedAt is set only on first insert, mirroring the Mongoose
+// document with joinedAt/lastLogin defaults and findOneAndUpdate(upsert).
+func TrackUser(st *store.Store) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var body TrackRequest
+		if !httpx.DecodeBody(w, r, &body) {
+			return
+		}
+		if body.StravaID == "" {
+			httpx.Error(w, http.StatusBadRequest, "Missing stravaId")
+			return
+		}
+
+		// Mongoose skips undefined fields in $set, so build it dynamically.
+		set := bson.M{"stravaId": body.StravaID, "lastLogin": time.Now()}
+		if body.Firstname != "" {
+			set["firstname"] = body.Firstname
+		}
+		if body.Lastname != "" {
+			set["lastname"] = body.Lastname
+		}
+		if body.Profile != "" {
+			set["profile"] = body.Profile
+		}
+
+		ctx, cancel := reqCtx()
+		defer cancel()
+		_, err := st.DB.Collection(store.ColUsers).UpdateOne(ctx,
+			bson.M{"stravaId": body.StravaID},
+			bson.M{"$set": set, "$setOnInsert": bson.M{"joinedAt": time.Now()}},
+			options.UpdateOne().SetUpsert(true),
+		)
+		if err != nil {
+			logger.Error("Error tracking user", "err", err)
+			httpx.Error(w, http.StatusInternalServerError, "Failed to track user")
+			return
+		}
+		httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
+	}
+}
+
+// CountUsers is GET /api/users/count: the real document count, returned as
+// { count } for the frontend banner.
+func CountUsers(st *store.Store) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := reqCtx()
+		defer cancel()
+		count, err := st.DB.Collection(store.ColUsers).CountDocuments(ctx, bson.M{})
+		if err != nil {
+			logger.Error("Error counting users", "err", err)
+			httpx.Error(w, http.StatusInternalServerError, "Failed to count users")
+			return
+		}
+		httpx.JSON(w, http.StatusOK, map[string]any{"count": count})
+	}
+}
