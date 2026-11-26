@@ -104,7 +104,13 @@ func CreateCircle(st *store.Store) http.HandlerFunc {
 		}
 
 		code := fmt.Sprint(circle["code"])
-		upsertMember(st, code, sc.StravaID, sc.Athlete.Firstname, sc.Athlete.Profile, []string{"firstname", "profile"}, true)
+		sharing := true
+		if _, err := upsertMember(st, code, sc.StravaID, sc.Athlete.Firstname, sc.Athlete.Profile, &sharing); err != nil {
+			// Node awaited this inside the same try → 500, never a memberless circle.
+			logger.Error("[CIRCLES] create failed (owner auto-join)", "err", err)
+			httpx.Error(w, http.StatusInternalServerError, "Failed to create circle")
+			return
+		}
 
 		httpx.JSON(w, http.StatusOK, bson.M{
 			"success":   true,
@@ -135,7 +141,7 @@ func JoinCircle(st *store.Store) http.HandlerFunc {
 			httpx.Error(w, http.StatusUnauthorized, "Invalid or expired Strava token")
 			return
 		}
-		member, err := upsertMember(st, code, sc.StravaID, sc.Athlete.Firstname, sc.Athlete.Profile, []string{"firstname", "profile"}, nil)
+		member, err := upsertMember(st, code, sc.StravaID, sc.Athlete.Firstname, sc.Athlete.Profile, nil)
 		if err != nil {
 			logger.Error("[CIRCLES] join failed", "err", err)
 			httpx.Error(w, http.StatusInternalServerError, "Failed to join circle")

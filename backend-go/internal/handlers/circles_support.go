@@ -49,29 +49,25 @@ func asType(err error, target *mongo.WriteException) bool {
 	return false
 }
 
-// upsertMember inserts/refreshes a CircleMember row. Fields lists which
-// identity fields to include (mirroring how Mongoose skipped undefined $set
-// keys). sharing==nil leaves the field untouched; a non-nil value is applied
-// in $set and also used on insert ($setOnInsert defaults sharing to true
-// otherwise, matching the Mongoose schema default).
-func upsertMember(st *store.Store, code, stravaID, firstname, profile string, _ []string, sharing any) (bson.M, error) {
-	set := bson.M{}
-	if firstname != "" {
-		set["firstname"] = firstname
-	}
-	if profile != "" {
-		set["profile"] = profile
-	}
-	if v, ok := sharing.(bool); ok {
-		set["sharing"] = v
-	}
-	onInsert := bson.M{
-		"circleCode": code,
-		"stravaId":   stravaID,
-		"firstname":  firstname,
-		"profile":    profile,
-		"joinedAt":   time.Now(),
-		"sharing":    true,
+// upsertMember inserts/refreshes a CircleMember row, matching what Mongoose
+// sent for circles.js' findOneAndUpdate(..., {upsert, setDefaultsOnInsert}):
+//
+//   - $set always carries firstname/profile (Node wrote `athlete.x || ”`);
+//     sharing is $set only when the caller passes a bool (create → true).
+//   - $setOnInsert carries ONLY the schema defaults that are not already in
+//     $set (joinedAt, sharing:true). MongoDB rejects an update that names the
+//     same path in both operators (ConflictingUpdateOperators) — that bug made
+//     every join 500 and left created circles without their owner.
+//   - circleCode/stravaId come from the equality filter on insert.
+//
+// sharing==nil therefore never overwrites an existing member's privacy choice.
+func upsertMember(st *store.Store, code, stravaID, firstname, profile string, sharing *bool) (bson.M, error) {
+	set := bson.M{"firstname": firstname, "profile": profile}
+	onInsert := bson.M{"joinedAt": time.Now()}
+	if sharing != nil {
+		set["sharing"] = *sharing
+	} else {
+		onInsert["sharing"] = true
 	}
 
 	ctx, cancel := reqCtx()
