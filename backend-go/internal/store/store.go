@@ -6,6 +6,7 @@ package store
 
 import (
 	"context"
+	"net/url"
 	"strings"
 	"time"
 
@@ -40,26 +41,35 @@ func Connect(ctx context.Context, uri string) (*Store, error) {
 	return &Store{Client: client, DB: client.Database(dbNameFromURI(uri))}, nil
 }
 
-// dbNameFromURI extracts the database name from the Mongo SRV/standard URI
-// path segment — matching Mongoose's "use the URI's db, else 'test'" rule.
+// dbNameFromURI extracts the database name from a standard/SRV Mongo URI,
+// matching Mongoose's rule: the URI path's db, else "test".
+// Format: scheme://[user:pass@]host1[,host2...]/[db][?options]. Userinfo and
+// hosts can't contain a raw '/' (the spec requires it percent-encoded), so
+// the first '/' after "://" starts the path.
 func dbNameFromURI(uri string) string {
 	rest := uri
 	if i := strings.Index(rest, "://"); i >= 0 {
 		rest = rest[i+3:]
 	}
-	hostEnd := strings.IndexAny(rest, ",/?@")
-	if hostEnd < 0 || rest[hostEnd] != '/' {
+	slash := strings.IndexByte(rest, '/')
+	if slash < 0 {
 		return "test"
 	}
-	rest = rest[hostEnd+1:]
-	if i := strings.IndexAny(rest, "??"); i >= 0 {
-		rest = rest[:i]
+	db := rest[slash+1:]
+	if i := strings.IndexByte(db, '?'); i >= 0 {
+		db = db[:i]
 	}
-	if rest == "" {
+	if db == "" {
 		return "test"
 	}
-	return rest
+	if dec, err := url.PathUnescape(db); err == nil {
+		db = dec
+	}
+	return db
 }
+
+// DBName reports which database the store is bound to (for boot logs).
+func (s *Store) DBName() string { return s.DB.Name() }
 
 // EnsureIndexes recreates the unique/lookup indexes Mongoose declared at
 // model-definition time, so a fresh database behaves identically.

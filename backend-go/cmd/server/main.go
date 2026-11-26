@@ -29,7 +29,7 @@ func main() {
 		// Same stance as server.js: log loudly but keep serving.
 		logger.Error("MongoDB connection error", "err", err)
 	} else {
-		logger.Info("Connected to MongoDB")
+		logger.Info("Connected to MongoDB", "db", st.DBName())
 		if err := st.EnsureIndexes(ctx); err != nil {
 			logger.Error("index setup failed", "err", err)
 		}
