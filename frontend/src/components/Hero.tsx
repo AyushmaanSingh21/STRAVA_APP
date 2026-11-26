@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { initiateStravaLogin } from "@/services/stravaAuth";
 
 const IMG = "/hero-bg.webp";
 
@@ -14,6 +16,9 @@ const Hero = () => {
   // reload never shows the headline alone on the flat fallback color — and a
   // broken image can't blank the hero either.
   const [imgReady, setImgReady] = useState(false);
+  const navigate = useNavigate();
+  // Returning athletes go straight to their dashboard instead of re-connecting.
+  const signedIn = typeof window !== "undefined" && !!localStorage.getItem("strava_auth");
 
   // Cached images can decode before React attaches onLoad — catch that.
   useEffect(() => {
@@ -91,29 +96,38 @@ const Hero = () => {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.4))]" />
 
       {/* Headline — left-aligned block */}
-      <div className="relative z-10 flex h-full flex-col items-start justify-center px-6 pt-20 md:px-10 md:pt-28">
+      <div className="relative z-10 flex h-full flex-col items-start justify-start px-6 pt-[22vh] md:justify-center md:px-10 md:pt-28">
         <h1
           className={`text-left font-grotesk uppercase leading-[0.95] tracking-tight text-white drop-shadow-[0_2px_28px_rgba(0,0,0,0.5)] ${hold}`}
         >
           <span className="block overflow-hidden pb-1">
-            <span className="nb-line-inner block text-[clamp(1.9rem,5.8vw,5.4rem)]">
+            <span className="nb-line-inner block text-[clamp(2.75rem,5.8vw,5.4rem)]">
               Your Strava<span className="text-[#FFB84D]">.</span>
             </span>
           </span>
           <span className="block overflow-hidden pb-1">
-            <span className="nb-line-inner block text-[clamp(1.9rem,5.8vw,5.4rem)]">
+            <span className="nb-line-inner block text-[clamp(2.75rem,5.8vw,5.4rem)]">
               Your story<span className="text-[#FFB84D]">.</span>
             </span>
           </span>
           <span className="block overflow-hidden pb-2">
-            <span className="nb-line-inner block font-condiment normal-case leading-[0.85] tracking-normal text-[#FFB84D] text-[clamp(2.4rem,7.2vw,6.4rem)]">
+            <span className="nb-line-inner block font-condiment normal-case leading-[0.85] tracking-normal text-[#FFB84D] text-[clamp(3.4rem,7.2vw,6.4rem)]">
               Wrapped<span className="text-white">.</span>
             </span>
           </span>
         </h1>
 
+        {/* Mobile has no CTA in the nav bar (it lives in the menu), so the
+            first screen carries the primary action itself. */}
+        <button
+          onClick={() => (signedIn ? navigate("/dashboard") : initiateStravaLogin())}
+          className={`nb-cue mt-8 rounded-full bg-[#FC4C02] px-7 py-3.5 font-grotesk text-base uppercase tracking-widest text-white shadow-[0_8px_24px_-8px_rgba(252,76,2,0.7)] transition-transform duration-150 active:scale-[0.97] md:hidden ${hold}`}
+        >
+          {signedIn ? "Open dashboard" : "Connect Strava"}
+        </button>
+
         {/* Scroll cue sits right under the headline now, clear of the cards */}
-        <div className="nb-cue mt-10 flex flex-col items-center gap-3">
+        <div className="nb-cue mt-10 hidden flex-col items-center gap-3 md:flex">
           <span className="font-mono text-[10px] uppercase tracking-[0.4em] text-white/70">
             Scroll
           </span>

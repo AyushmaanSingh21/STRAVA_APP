@@ -80,12 +80,12 @@ const Pricing = () => {
                   : "border-white/15 bg-white/[0.03]"
               }`}
             >
-              <div className="mb-8 flex items-start justify-between">
-                <h3 className="font-grotesk text-3xl uppercase tracking-tight text-white md:text-4xl">
+              <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="whitespace-nowrap font-grotesk text-3xl uppercase tracking-tight text-white md:text-4xl">
                   {tier.name}
                 </h3>
                 <span
-                  className={`rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-widest ${
+                  className={`whitespace-nowrap rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-widest ${
                     tier.highlight ? "bg-[#8E7BE8] text-white" : "bg-[#FFB84D] text-black"
                   }`}
                 >
