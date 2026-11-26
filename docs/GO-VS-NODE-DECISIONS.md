@@ -338,3 +338,18 @@ didn't. Roast parity = human check in the live run.*
 - Deploy strategy: keep the old Node service alive as fallback; switch the
   frontend's `VITE_BACKEND_URL` DNS name or Render domain, verify sha'd flows,
   then decommission — rollback is a Render domain flip / start-command revert.
+
+## 14. More gotchas (found in the 2026-11-26 validation pass)
+
+12. **`$set` and `$setOnInsert` may not name the same path.** Mongoose
+    builds one `$set` from the doc and adds only *missing* defaults on
+    insert; a hand-rolled upsert must do the same or Mongo rejects it with
+    ConflictingUpdateOperators (circles join was 100% broken by this).
+13. **Index keys must be ordered (`bson.D`).** mongo-driver v2 refuses
+    multi-key maps for keys — and Go maps have no order anyway.
+14. **Don't share an `IndexOptions` builder between indexes** — the driver
+    writes the generated name into it, so later indexes inherit it.
+15. **Never swallow a write error you'd 500 on in Node.** The ignored
+    `upsertMember` error turned a loud failure into silent memberless circles.
+16. **Tests must own their clock.** `analyzeRunningDataAt(acts, now)`.
+17. **`omitempty` is not JSON-neutral**: JS emits `0`, Go drops the key.

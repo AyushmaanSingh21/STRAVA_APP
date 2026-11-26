@@ -10,6 +10,10 @@ order; every step has a rollback. Hosts: frontend Vercel, backend Render.*
 
 - [ ] `backend-migration-go` pushed (done this session) with all 13 endpoints + parity tests green.
 - [ ] Node parity smoke passing locally: `powershell -File scripts\parity\parity-smoke.ps1` (14/14 as of the last run).
+- [ ] **Rotate the Gemini API key** (Google flags the current one as leaked → roast/chat 403). Put the new key in `backend-go/.env` and the Render env.
+- [ ] `backend-go\scripts\test-local.ps1` → 116/116 (fake Strava, `strava_test` db); optionally `-RealGemini` once the new key is in.
+- [ ] After A1: `go run ./cmd/apismoke -mode public -base https://<staging>.onrender.com -origin https://runwrapped.me -dump prod` → all PASS.
+- [ ] Never set `STRAVA_API_BASE` / `GEMINI_API_BASE` on Render (they are ignored in production anyway).
 - [ ] You have the Render dashboard open on the OLD Node service so you can read its env vars (values reused for Go).
 - [ ] Decide the URL strategy: **keep the existing backend domain and only
   swap what serves behind it** (safest — no frontend env change needed), or a

@@ -151,3 +151,35 @@ Phases 0–3 complete and **Phase 4 complete** as of this session:
   via Atlas/mongo tools if desired.
 
 
+
+## Validation pass (2026-11-26) — every endpoint, no paid Strava API
+
+Strava's API now requires a paid plan, so the authed flows were validated
+against a local fake Strava (`backend-go/cmd/fakestrava`) with the new
+`cmd/apismoke` suite (116 checks) — see `docs/TESTING-GUIDE.md` §0.
+
+**Result: 116/116 fake mode (dump + synthetic athlete), 29/29 public mode
+against a production-mode build.** Getting there surfaced real bugs that the
+Phase 4 parity run could not reach (it only covered unauthenticated paths):
+
+| # | Bug | Impact before fix | Commit |
+|---|---|---|---|
+| 1 | `upsertMember` put firstname/profile in both `$set` and `$setOnInsert` (ConflictingUpdateOperators) | **Every circle join 500'd; created circles had no members** (owner auto-join error was ignored) | `go-mig: fix circles join/create` |
+| 2 | `EnsureIndexes` used multi-key maps + a shared options builder | Fresh DB got no compound/unique indexes on circlemembers/monthlystats (prod had them from Mongoose) | `go-mig: fix EnsureIndexes` |
+| 3 | `dbNameFromURI` stopped at the `@` of credentials | DB name in an Atlas URI was ignored → always `test` (prod only fine because its URI has no db name) | `go-mig: fix Mongo db-name parsing` |
+| 4 | Parity test compared against `time.Now()` | Suite red since ~Nov 9 (fixtures aged past 7 days) | `go-mig: fix time-bombed parity test` |
+| 5 | Roast `analysis` used `omitempty` | Zero stats missing from API response, roast prompt and chat userData | same |
+| 6 | Image proxy fetched any URL | SSRF (tried 169.254.169.254) | `go-mig: harden image proxy` |
+| 7 | Real Strava dump (GPS) + 16 MB exe committed | Personal location data in repo | `chore: untrack real Strava dump` |
+
+**Blocker found outside the code:** Google reports the current
+`GEMINI_API_KEY` as *leaked* (403 "Your API key was reported as leaked").
+Roast + chat fail until it's rotated — in `backend-go/.env` AND on Render.
+The key is not in this repo's history; check the old repos.
+
+Still open before launch:
+- One `-mode real` apismoke pass once the Strava API plan is active.
+- Frontend walk-through against Go must use `ui-redesign` (this branch's
+  frontend predates circles/stats); plan the branch merge before cutover.
+- `frontend` ships `VITE_STRAVA_CLIENT_SECRET` in the browser bundle
+  (pre-existing; move the OAuth token exchange server-side).

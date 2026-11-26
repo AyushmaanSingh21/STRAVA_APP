@@ -12,6 +12,44 @@ status while you test.
 
 ---
 
+## 0. Automated suite — no paid Strava API needed (run this first)
+
+Everything below (A–C) is automated in `backend-go/cmd/apismoke` (116
+checks). In **fake** mode a local fake Strava (`backend-go/cmd/fakestrava`)
+answers `/athlete`, `/athletes/{id}/stats` and `/athlete/activities`, so the
+auth-protected routes (stats, circles, roast) are fully exercised with no
+Strava subscription and no Gemini quota.
+
+```powershell
+# from the repo root; needs backend-go/.env with MONGODB_URI
+powershell -ExecutionPolicy Bypass -File backend-go\scripts\test-local.ps1
+#   -RealGemini   use your real GEMINI_API_KEY instead of the fake Gemini
+#   -NoDump       synthetic athlete instead of strava-data-dump.json
+#   -Keep         leave backend (:5099) + fake Strava (:5055) running
+```
+
+- **Database safety:** the script rewrites the URI to the database
+  `strava_test` and aborts unless the backend's boot log confirms
+  `db=strava_test`. Your real data (db `test`) is never touched. Delete
+  `strava_test` in Atlas → Browse Collections whenever you like.
+- **Fake tokens:** any token = the primary athlete; `fake-athlete2` (second
+  runner, for joins/ranking), `fake-noruns`, `fake-bad` (Strava 401),
+  `fake-forbidden` (403), `fake-strava-500` (→ backend 502), `fake-noid`.
+- **Production guard:** `STRAVA_API_BASE` / `GEMINI_API_BASE` are ignored
+  when `APP_ENV=production` (a fake Strava accepts any token). Never set them
+  on Render.
+
+Other modes of the same binary (`go run ./cmd/apismoke -h` in `backend-go`):
+
+| Mode | Use | Writes? |
+|---|---|---|
+| `-mode public -base https://<staging>.onrender.com -origin https://runwrapped.me -dump prod` | staging / prod after deploy (A + B) | no |
+| `-mode real` with env `STRAVA_TOKEN=<access token>` | section C with real Strava once the API plan is active | yes (that athlete's rows) |
+| `-mode fake` | what `test-local.ps1` runs | yes (test db only) |
+
+What fake mode can't prove: that Strava's live responses still have the
+shape of the Nov 2025 dump. Do one `-mode real` pass after buying API access.
+
 ## A. No login needed
 
 GET routes paste straight into the browser; POSTs via curl/Postman/Thunder
