@@ -6,10 +6,12 @@ package store
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"strings"
 	"time"
 
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
@@ -73,41 +75,48 @@ func (s *Store) DBName() string { return s.DB.Name() }
 
 // EnsureIndexes recreates the unique/lookup indexes Mongoose declared at
 // model-definition time, so a fresh database behaves identically.
+//
+// Keys MUST be bson.D (ordered): a compound index's field order matters and
+// mongo-driver v2 refuses multi-key maps ("multi-key map passed in for
+// ordered parameter keys") — with maps, every index after the first compound
+// one silently never got created on a fresh database.
+// CreateOne/CreateMany are no-ops for indexes that already exist with the
+// same spec (e.g. the ones Mongoose built in production).
 func (s *Store) EnsureIndexes(ctx context.Context) error {
-	_, err := s.DB.Collection(ColUsers).Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    map[string]int{"stravaId": 1},
-		Options: options.Index().SetUnique(true),
-	})
-	if err != nil {
-		return err
+	k := func(fields ...string) bson.D {
+		d := bson.D{}
+		for _, f := range fields {
+			d = append(d, bson.E{Key: f, Value: 1})
+		}
+		return d
 	}
-	_, err = s.DB.Collection(ColCircles).Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    map[string]int{"code": 1},
-		Options: options.Index().SetUnique(true),
-	})
-	if err != nil {
-		return err
-	}
-	_, err = s.DB.Collection(ColMembers).Indexes().CreateMany(ctx, []mongo.IndexModel{
-		{
-			Keys:    map[string]int{"circleCode": 1, "stravaId": 1},
-			Options: options.Index().SetUnique(true),
+	// A FRESH options builder per index: the driver writes the generated
+	// index name into the builder, so a shared one leaks "stravaId_1" into
+	// every later index (→ IndexOptionsConflict on boot).
+	unique := func() *options.IndexOptionsBuilder { return options.Index().SetUnique(true) }
+	specs := map[string][]mongo.IndexModel{
+		ColUsers: {{Keys: k("stravaId"), Options: unique()}},
+		ColCircles: {
+			{Keys: k("code"), Options: unique()},
+			{Keys: k("ownerStravaId")},
 		},
-		{Keys: map[string]int{"circleCode": 1}},
-		{Keys: map[string]int{"stravaId": 1}},
-	})
-	if err != nil {
-		return err
-	}
-	_, err = s.DB.Collection(ColMonthlyStats).Indexes().CreateMany(ctx, []mongo.IndexModel{
-		{
-			Keys:    map[string]int{"stravaId": 1, "month": 1},
-			Options: options.Index().SetUnique(true),
+		ColMembers: {
+			{Keys: k("circleCode", "stravaId"), Options: unique()},
+			{Keys: k("circleCode")},
+			{Keys: k("stravaId")},
 		},
-		{Keys: map[string]int{"stravaId": 1}},
-		{Keys: map[string]int{"month": 1}},
-	})
-	return err
+		ColMonthlyStats: {
+			{Keys: k("stravaId", "month"), Options: unique()},
+			{Keys: k("stravaId")},
+			{Keys: k("month")},
+		},
+	}
+	for _, col := range []string{ColUsers, ColCircles, ColMembers, ColMonthlyStats} {
+		if _, err := s.DB.Collection(col).Indexes().CreateMany(ctx, specs[col]); err != nil {
+			return fmt.Errorf("indexes on %s: %w", col, err)
+		}
+	}
+	return nil
 }
 
 func (s *Store) Close(ctx context.Context) error { return s.Client.Disconnect(ctx) }
