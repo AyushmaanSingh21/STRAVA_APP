@@ -96,7 +96,7 @@ const Tile = ({ s }: { s: Section }) => {
         </div>
 
         {/* Text is width-constrained on mascot tiles so the artwork owns the right side */}
-        <div className={`mt-auto pt-10 ${s.mascot ? "max-w-[55%] md:max-w-[46%]" : ""}`}>
+        <div className={`mt-auto pt-10 ${s.mascot ? "md:max-w-[46%]" : ""}`}>
           <h2
             className="font-grotesk text-3xl uppercase leading-[0.95] tracking-tight md:text-4xl"
             style={{ color: s.ink }}
@@ -119,7 +119,7 @@ const Tile = ({ s }: { s: Section }) => {
 
   const wrapCls =
     `group relative ` +
-    (s.wide ? "md:col-span-2 " : "") +
+    (s.wide ? "md:col-span-2 lg:col-span-6 " : "lg:col-span-2 md:last:col-span-2 ") +
     (s.mascot ? "mt-14 md:mt-20 " : "");
 
   const style = { background: s.bg, borderColor: "rgba(255,255,255,0.10)" } as React.CSSProperties;
@@ -209,7 +209,7 @@ const Hub = () => {
           Every part of your running story, in one place.
         </p>
 
-        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
           {SECTIONS.map((s) => (
             <Tile key={s.title} s={s} />
           ))}
