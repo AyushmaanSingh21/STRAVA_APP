@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import html2canvas from "html2canvas";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
-import { getAthleteProfile, getActivities, getActivitiesByRange } from "../services/stravaAPI";
+import { getAthleteProfile, getAllActivities, getActivitiesByRange } from "../services/stravaAPI";
 import { isDumpMode, getDumpData } from "@/services/dumpAPI";
 import {
   computePeriodStats,
@@ -17,6 +17,7 @@ import {
 } from "../utils/periodStats";
 import { assignAnimal } from "../utils/animalPersonality";
 import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
+import { currentWrapYear } from "@/utils/wrapYear";
 
 // Stat numbers tick up once the card mounts (~0.9s, cubic ease-out).
 const useCountUp = (end: number, on: boolean, duration = 900) => {
@@ -207,7 +208,8 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
           return;
         }
 
-        // ----- YEARLY CARD: the full 2025 story -----
+        // ----- YEARLY CARD: the wrap year's story (same year + data as /wrap) -----
+        const wrapYear = currentWrapYear();
         if (isMockMode()) {
           const mp = getMockProfile();
           const mockActs = getMockActivities();
@@ -215,14 +217,17 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
             const dates = mockActs.map((a) => new Date(a.start_date).getTime());
             const weeks = Math.max(1, Math.ceil((Math.max(...dates) - Math.min(...dates)) / (7 * 86400000)));
             return mockActs.reduce((s, a) => s + (a.distance || 0), 0) / 1000 / weeks;
-          })(), "#2025", "2025"));
+          })(), `#${wrapYear}`, String(wrapYear)));
           return;
         }
 
         const profile = await getAthleteProfile();
-        const rawActivities = await getActivities(1, 200);
+        // Was getActivities(1, 200): the latest 200 of ANY year, labelled
+        // "#2025". Now exactly the wrap year, matching the /wrap story.
+        const rawActivities = await getAllActivities(wrapYear);
         if (!profile || !rawActivities) throw new Error("Failed to fetch data");
         const activities = rawActivities;
+        if (!activities.length) throw new Error(`No runs logged in ${wrapYear} yet. Go run, then come back for your card.`);
 
         const dates = activities.map((a: any) => new Date(a.start_date).getTime());
         const diffWeeks = Math.max(1, Math.ceil((Math.max(...dates) - Math.min(...dates)) / (7 * 86400000)));
@@ -237,8 +242,8 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
               photo: profile.profile || profile.profile_medium,
             },
             weeklyKm,
-            "#2025",
-            "2025"
+            `#${wrapYear}`,
+            String(wrapYear)
           )
         );
       } catch (e: any) {
@@ -282,7 +287,7 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `runwrapped-${monthly ? resolvedMonth : "2025"}-${(cardData.name || "runner").replace(/\s/g, "-")}.png`;
+        a.download = `runwrapped-${monthly ? resolvedMonth : currentWrapYear()}-${(cardData.name || "runner").replace(/\s/g, "-")}.png`;
         a.click();
         URL.revokeObjectURL(url);
       }, "image/png");

@@ -7,6 +7,7 @@ import {
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getAllActivities, getAthleteClubs } from "@/services/stravaAPI";
 import { isMockMode, getMockProfile, getMockActivities, getMockClubs } from "@/utils/mockData";
+import { currentWrapYear } from "@/utils/wrapYear";
 import { assignAnimal } from "@/utils/animalPersonality";
 import { isRunActivity } from "@/utils/activityTypes";
 import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace, ChinaLeaves, OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
@@ -174,7 +175,7 @@ const useWrapData = () => {
       }
       setProfile(prof);
       setClubs((await getAthleteClubs()) || []);
-      setActivities((await getAllActivities(2025)) || []);
+      setActivities((await getAllActivities(currentWrapYear())) || []);
       setLoading(false);
     };
     load();
@@ -209,7 +210,7 @@ const useWrapStats = (activities: any[], profile: any) =>
       monthMap[m] = (monthMap[m] || 0) + 1;
     });
     const bestMonthIdx = Object.entries(monthMap).sort((a, b) => (b[1] as number) - (a[1] as number))[0]?.[0];
-    const bestMonthName = new Date(2025, Number(bestMonthIdx)).toLocaleString("en-US", { month: "long" });
+    const bestMonthName = new Date(currentWrapYear(), Number(bestMonthIdx)).toLocaleString("en-US", { month: "long" });
     const bestMonthCount = monthMap[Number(bestMonthIdx)] || 0;
 
     const runDates = new Set(runs.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]));
@@ -273,6 +274,7 @@ const useBadges = (activities: any[]) =>
 
 const Wrap = () => {
   const { loading, profile, activities, clubs } = useWrapData();
+  const wrapYear = currentWrapYear();
   // Run-only view of the year: every count below (pixel grid, totals card)
   // derives from this list, so non-run sports never appear.
   const runActivities = useMemo(() => activities.filter(isRunActivity), [activities]);
@@ -447,7 +449,7 @@ const Wrap = () => {
       <div className="flex min-h-screen items-center justify-center bg-[#0e0d12]">
         <div className="text-center">
           <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ loading</p>
-          <p className="mt-3 font-grotesk text-4xl uppercase text-white">Your 2025 <Script className="text-5xl">receipts</Script></p>
+          <p className="mt-3 font-grotesk text-4xl uppercase text-white">Your {wrapYear} <Script className="text-5xl">receipts</Script></p>
         </div>
       </div>
     );
@@ -457,7 +459,7 @@ const Wrap = () => {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-4 bg-[#0e0d12] text-center text-white">
         <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ empty</p>
-        <p className="font-grotesk text-4xl uppercase">No 2025 runs found</p>
+        <p className="font-grotesk text-4xl uppercase">No {wrapYear} runs found</p>
         <p className="font-mono text-sm text-white/50">Log a run on Strava and come back.</p>
         <Link to="/" className="mt-2 rounded-full bg-[#FFB84D] px-6 py-2 font-mono text-xs uppercase tracking-[0.2em] text-black">
           Back home
@@ -470,7 +472,7 @@ const Wrap = () => {
   const longestKm = s.topLongestRuns[0] ? s.topLongestRuns[0].distance / 1000 : 0;
 
   const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-  const year = 2025;
+  const year = wrapYear;
 
   return (
     <main ref={rootRef} className="relative h-screen w-full overflow-hidden bg-[#05040a] text-white">
@@ -483,7 +485,7 @@ const Wrap = () => {
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-4 font-mono text-[11px] uppercase tracking-[0.3em] md:px-10">
         <div className="flex items-center gap-4">
           <span className="text-white/70">{handle}</span>
-          <span className="text-[#FFB84D]">/ 2025 wrapped</span>
+          <span className="text-[#FFB84D]">/ {wrapYear} wrapped</span>
         </div>
         <nav className="hidden items-center gap-2 md:flex">
           {Array.from({ length: cardCount }).map((_, i) => (
@@ -513,10 +515,12 @@ const Wrap = () => {
             <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px] opacity-[0.05] mix-blend-soft-light"
               style={{ backgroundImage: `url(${maskImage})`, backgroundSize: "cover", backgroundPosition: "center", filter: "grayscale(60%)" }} />
             <div className="relative grid flex-1 grid-cols-1 items-center gap-3 md:grid-cols-[1.1fr_0.9fr]">
-              <div className="relative z-10 flex h-full flex-col justify-center text-left">
+              {/* Text sits ABOVE the out-of-bounds mascot (z-20 vs z-10) and long
+                  names step down a size, so the name never runs under the dog. */}
+              <div className="relative z-20 flex h-full flex-col justify-center text-left">
                 <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/50">Hey</p>
-                <h1 className="mt-1.5 font-grotesk text-5xl uppercase leading-[0.95] text-white md:text-6xl">{userName}</h1>
-                <p className="mt-3 font-condiment text-3xl text-[#FFB84D] md:text-4xl">let's see how your 2025 ran.</p>
+                <h1 className={`mt-1.5 break-words font-grotesk uppercase leading-[0.95] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)] ${String(userName).length > 8 ? "text-4xl md:text-5xl" : "text-5xl md:text-6xl"}`}>{userName}</h1>
+                <p className="mt-3 font-condiment text-3xl text-[#FFB84D] md:text-4xl">let's see how your {wrapYear} ran.</p>
                 <div className="mt-6 space-y-1.5 font-grotesk text-xl uppercase text-white/80">
                   <p>Every mile.</p>
                   <p>Every choice.</p>
@@ -1001,8 +1005,8 @@ const Wrap = () => {
           >
             <div className="relative grid flex-1 grid-cols-1 items-center gap-3 md:grid-cols-[1.1fr_0.9fr]">
               <div className="relative z-10 text-left">
-                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#4A3C7A]">2025 was just the beginning</p>
-                <h2 className="mt-2.5 font-grotesk text-6xl uppercase leading-[0.9] text-[#221A3A] md:text-7xl">2026?</h2>
+                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#4A3C7A]">{wrapYear} was just the beginning</p>
+                <h2 className="mt-2.5 font-grotesk text-6xl uppercase leading-[0.9] text-[#221A3A] md:text-7xl">{wrapYear + 1}?</h2>
                 <p className="mt-1.5 font-condiment text-4xl text-[#4A3C7A] md:text-5xl">that's your year.</p>
                 <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.3em] text-[#221A3A]/60">See you on the road, champion.</p>
                 <div className="mt-8 flex flex-wrap items-center gap-3">
