@@ -41,30 +41,45 @@ func isRun(a *strava.Activity) bool {
 	return t == "Run" || t == "TrailRun" || t == "VirtualRun"
 }
 
+// analysis is the stats payload of /api/roast/generate. Node emits EVERY
+// field (zeros included) when there are runs, and ONLY
+// {totalActivities, message} when there are none — MarshalJSON reproduces
+// both shapes exactly (no omitempty: a 0 must reach the frontend/Gemini as 0).
 type analysis struct {
 	TotalActivities  int      `json:"totalActivities"`
-	Message          string   `json:"message,omitempty"`
-	TotalDistance    float64  `json:"totalDistance,omitempty"`
-	TotalTime        float64  `json:"totalTime,omitempty"`
-	AvgDistance      float64  `json:"avgDistance,omitempty"`
-	AvgPace          string   `json:"avgPace,omitempty"`
-	FastestPace      string   `json:"fastestPace,omitempty"`
-	SlowestPace      string   `json:"slowestPace,omitempty"`
-	PaceVariance     float64  `json:"paceVariance,omitempty"`
-	LongestRun       float64  `json:"longestRun,omitempty"`
-	ShortestRun      float64  `json:"shortestRun,omitempty"`
-	ShortRuns        int      `json:"shortRuns,omitempty"`
-	MediumRuns       int      `json:"mediumRuns,omitempty"`
-	LongRuns         int      `json:"longRuns,omitempty"`
-	LastWeekRuns     int      `json:"lastWeekRuns,omitempty"`
-	LastMonthRuns    int      `json:"lastMonthRuns,omitempty"`
-	MorningRuns      int      `json:"morningRuns,omitempty"`
-	EveningRuns      int      `json:"eveningRuns,omitempty"`
-	TotalElevation   int      `json:"totalElevation,omitempty"`
-	AvgElevation     int      `json:"avgElevation,omitempty"`
-	FlatRuns         int      `json:"flatRuns,omitempty"`
-	ConsistencyScore int      `json:"consistencyScore,omitempty"`
-	Insights         []string `json:"insights,omitempty"`
+	Message          string   `json:"-"` // only emitted for the no-runs shape, see MarshalJSON
+	TotalDistance    float64  `json:"totalDistance"`
+	TotalTime        float64  `json:"totalTime"`
+	AvgDistance      float64  `json:"avgDistance"`
+	AvgPace          string   `json:"avgPace"`
+	FastestPace      string   `json:"fastestPace"`
+	SlowestPace      string   `json:"slowestPace"`
+	PaceVariance     float64  `json:"paceVariance"`
+	LongestRun       float64  `json:"longestRun"`
+	ShortestRun      float64  `json:"shortestRun"`
+	ShortRuns        int      `json:"shortRuns"`
+	MediumRuns       int      `json:"mediumRuns"`
+	LongRuns         int      `json:"longRuns"`
+	LastWeekRuns     int      `json:"lastWeekRuns"`
+	LastMonthRuns    int      `json:"lastMonthRuns"`
+	MorningRuns      int      `json:"morningRuns"`
+	EveningRuns      int      `json:"eveningRuns"`
+	TotalElevation   int      `json:"totalElevation"`
+	AvgElevation     int      `json:"avgElevation"`
+	FlatRuns         int      `json:"flatRuns"`
+	ConsistencyScore int      `json:"consistencyScore"`
+	Insights         []string `json:"insights"`
+}
+
+func (a analysis) MarshalJSON() ([]byte, error) {
+	if a.TotalActivities == 0 && a.Message != "" {
+		return json.Marshal(struct {
+			TotalActivities int    `json:"totalActivities"`
+			Message         string `json:"message"`
+		}{0, a.Message})
+	}
+	type plain analysis // drops the method set → no recursion
+	return json.Marshal(plain(a))
 }
 
 // GenerateRoast is POST /api/roast/generate — public-by-token-body (same as
@@ -225,6 +240,12 @@ func fetchStravaBundle(ctx context.Context, token string) (*strava.Athlete, []*s
 
 // analyzeRunningData ports the exact math from roastController.
 func analyzeRunningData(acts []*strava.Activity) analysis {
+	return analyzeRunningDataAt(acts, time.Now())
+}
+
+// analyzeRunningDataAt is analyzeRunningData with an injected clock, so the
+// "last 7/30 days" counts are deterministic in tests.
+func analyzeRunningDataAt(acts []*strava.Activity, now time.Time) analysis {
 	var runs []*strava.Activity
 	for _, a := range acts {
 		if isRun(a) {
@@ -278,7 +299,6 @@ func analyzeRunningData(acts []*strava.Activity) analysis {
 	}
 
 	// Frequency analysis.
-	now := time.Now()
 	lastWeekRuns, lastMonthRuns := 0, 0
 	for _, ru := range runs {
 		t, err := time.Parse(time.RFC3339, ru.StartDateLocal)

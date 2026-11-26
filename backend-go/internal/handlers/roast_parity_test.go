@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/strava"
 )
@@ -42,8 +43,7 @@ func readActivities(t *testing.T, name string) []*strava.Activity {
 }
 
 // goAnalysisJSON round-trips the Go struct through JSON so both sides are
-// compared as decoded maps (omitempty absence vs JS zero-emission is then a
-// documented tolerance, see cmpValue).
+// compared as decoded maps. Key sets must match EXACTLY (Node emits zeros).
 func goAnalysisJSON(t *testing.T, a analysis) map[string]any {
 	t.Helper()
 	raw, err := json.Marshal(a)
@@ -62,9 +62,6 @@ func cmpMap(t *testing.T, ctx string, want, got map[string]any) {
 	for k, wv := range want {
 		gv, ok := got[k]
 		if !ok {
-			if isZero(wv) {
-				continue // Node emitted a zero; Go's omitempty dropped it — equal
-			}
 			t.Fatalf("%s: key %q missing in Go output (want %v)", ctx, k, wv)
 		}
 		cmpValue(t, ctx+"."+k, wv, gv)
@@ -74,22 +71,6 @@ func cmpMap(t *testing.T, ctx string, want, got map[string]any) {
 			t.Fatalf("%s: key %q present only in Go output (%v)", ctx, k, got[k])
 		}
 	}
-}
-
-func isZero(v any) bool {
-	switch z := v.(type) {
-	case nil:
-		return true
-	case float64:
-		return z == 0
-	case string:
-		return z == ""
-	case bool:
-		return !z
-	case []any:
-		return len(z) == 0
-	}
-	return false
 }
 
 func cmpValue(t *testing.T, ctx string, want, got any) {
@@ -127,11 +108,17 @@ func cmpValue(t *testing.T, ctx string, want, got any) {
 	}
 }
 
+// goldenClock is the wall clock the Node goldens were generated at
+// (extract-node-roast.js builds fixture dates as "N days ago" from Date.now(),
+// run on 2026-11-02 IST). Analysis must use this instant, not time.Now(),
+// or the last-7/30-day counts drift as the calendar moves on.
+var goldenClock = time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC)
+
 func TestParityAnalyzeRunningData(t *testing.T) {
 	acts := readActivities(t, "activities-fixture.json")
 	want := readGolden(t, "expected-analysis-a.json")
 
-	a := analyzeRunningData(acts)
+	a := analyzeRunningDataAt(acts, goldenClock)
 	cmpMap(t, "analysisA", want, goAnalysisJSON(t, a))
 }
 
@@ -139,7 +126,7 @@ func TestParityAnalyzeNoRuns(t *testing.T) {
 	acts := readActivities(t, "activities-fixture-b.json")
 	want := readGolden(t, "expected-analysis-b.json")
 
-	a := analyzeRunningData(acts)
+	a := analyzeRunningDataAt(acts, goldenClock)
 	cmpMap(t, "analysisB", want, goAnalysisJSON(t, a))
 }
 
