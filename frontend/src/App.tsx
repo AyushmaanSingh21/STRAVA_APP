@@ -12,6 +12,9 @@ import NotFound from "./pages/NotFound";
 import Callback from "./pages/Callback";
 import DataTest from "./pages/DataTest";
 import Wrap from "./pages/Wrap";
+import Recap from "./pages/Recap";
+import Circles from "./pages/Circles";
+import CircleBoard from "./pages/CircleBoard";
 import Hub from "./pages/Hub";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -44,6 +47,15 @@ const App = () => (
               </ProtectedRoute>
             }
           />
+          {/* Monthly share card: same design, one month of runs only */}
+          <Route
+            path="/cards/monthly/:month?"
+            element={
+              <ProtectedRoute>
+                <Cards monthly />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/roast"
             element={
@@ -58,6 +70,30 @@ const App = () => (
             element={
               <ProtectedRoute>
                 <Wrap />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recap/:month?"
+            element={
+              <ProtectedRoute>
+                <Recap />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/circles"
+            element={
+              <ProtectedRoute>
+                <Circles />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/circle/:code"
+            element={
+              <ProtectedRoute>
+                <CircleBoard />
               </ProtectedRoute>
             }
           />

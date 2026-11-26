@@ -20,9 +20,11 @@ const Index = () => {
         <Marquee
           items={[
             "Unwrap Your Run",
+            "Monthly Recaps",
+            "Circle Battles",
             "Get Roasted",
             "Shareable Cards",
-            "Your Year in Running",
+            "Add Your Friends",
             "100% Free",
           ]}
           className="text-2xl md:text-4xl"

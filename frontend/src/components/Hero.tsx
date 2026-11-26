@@ -1,7 +1,7 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 
-const IMG = "/new-bg-runners.png";
+const IMG = "/hero-bg.webp";
 
 // Fractal-noise film grain (data URI, no network).
 const NOISE =
@@ -10,14 +10,25 @@ const NOISE =
 const Hero = () => {
   const container = useRef<HTMLElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
+  // Everything stays CSS-hidden until the background has decoded, so a cold
+  // reload never shows the headline alone on the flat fallback color — and a
+  // broken image can't blank the hero either.
+  const [imgReady, setImgReady] = useState(false);
+
+  // Cached images can decode before React attaches onLoad — catch that.
+  useEffect(() => {
+    if (container.current?.querySelector("img")?.complete) setImgReady(true);
+  }, []);
 
   useGSAP(
     () => {
+      if (!imgReady) return; // reveal runs once the bg is on screen
+
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap
           .timeline({ defaults: { ease: "power4.out" } })
-          .from(".nb-img", { scale: 1.1, duration: 2.4, ease: "power2.out" })
+          .from(".nb-img", { autoAlpha: 0, scale: 1.1, duration: 2.4, ease: "power2.out" })
           .from(
             ".nb-line-inner",
             { yPercent: 120, autoAlpha: 0, stagger: 0.14, duration: 1.1 },
@@ -47,8 +58,10 @@ const Hero = () => {
       });
       return () => mm.revert();
     },
-    { scope: container }
+    { scope: container, dependencies: [imgReady] }
   );
+
+  const hold = imgReady ? "" : "invisible";
 
   return (
     <section
@@ -60,8 +73,11 @@ const Hero = () => {
         <img
           src={IMG}
           alt="Two runners at sunset on the city waterfront"
-          className="nb-img h-full w-full object-cover object-center"
+          className={`nb-img h-full w-full object-cover object-center ${hold}`}
           decoding="async"
+          loading="eager"
+          onLoad={() => setImgReady(true)}
+          onError={() => setImgReady(true)} // never hold the hero hostage to a 404
         />
         {/* Whisper of film grain for texture */}
         <div
@@ -74,28 +90,35 @@ const Hero = () => {
       <div className="pointer-events-none absolute inset-0 bg-black/15" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.4))]" />
 
-      {/* Headline */}
-      <div className="relative z-10 flex h-full flex-col items-center justify-center px-6 text-center">
-        <h1 className="font-bruno uppercase leading-[1.08] tracking-tight text-white drop-shadow-[0_2px_28px_rgba(0,0,0,0.5)]">
+      {/* Headline — left-aligned block */}
+      <div className="relative z-10 flex h-full flex-col items-start justify-center px-6 pt-20 md:px-10 md:pt-28">
+        <h1
+          className={`text-left font-grotesk uppercase leading-[0.95] tracking-tight text-white drop-shadow-[0_2px_28px_rgba(0,0,0,0.5)] ${hold}`}
+        >
           <span className="block overflow-hidden pb-1">
-            <span className="nb-line-inner block text-[clamp(1.9rem,6.5vw,5.5rem)]">
+            <span className="nb-line-inner block text-[clamp(1.9rem,5.8vw,5.4rem)]">
               Your Strava<span className="text-[#FFB84D]">.</span>
             </span>
           </span>
           <span className="block overflow-hidden pb-1">
-            <span className="nb-line-inner block text-[clamp(1.9rem,6.5vw,5.5rem)]">
-              Smarter<span className="text-[#FFB84D]">.</span>
+            <span className="nb-line-inner block text-[clamp(1.9rem,5.8vw,5.4rem)]">
+              Your story<span className="text-[#FFB84D]">.</span>
+            </span>
+          </span>
+          <span className="block overflow-hidden pb-2">
+            <span className="nb-line-inner block font-condiment normal-case leading-[0.85] tracking-normal text-[#FFB84D] text-[clamp(2.4rem,7.2vw,6.4rem)]">
+              Wrapped<span className="text-white">.</span>
             </span>
           </span>
         </h1>
-      </div>
 
-      {/* Scroll cue */}
-      <div className="nb-cue absolute bottom-8 left-1/2 flex -translate-x-1/2 flex-col items-center gap-3">
-        <span className="font-bruno text-[10px] uppercase tracking-[0.4em] text-white/70">
-          Scroll
-        </span>
-        <span className="nb-cue-line h-9 w-px bg-white/50" />
+        {/* Scroll cue sits right under the headline now, clear of the cards */}
+        <div className="nb-cue mt-10 flex flex-col items-center gap-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.4em] text-white/70">
+            Scroll
+          </span>
+          <span className="nb-cue-line h-9 w-px bg-white/50" />
+        </div>
       </div>
     </section>
   );

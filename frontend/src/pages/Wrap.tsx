@@ -8,18 +8,149 @@ import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getAllActivities, getAthleteClubs } from "@/services/stravaAPI";
 import { isMockMode, getMockProfile, getMockActivities, getMockClubs } from "@/utils/mockData";
 import { assignAnimal } from "@/utils/animalPersonality";
-import RunMapViz from "@/components/RunMapViz";
+import { isRunActivity } from "@/utils/activityTypes";
+import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace, ChinaLeaves, OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
+
 import Starfield from "@/components/Starfield";
 import maskImage from "@/assets/paoel.jpg";
 
-const fmtPace = (paceMinPerKm: number) => {
-  if (!paceMinPerKm || !isFinite(paceMinPerKm)) return "-";
-  const m = Math.floor(paceMinPerKm);
-  const s = Math.round((paceMinPerKm - m) * 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
+// The Great Wall backdrop — your shot in frontend/public/great-wall.png.
+// Landscape 1524×1032; if any future swap frames differently, tweak bgOpacity
+// or the card's bg position via `backgroundPosition` in Card's bgImage layer.
+const GREAT_WALL_BG = "/great-wall.png";
+
+// Snowfall for the Hannibal Alps card — slow dots with tiny sway, every 3rd
+// flake blurred for depth; stays gentle so the copy keeps priority.
+const AlpineSnow = () => {
+  const flakes = useMemo(
+    () =>
+      Array.from({ length: 22 }, (_, i) => ({
+        left: (i * 47.1) % 100,
+        delay: -(Math.random() * 22),
+        dur: 13 + Math.random() * 9,
+        size: Math.round(3 + Math.random() * 6),
+        soft: i % 3 === 0,
+        op: 0.5 + Math.random() * 0.4,
+      })),
+    []
+  );
+  return (
+    <>
+      {flakes.map((f, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className="absolute top-0 block h-3 w-3"
+          style={{
+            left: `${f.left}%`,
+            opacity: 0,
+            animation: `snow-fall ${f.dur}s linear ${f.delay}s infinite`,
+          }}
+        >
+          <span
+            className="block rounded-full bg-white"
+            style={{ width: f.size, height: f.size, opacity: f.op, filter: f.soft ? "blur(1.5px)" : "blur(0.3px)" }}
+          />
+        </span>
+      ))}
+    </>
+  );
+};
+
+// Jugnoo for the misty-valley numbers card — tiny warm lys rising through the
+// fog, opposite read to the falling leaves/snow; every 3rd one blurred for
+// depth so the copy keeps priority.
+const FIREFLY_COLORS = ["#fde68a", "#e8f5a3", "#fcd34d"];
+const Fireflies = () => {
+  const flies = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, i) => ({
+        left: (i * 83.1) % 100,
+        delay: -(Math.random() * 18),
+        dur: 13 + Math.random() * 8,
+        glowdur: 2 + Math.random() * 2.5,
+        size: Math.round(3 + Math.random() * 4),
+        soft: i % 3 === 0,
+        color: FIREFLY_COLORS[i % FIREFLY_COLORS.length],
+      })),
+    []
+  );
+  return (
+    <>
+      {flies.map((f, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className="absolute block"
+          style={{
+            left: `${f.left}%`,
+            bottom: "-4%",
+            opacity: 0,
+            animation: `firefly-rise ${f.dur}s linear ${f.delay}s infinite`,
+            filter: f.soft ? "blur(1.5px)" : undefined,
+          }}
+        >
+          <span
+            className="block rounded-full"
+            style={{
+              width: f.size,
+              height: f.size,
+              margin: "10px",
+              background: f.color,
+              boxShadow: `0 0 10px 2px ${f.color}`,
+              animation: `firefly-glow ${f.glowdur}s ease-in-out ${f.delay}s infinite`,
+            }}
+          />
+        </span>
+      ))}
+    </>
+  );
 };
 
 // ---------- data ----------
+
+// Shooting stars for the night-sky club card — brief diagonal streaks that
+// mostly rest so they stay occasional; three stars off different corners.
+const ShootingStars = () => {
+  const stars = useMemo(
+    () =>
+      Array.from({ length: 3 }, (_, i) => ({
+        left: 6 + ((i * 41) % 38),
+        top: 5 + ((i * 27) % 24),
+        delay: -(i * 4.4 + 2),
+        dur: 8 + i * 3,
+        len: 70 + i * 26,
+      })),
+    []
+  );
+  return (
+    <>
+      {stars.map((s, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className="absolute block"
+          style={{
+            left: `${s.left}%`,
+            top: `${s.top}%`,
+            opacity: 0,
+            animation: `star-shoot ${s.dur}s linear ${s.delay}s infinite`,
+          }}
+        >
+          <span
+            className="block h-[2px] rounded-full"
+            style={{
+              width: s.len,
+              marginLeft: -s.len / 2,
+              background: "linear-gradient(90deg, rgba(255,255,255,0.95), rgba(255,255,255,0))",
+              filter: "drop-shadow(0 0 6px rgba(160,190,255,0.8))",
+            }}
+          />
+        </span>
+      ))}
+    </>
+  );
+};
 
 const useWrapData = () => {
   const [loading, setLoading] = useState(true);
@@ -54,25 +185,26 @@ const useWrapData = () => {
 
 const useWrapStats = (activities: any[], profile: any) =>
   useMemo(() => {
-    if (!activities.length) return null;
+    // Run-only: Walk/Ride/etc. must never inflate totals (see PHASE-2-PLAN §3).
+    const runs = activities.filter(isRunActivity);
+    if (!runs.length) return null;
 
-    const totalKm = activities.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
-    const totalMinutes = Math.floor(activities.reduce((s, a) => s + (a.moving_time || 0), 0) / 60);
-    const calories = Math.round(activities.reduce((acc, c) => {
+    const totalKm = runs.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
+    const totalMinutes = Math.floor(runs.reduce((s, a) => s + (a.moving_time || 0), 0) / 60);
+    const calories = Math.round(runs.reduce((acc, c) => {
       if (c.calories) return acc + c.calories;
       if (c.kilojoules) return acc + c.kilojoules * 0.239;
       return acc + (c.distance || 0) / 1000 * 60;
     }, 0));
-    const elevation = Math.round(activities.reduce((s, a) => s + (a.total_elevation_gain || 0), 0));
+    const elevation = Math.round(runs.reduce((s, a) => s + (a.total_elevation_gain || 0), 0));
 
-    const runs = activities.filter((a: any) => a.type === "Run");
     const paceOf = (a: any) => (a.moving_time / 60) / (a.distance / 1000);
     const fastest = [...runs].sort((a, b) => (b.average_speed || 0) - (a.average_speed || 0))[0];
     const topLongestRuns = [...runs].sort((a, b) => (b.distance || 0) - (a.distance || 0)).slice(0, 3);
     const firstRun = [...runs].sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())[0];
 
     const monthMap: Record<number, number> = {};
-    activities.forEach((a) => {
+    runs.forEach((a) => {
       const m = new Date(a.start_date_local).getMonth();
       monthMap[m] = (monthMap[m] || 0) + 1;
     });
@@ -80,9 +212,9 @@ const useWrapStats = (activities: any[], profile: any) =>
     const bestMonthName = new Date(2025, Number(bestMonthIdx)).toLocaleString("en-US", { month: "long" });
     const bestMonthCount = monthMap[Number(bestMonthIdx)] || 0;
 
-    const runDates = new Set(activities.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]));
+    const runDates = new Set(runs.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]));
 
-    const dates = activities.map((a) => new Date(a.start_date));
+    const dates = runs.map((a) => new Date(a.start_date));
     const weeks = Math.max(1, Math.ceil(
       (Math.max(...dates.map((d) => d.getTime())) - Math.min(...dates.map((d) => d.getTime()))) / (1000 * 60 * 60 * 24 * 7)
     ));
@@ -90,7 +222,7 @@ const useWrapStats = (activities: any[], profile: any) =>
     const animal = assignAnimal(avgPace, totalKm / weeks);
 
     let beats = 0, steps = 0;
-    activities.forEach((a) => {
+    runs.forEach((a) => {
       const mins = (a.moving_time || 0) / 60;
       beats += (a.average_heartrate || 150) * mins;
       const cadence = a.average_cadence || 0;
@@ -107,12 +239,13 @@ const useWrapStats = (activities: any[], profile: any) =>
 
 const useBadges = (activities: any[]) =>
   useMemo(() => {
-    if (!activities.length) return [];
-    const totalDistanceKm = activities.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
-    const totalRuns = activities.length;
-    const longestRunKm = Math.max(...activities.map((a) => a.distance || 0)) / 1000;
+    const runs = activities.filter(isRunActivity);
+    if (!runs.length) return [];
+    const totalDistanceKm = runs.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
+    const totalRuns = runs.length;
+    const longestRunKm = Math.max(...runs.map((a) => a.distance || 0)) / 1000;
 
-    const uniqueDates = [...new Set(activities.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]))].sort();
+    const uniqueDates = [...new Set(runs.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]))].sort();
     let maxStreak = 0, current = 0, prev: string | null = null;
     for (const d of uniqueDates) {
       if (prev) {
@@ -136,134 +269,15 @@ const useBadges = (activities: any[]) =>
     ];
   }, [activities]);
 
-// ---------- card shells ----------
-
-const cardBase =
-  "wrap-card relative flex h-[min(84vh,700px)] shrink-0 flex-col overflow-hidden rounded-[24px] border border-white/[0.07] bg-[#141317] will-change-transform";
-const cardPad = "p-6 sm:p-8 md:p-10";
-
-// Option B (bold) card palettes. Light pastels use dark ink; `dark: true`
-// themes are deep, saturated colours that use light ink instead.
-type BoldTheme = { bg: string; ink: string; sub: string; dark?: boolean };
-const BOLD_THEMES: Record<string, BoldTheme> = {
-  // light pastels (dark ink)
-  mint: { bg: "#B8EAD6", ink: "#0E2A22", sub: "#2C5E4E" },
-  peach: { bg: "#FFD3B6", ink: "#3A1A0E", sub: "#7A3A22" },
-  lavender: { bg: "#D6CCF5", ink: "#221A3A", sub: "#4A3C7A" },
-  sky: { bg: "#BEE1FF", ink: "#0E2338", sub: "#2C4E70" },
-  butter: { bg: "#FFE9A8", ink: "#332800", sub: "#6E5510" },
-  rose: { bg: "#FBC9D8", ink: "#3A0E1E", sub: "#7A2C46" },
-  aqua: { bg: "#B4E7E4", ink: "#0A2A28", sub: "#276460" },
-  lilac: { bg: "#E3CFF2", ink: "#2E163A", sub: "#5C3A72" },
-  sage: { bg: "#D4E7C5", ink: "#1E2A12", sub: "#47632C" },
-  periwinkle: { bg: "#C9CFFB", ink: "#17193A", sub: "#3C4185" },
-  yellow: { bg: "#F5C518", ink: "#2E2600", sub: "#6E5B10" },
-  // deep / saturated (light ink)
-  red: { bg: "#B5232E", ink: "#FFECEC", sub: "#F0A9AE", dark: true },
-  navy: { bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", dark: true },
-  emerald: { bg: "#1B5E43", ink: "#E7F6EF", sub: "#8FC8AF", dark: true },
-  maroon: { bg: "#5E1B2E", ink: "#F6E3E9", sub: "#CE8FA3", dark: true },
-};
-
-const Card = ({ index, label, accent = "#FFB84D", children, wide = false, className = "", bold, fill = false }: {
-  index: number; label: string; accent?: string; children: React.ReactNode; wide?: boolean; className?: string;
-  /** Option B — set to a BOLD_THEMES key for a fully-coloured pastel card */
-  bold?: keyof typeof BOLD_THEMES;
-  /** fill = content spans the full card top→bottom (child controls distribution) instead of being vertically centred */
-  fill?: boolean;
-}) => {
-  const theme = bold ? BOLD_THEMES[bold] : null;
-  const boldStyle = theme
-    ? ({
-        background: theme.bg,
-        color: theme.ink,
-        borderColor: theme.dark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
-        ["--ink" as string]: theme.ink,
-        ["--sub" as string]: theme.sub,
-        ["--panel" as string]: theme.dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
-        ["--panel-brd" as string]: theme.dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.10)",
-      } as React.CSSProperties)
-    : undefined;
-
-  return (
-    <article
-      data-card
-      data-bold={bold ? "" : undefined}
-      className={`${cardBase} ${cardPad} ${wide ? "w-[min(96vw,1020px)]" : "w-[min(88vw,470px)]"} ${className}`}
-      style={boldStyle}
-    >
-      {theme ? (
-        theme.dark ? (
-          /* Deep colour: soft top light + a little bottom depth */
-          <>
-            <div className="pointer-events-none absolute inset-0"
-              style={{ background: `radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255,255,255,0.12), transparent 60%)` }} />
-            <div className="pointer-events-none absolute inset-0"
-              style={{ background: `linear-gradient(180deg, transparent 55%, rgba(0,0,0,0.22))` }} />
-            <div className="pointer-events-none absolute inset-0 dot-grid opacity-[0.05]" />
-          </>
-        ) : (
-          /* Light pastel: paper sheen from the top */
-          <>
-            <div className="pointer-events-none absolute inset-0 opacity-[0.5]"
-              style={{ background: `radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255,255,255,0.7), transparent 60%)` }} />
-            <div className="pointer-events-none absolute inset-0 dot-grid opacity-[0.08]" />
-          </>
-        )
-      ) : (
-        /* Option A: dark card with a tinted colour wash */
-        <>
-          <div className="pointer-events-none absolute inset-0"
-            style={{ background: `linear-gradient(160deg, ${accent}2e 0%, #141317 58%)` }} />
-          <div className="pointer-events-none absolute inset-0"
-            style={{ background: `radial-gradient(ellipse 80% 45% at 50% 0%, ${accent}12, transparent 70%)` }} />
-        </>
-      )}
-
-      {/* label row */}
-      <div className="relative z-10 flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.3em]">
-        <span style={{ color: theme ? theme.sub : accent }}>/ {String(index).padStart(2, "0")}</span>
-        <span style={theme ? { color: theme.sub, opacity: 0.75 } : undefined} className={theme ? "" : "text-white/35"}>{label}</span>
-      </div>
-      <div className={`relative z-10 mt-6 flex flex-1 flex-col ${fill ? "" : "justify-center"}`}>{children}</div>
-    </article>
-  );
-};
-
-// Stat card body: big number pinned to the top, a larger refined comparison
-// panel pinned to the bottom — so the vertical space actually gets used.
-const StatBody = ({ bold, eyebrow, value, unit, children }: {
-  bold: keyof typeof BOLD_THEMES; eyebrow: string; value: React.ReactNode; unit: string; children: React.ReactNode;
-}) => {
-  const t = BOLD_THEMES[bold];
-  return (
-    <div className="flex h-full flex-col">
-      <div className="pt-1">
-        <p className="font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: t.sub }}>{eyebrow}</p>
-        <p className="mt-3 font-grotesk leading-[0.78] text-[clamp(5rem,15vh,9.5rem)]" style={{ color: t.ink }}>{value}</p>
-        <p className="mt-1 font-condiment text-4xl md:text-5xl" style={{ color: t.sub }}>{unit}</p>
-      </div>
-      <div className="mt-auto rounded-3xl border p-6 md:p-7" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
-        {children}
-      </div>
-    </div>
-  );
-};
-
-const Script = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <span className={`font-condiment text-[#FFB84D] ${className}`}>{children}</span>
-);
-
-const Label = ({ children }: { children: React.ReactNode }) => (
-  <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/40">{children}</p>
-);
-
 // ---------- page ----------
 
 const Wrap = () => {
   const { loading, profile, activities, clubs } = useWrapData();
-  const stats = useWrapStats(activities, profile);
-  const badges = useBadges(activities);
+  // Run-only view of the year: every count below (pixel grid, totals card)
+  // derives from this list, so non-run sports never appear.
+  const runActivities = useMemo(() => activities.filter(isRunActivity), [activities]);
+  const stats = useWrapStats(runActivities, profile);
+  const badges = useBadges(runActivities);
   const rootRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const snapPointsRef = useRef<number[]>([]);
@@ -271,7 +285,7 @@ const Wrap = () => {
 
   const userName = profile?.firstname ? String(profile.firstname).toUpperCase() : "ATHLETE";
   const handle = profile?.username ? `@${profile.username}` : "@athlete";
-  const cardCount = stats ? 20 : 0;
+  const cardCount = stats ? 13 : 0;
 
   const goTo = (i: number) => {
     const st = ScrollTrigger.getAll().find((t) => t.vars?.id === "wrapPin");
@@ -406,6 +420,19 @@ const Wrap = () => {
             }
           );
         });
+
+        // big-number entrance: zoom + focus-in, pairs with the count-up
+        gsap.utils.toArray<HTMLElement>("[data-zoom]").forEach((el) => {
+          gsap.fromTo(
+            el,
+            { scale: 1.45, opacity: 0.15, filter: "blur(10px)" },
+            {
+              scale: 1, opacity: 1, filter: "blur(0px)",
+              duration: 1.2, ease: "power3.out",
+              scrollTrigger: { trigger: el, containerAnimation: tween, start: "left 95%", once: true },
+            }
+          );
+        });
       });
 
       return () => mm.revert();
@@ -441,13 +468,6 @@ const Wrap = () => {
 
   const s = stats;
   const longestKm = s.topLongestRuns[0] ? s.topLongestRuns[0].distance / 1000 : 0;
-  const isMarathon = longestKm >= 15;
-  const animalStats = ({ falcon: { speed: 95, stamina: 70, spirit: 85, habitat: "High Altitude" },
-    cheetah: { speed: 100, stamina: 50, spirit: 80, habitat: "The Track" },
-    wolf: { speed: 75, stamina: 90, spirit: 95, habitat: "Endless Roads" },
-    dog: { speed: 60, stamina: 80, spirit: 100, habitat: "The Park" },
-    turtle: { speed: 40, stamina: 100, spirit: 100, habitat: "The Long Haul" },
-  } as any)[s.animal.id] || { speed: 50, stamina: 50, spirit: 50, habitat: "Unknown" };
 
   const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
   const year = 2025;
@@ -483,299 +503,373 @@ const Wrap = () => {
       <div className="flex h-full items-center overflow-hidden">
         <div ref={trackRef} className="flex items-center gap-[6vw] px-[14vw] will-change-transform">
 
-          {/* 1 · INTRO */}
-          <Card index={1} label="The intro" bold="navy">
-            <div className="pointer-events-none absolute inset-0 rounded-[24px] opacity-[0.05] mix-blend-soft-light"
+          {/* 1 · INTRO — compact split: text left, OOB mascot right */}
+          <Card
+            index={1}
+            label="The intro"
+            bold="navy"
+            className="w-[min(92vw,640px)] !overflow-visible md:!h-[min(72vh,540px)]"
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px] opacity-[0.05] mix-blend-soft-light"
               style={{ backgroundImage: `url(${maskImage})`, backgroundSize: "cover", backgroundPosition: "center", filter: "grayscale(60%)" }} />
-            <div className="relative">
-              <p className="font-mono text-xs uppercase tracking-[0.35em] text-white/50">Hey</p>
-              <h1 className="mt-2 font-grotesk text-6xl uppercase leading-[0.95] text-white md:text-7xl">{userName}</h1>
-              <p className="mt-4 font-condiment text-4xl text-[#FFB84D] md:text-5xl">let's see how your 2025 ran.</p>
-              <div className="mt-10 space-y-2 font-grotesk text-2xl uppercase text-white/80">
-                <p>Every mile.</p>
-                <p>Every choice.</p>
-                <p className="text-[#FFB84D]">Every time you showed up.</p>
-              </div>
-            </div>
-            <div className="mt-auto flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
-              <span className="h-px w-8 bg-white/15" />
-              scroll <ArrowRight className="h-3.5 w-3.5 animate-pulse" />
-            </div>
-          </Card>
-
-          {/* 2 · DISTANCE — Option B (bold: mint) */}
-          <Card index={2} label="Distance" bold="mint" fill>
-            <StatBody bold="mint" eyebrow="Total distance" unit="kilometers"
-              value={<span data-count={s.totalKm} data-decimals="1">0</span>}>
-              <div className="flex items-start gap-4">
-                <span className="text-4xl md:text-5xl">🏯</span>
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#2C5E4E]">Great Wall of China</p>
-                  <p className="mt-2 font-grotesk text-3xl leading-none text-[#0E2A22] md:text-4xl">
-                    {((s.totalKm / 21196) * 100).toFixed(2)}%{" "}
-                    <span className="font-condiment text-2xl text-[#2C5E4E] md:text-3xl">conquered</span>
-                  </p>
-                  <p className="mt-2 font-mono text-sm text-[#0E2A22]/75">
-                    {s.totalKm.toFixed(0)} of 21,196 km — only {Math.max(0, 21196 - s.totalKm).toFixed(0)} km to go 🥟
-                  </p>
+            <div className="relative grid flex-1 grid-cols-1 items-center gap-3 md:grid-cols-[1.1fr_0.9fr]">
+              <div className="relative z-10 flex h-full flex-col justify-center text-left">
+                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/50">Hey</p>
+                <h1 className="mt-1.5 font-grotesk text-5xl uppercase leading-[0.95] text-white md:text-6xl">{userName}</h1>
+                <p className="mt-3 font-condiment text-3xl text-[#FFB84D] md:text-4xl">let's see how your 2025 ran.</p>
+                <div className="mt-6 space-y-1.5 font-grotesk text-xl uppercase text-white/80">
+                  <p>Every mile.</p>
+                  <p>Every choice.</p>
+                  <p className="text-[#FFB84D]">Every time you showed up.</p>
+                </div>
+                <div className="flex items-center gap-3 pt-7 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
+                  <span className="h-px w-8 bg-white/15" />
+                  scroll <ArrowRight className="h-3.5 w-3.5 animate-pulse" />
                 </div>
               </div>
-            </StatBody>
-          </Card>
-
-          {/* 3 · TIME — Option B (bold: sky) */}
-          <Card index={3} label="Time on feet" bold="sky">
-            <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#2C4E70]">Time on feet</p>
-            <div className="mt-3 text-center">
-              <div className="flex items-baseline justify-center gap-2">
-                <p className="font-grotesk text-[100px] leading-none text-[#0E2338] md:text-[120px]">{Math.floor(s.totalMinutes / 60)}</p>
-                <span className="font-mono text-xl text-[#0E2338]/40">h</span>
-                <p className="font-grotesk text-[100px] leading-none text-[#0E2338] md:text-[120px]">{s.totalMinutes % 60}</p>
-                <span className="font-mono text-xl text-[#0E2338]/40">m</span>
-              </div>
-              <p className="font-condiment text-4xl text-[#2C4E70]">pure grind</p>
-            </div>
-            <div className="mt-8 rounded-2xl border border-black/10 bg-black/[0.04] p-5">
-              <div className="flex items-center gap-4">
-                <div className="h-16 w-11 shrink-0 overflow-hidden rounded-md border border-black/10">
-                  <img src="https://image.tmdb.org/t/p/w500/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg" alt="Inception" className="h-full w-full object-cover" />
-                </div>
-                <p className="font-mono text-sm text-[#0E2338]/80">
-                  Like watching <span className="font-bold text-[#0E2338]">Inception</span>{" "}
-                  <span className="font-bold text-[#0E2338]">{(s.totalMinutes / 148).toFixed(1)}×</span>
-                </p>
-              </div>
-              <p className="mt-3 font-mono text-xs italic text-[#0E2338]/55">"You mustn't be afraid to dream a little bigger, darling."</p>
-            </div>
-          </Card>
-
-          {/* 4 · CALORIES — Option B (bold: peach) */}
-          <Card index={4} label="Energy" bold="peach" fill>
-            <StatBody bold="peach" eyebrow="Energy burned" unit="calories"
-              value={<span data-count={s.calories}>0</span>}>
-              <div className="flex items-start gap-4">
-                <span className="text-4xl md:text-5xl">🍕</span>
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#7A3A22]">The pizza index</p>
-                  <p className="mt-2 font-grotesk text-3xl leading-none text-[#3A1A0E] md:text-4xl">
-                    {Math.floor(s.calories / 285)}{" "}
-                    <span className="font-condiment text-2xl text-[#7A3A22] md:text-3xl">slices earned</span>
-                  </p>
-                  <p className="mt-2 font-mono text-sm text-[#3A1A0E]/75">
-                    That's {Math.floor(s.calories / (285 * 8))} whole pizzas. Bon appétit 🇮🇹
-                  </p>
-                </div>
-              </div>
-            </StatBody>
-          </Card>
-
-          {/* 5 · LONGEST RUN — Option B (bold: butter) */}
-          <Card index={5} label="Longest run" bold="butter" fill>
-            <StatBody bold="butter" eyebrow="Your longest run" unit="kilometers"
-              value={<span data-count={longestKm} data-decimals="1">0</span>}>
-              <div className="flex items-start gap-4">
-                <span className="text-4xl md:text-5xl">{isMarathon ? "🏅" : "🌉"}</span>
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#6E5510]">{isMarathon ? "Marathon master" : "Bridge conqueror"}</p>
-                  <p className="mt-2 font-grotesk text-3xl leading-none text-[#332800] md:text-4xl">
-                    {isMarathon ? (longestKm / 42.2).toFixed(1) : (longestKm / 2.7).toFixed(1)}×{" "}
-                    <span className="font-condiment text-2xl text-[#6E5510] md:text-3xl">{isMarathon ? "a marathon" : "the bridge"}</span>
-                  </p>
-                  <p className="mt-2 font-mono text-sm text-[#332800]/75">
-                    {isMarathon ? "A full 42.2 km — Athens is calling 🇬🇷" : "The Golden Gate is 2.7 km 🌁"}
-                  </p>
-                </div>
-              </div>
-            </StatBody>
-          </Card>
-
-          {/* 6 · FASTEST */}
-          <Card index={6} label="Fastest run" bold="maroon">
-            <Label>Your fastest pace</Label>
-            <div className="mt-3 text-center">
-              <p className="font-grotesk text-[64px] leading-none text-white sm:text-[100px] md:text-[120px]">
-                {s.fastest ? fmtPace(16.666666666667 / s.fastest.average_speed) : "-"}
-              </p>
-              <p className="font-condiment text-4xl text-[#b18cff]">min/km</p>
-            </div>
-            <div className="mt-8 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5">
-              <div className="flex items-center gap-3">
-                <span className="text-3xl">🦖</span>
-                <p className="font-mono text-sm text-white/70">
-                  <span className="block font-mono text-[10px] uppercase tracking-[0.25em] text-[#b18cff]">Danger zone</span>
-                  At <span className="text-white">{s.fastest ? (s.fastest.average_speed * 3.6).toFixed(1) : "-"} km/h</span> you could outrun a T-Rex 🦕
-                </p>
+              <div className="relative min-h-[180px] md:min-h-[300px]">
+                <div className="absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFB84D]/15 blur-[60px]" />
+                <img
+                  src="/oob-mascot-runner.png"
+                  alt=""
+                  aria-hidden
+                  loading="eager"
+                  className="absolute -top-12 right-[-2.5rem] z-10 w-[300px] max-w-none rotate-2 select-none md:-top-16 md:w-[380px]"
+                  style={{ ...OOB_FEATHER, filter: OOB_SHADOW }}
+                />
               </div>
             </div>
           </Card>
 
-          {/* 7 · FIRST RUN */}
-          <Card index={7} label="Where it began" bold="sky" wide>
-            <div className="grid flex-1 grid-cols-1 items-center gap-8 md:grid-cols-2">
-              <div className="dark-inset relative aspect-square max-h-[420px] w-full overflow-hidden rounded-2xl border border-[#4cc9f0]/25 bg-[#020617]">
-                {s.firstRun?.map?.summary_polyline && (
-                  <div className="absolute inset-0 opacity-90 mix-blend-screen contrast-125 brightness-110">
-                    <RunMapViz activity={s.firstRun} />
-                  </div>
-                )}
-                <div className="absolute bottom-3 left-3 rounded-md border border-white/10 bg-black/60 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.25em] text-white/90 backdrop-blur">
-                  First run map
-                </div>
-              </div>
-              <div className="space-y-5">
-                <p className="font-mono text-xs uppercase tracking-[0.3em] text-[#4cc9f0]">
-                  {new Date(s.firstRun.start_date).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
-                </p>
-                <h3 className="font-grotesk text-4xl uppercase leading-tight text-white md:text-5xl">{s.firstRun.name}</h3>
-                <p className="font-condiment text-3xl text-[#FFB84D]">"the journey of a thousand miles begins with a single step."</p>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
-                    <Label>Distance</Label>
-                    <p className="mt-1 font-grotesk text-3xl text-white">{(s.firstRun.distance / 1000).toFixed(2)} <span className="text-base text-white/40">km</span></p>
-                  </div>
-                  <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4">
-                    <Label>Time</Label>
-                    <p className="mt-1 font-grotesk text-3xl text-white">{(s.firstRun.moving_time / 60).toFixed(0)} <span className="text-base text-white/40">min</span></p>
-                  </div>
-                </div>
-                <p className="font-mono text-xs text-white/50">
-                  You didn't know it then, but you were starting something <span className="text-[#4cc9f0]">legendary</span>.
-                </p>
-              </div>
+          {/* 2 · DISTANCE — Great Wall scene: parchment, vermillion, red sun, falling maples */}
+          <Card
+            index={2}
+            label="Distance"
+            bold="china"
+            fill
+            bgImage={GREAT_WALL_BG}
+            bgOpacity={0.45}
+            washOpacity={0.45}
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* red sun over the wall */}
+              <div
+                className="absolute right-[6%] top-[4%] h-36 w-36 rounded-full"
+                style={{ background: "radial-gradient(circle, #E2572E 0%, #E2572E 36%, rgba(226,87,46,0.35) 50%, transparent 68%)", opacity: 0.45, filter: "blur(1px)" }}
+              />
+              {/* valley mist rising from the bottom, in the parchment tone */}
+              <div className="absolute inset-x-0 bottom-0 h-2/5" style={{ background: "linear-gradient(to top, rgba(246,232,207,0.7), transparent)" }} />
+              {/* falling leaves */}
+              <ChinaLeaves />
             </div>
-          </Card>
-
-          {/* 8 · BIGGEST MONTH — Option B (bold: lavender) */}
-          <Card index={8} label="Peak month" bold="lavender">
-            <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#4A3C7A]">Peak performance</p>
-            <div className="mt-4 text-center">
-              <span className="text-5xl">📅</span>
-              <p className="mt-4 font-mono text-xs uppercase tracking-[0.35em] text-[#4A3C7A]">Your biggest month</p>
-              <h2 className="mt-2 font-grotesk text-6xl uppercase text-[#221A3A] md:text-7xl">{s.bestMonthName}</h2>
-              <p className="mt-3 font-condiment text-4xl text-[#4A3C7A]">{s.bestMonthCount} runs</p>
-            </div>
-          </Card>
-
-          {/* 9 · YEAR IN PIXELS */}
-          <Card index={9} label="Year in pixels" bold="sky" wide>
-            <div className="flex items-end justify-between border-b border-white/[0.07] pb-4">
-              <div>
-                <Label>Level progress</Label>
-                <h2 className="mt-1 font-grotesk text-4xl uppercase text-white">Year in pixels <span className="ml-1">👾</span></h2>
-              </div>
-              <div className="text-right">
-                <Label>Active days</Label>
-                <p className="font-grotesk text-3xl text-[#ccff00]">{activities.length}</p>
-              </div>
-            </div>
-            <div className="grid flex-1 grid-cols-3 gap-2 overflow-y-auto py-4 md:grid-cols-4 lg:grid-cols-6">
-              {months.map((month, mIdx) => {
-                const daysInMonth = new Date(year, mIdx + 1, 0).getDate();
-                const runCount = activities.filter((a) => new Date(a.start_date_local).getMonth() === mIdx).length;
-                const hasRuns = runCount > 0;
+            <StatBody bold="china" eyebrow="Total distance" unit="kilometers" unitInline
+              value={<div data-zoom><span data-count={s.totalKm} data-decimals="1">0</span></div>}>
+              {(() => {
+                const a = pickDistanceAnalogy(s.totalKm);
+                const done = a.times >= 1;
+                const isWall = a.label === "Great Wall of China";
                 return (
-                  <div key={month} className={`group rounded-xl border p-2 transition-colors duration-300 ${hasRuns ? "border-[#ccff00]/25 hover:border-[#ccff00]/70" : "border-white/[0.06]"} bg-white/[0.02]`}>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className={`font-grotesk text-sm uppercase ${hasRuns ? "text-[#ccff00]" : "text-white/30"}`}>{month}</span>
-                      <span className="rounded bg-black/40 px-1 font-mono text-[9px] text-white/50">{runCount}</span>
-                    </div>
-                    <div className="grid grid-cols-7 gap-[2px]">
-                      {[...Array(daysInMonth)].map((_, dIdx) => {
-                        const dateStr = `${year}-${String(mIdx + 1).padStart(2, "0")}-${String(dIdx + 1).padStart(2, "0")}`;
-                        const isRunDay = s.runDates.has(dateStr);
-                        return (
-                          <div
-                            key={dIdx}
-                            className={`aspect-square rounded-[2px] transition-all duration-300 ${
-                              isRunDay ? "bg-[#ccff00] shadow-[0_0_4px_#ccff00]" : "bg-white/[0.06] group-hover:bg-white/10"
-                            }`}
-                            title={dateStr}
-                          />
-                        );
-                      })}
+                  <div>
+                    <p className="font-ink text-xl leading-tight text-[#5B1A0E] md:text-2xl">
+                      Your runs, measured against {isWall ? "the Great Wall" : a.label}.
+                    </p>
+                    <p className="mt-2 font-ink leading-[0.95] text-[#5B1A0E]">
+                      <span className="text-6xl md:text-7xl">
+                        {done ? (
+                          <span data-count={a.times} data-decimals="1" data-suffix="×">0</span>
+                        ) : (
+                          <span data-count={a.pct} data-suffix="%">0</span>
+                        )}
+                      </span>{" "}
+                      <span className="text-4xl md:text-5xl" style={{ fontFamily: "'Condiment', cursive" }}>
+                        {isWall ? "of the wall" : done ? "smashed" : "there"}
+                      </span>
+                    </p>
+                    <p className="mt-3 font-mono text-sm font-bold text-[#5B1A0E]">
+                      That's how far your total running distance would take you along {isWall ? "the Wall" : a.label}.
+                    </p>
+                    <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-black/10">
+                      <div
+                        className="h-full rounded-full bg-[#5B1A0E]"
+                        data-grow={Math.min(100, a.pct)}
+                        style={{ width: `${Math.min(100, a.pct)}%` }}
+                      />
                     </div>
                   </div>
                 );
-              })}
-            </div>
-            <div className="mx-auto flex w-fit items-center gap-6 rounded-full border border-white/[0.07] bg-white/[0.02] px-5 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">
-              <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-white/10" /> rest day</span>
-              <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-[#ccff00]" /> run day</span>
-            </div>
+              })()}
+            </StatBody>
           </Card>
 
-          {/* 10-12 · TOP 3 LONGEST RUNS */}
-          {s.topLongestRuns.map((run: any, index: number) => {
-            const accents = ["#ff4d8d", "#5b8cff", "#ff9838"];
-            const medals = ["👑", "🥈", "🥉"];
-            return (
-              <Card key={run.id} index={10 + index} label={`Greatest runs · #${index + 1}`} bold={(["maroon", "sky", "yellow"] as const)[index]}>
-                <div className="flex items-center justify-between">
-                  <span className="text-5xl">{medals[index]}</span>
-                  <span className="font-grotesk text-5xl text-white/10">#{index + 1}</span>
+          {/* 3 · TIME — Fight Club scene: soap-pink palette, poster backdrop
+              (landscape art, so the card runs a touch wider than the standard) */}
+          <Card
+            index={3}
+            label="Time on feet"
+            bold="grunge"
+            bgImage="/fight-club.png"
+            bgOpacity={0.55}
+            washOpacity={0.3}
+            className="w-[min(92vw,620px)]"
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* soap-pink glow, off-center so the numbers get a spotlight */}
+              <div
+                className="absolute left-[4%] top-[5%] h-28 w-28 rounded-full"
+                style={{ background: "radial-gradient(circle, #C33B6E 0%, #C33B6E 30%, rgba(195,59,110,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+              />
+              {/* bottom fade back into the tar-black card so text lands on calm ground */}
+              <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(23,10,16,0.72), transparent)" }} />
+            </div>
+            <StatBody bold="grunge" eyebrow="Time on feet" unit="on your feet" unitInline
+              value={
+                <div data-zoom className="flex items-baseline gap-3">
+                  <span data-count={Math.floor(s.totalMinutes / 60)}>0</span>
+                  <span className="font-mono text-2xl tracking-[0.2em] text-[#F9E6EE]/50 md:text-3xl">h</span>
+                  <span>{s.totalMinutes % 60}</span>
+                  <span className="font-mono text-2xl tracking-[0.2em] text-[#F9E6EE]/50 md:text-3xl">m</span>
                 </div>
-                <div className="mt-6">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/40">
-                    {new Date(run.start_date).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}
-                  </p>
-                  <h3 className="mt-2 line-clamp-3 font-grotesk text-3xl uppercase leading-tight text-white">"{run.name}"</h3>
-                </div>
-                <div className="mt-6 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5">
-                  <p className="font-grotesk text-5xl text-white">
-                    {(run.distance / 1000).toFixed(1)} <span className="text-xl text-white/40">km</span>
-                  </p>
-                  <div className="mt-3 flex justify-between border-t border-white/[0.07] pt-3 font-mono text-xs text-white/50">
-                    <span>time <span className="text-white">{(run.moving_time / 60).toFixed(0)} min</span></span>
-                    <span>pace <span className="text-white">{fmtPace((run.moving_time / 60) / (run.distance / 1000))} /km</span></span>
-                  </div>
-                </div>
-                <p className="mt-5 font-condiment text-2xl text-white/60">
-                  {index === 0 ? "the absolute limit — further than ever before."
-                    : index === 1 ? "so close to the top. a massive effort."
-                    : "a run to remember. pure endurance."}
+              }>
+              <div>
+                <p className="font-ink text-xl font-bold leading-tight text-[#F9E6EE] md:text-2xl">
+                  You spent {Math.floor(s.totalMinutes / 60)} hours on your feet.
                 </p>
-              </Card>
-            );
-          })}
-
-          {/* 13 · ELEVATION — Option B (bold: mint) */}
-          <Card index={13} label="Vertical limit" bold="mint" fill>
-            <StatBody bold="mint" eyebrow="Total elevation gain" unit="meters climbed"
-              value={<><span data-count={s.elevation}>0</span><span className="text-[0.45em] text-[#0E2A22]/45">m</span></>}>
-              <div className="flex items-start gap-4">
-                <span className="text-4xl md:text-5xl">🧗</span>
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.25em] text-[#2C5E4E]">Qutub Minar climbs</p>
-                  <p className="mt-2 font-grotesk text-3xl leading-none text-[#0E2A22] md:text-4xl">
-                    {(s.elevation / 73).toFixed(1)}×{" "}
-                    <span className="font-condiment text-2xl text-[#2C5E4E] md:text-3xl">the tower</span>
-                  </p>
-                  <p className="mt-2 font-mono text-sm text-[#0E2A22]/75">
-                    You gained {s.elevation.toLocaleString()} m of vertical this year.
-                  </p>
-                </div>
+                <p className="mt-2 font-ink leading-[0.95] text-[#F9E6EE]">
+                  <span className="text-6xl md:text-7xl">
+                    <span data-count={s.totalMinutes / 139} data-decimals="1" data-suffix="×">0</span>
+                  </span>{" "}
+                  <span className="text-4xl md:text-5xl" style={{ fontFamily: "'Condiment', cursive" }}>
+                    movies deep into Fight Club
+                  </span>
+                </p>
+                <p className="mt-3 font-mono text-sm font-bold text-[#F9E6EE]">
+                  The first rule of Fight Club? Apparently, you never stop running.
+                </p>
               </div>
             </StatBody>
           </Card>
 
-          {/* 14 · BODY */}
-          <Card index={14} label="The engine" bold="red">
-            <Label>Your body did this</Label>
-            <div className="mt-4 text-center text-6xl">🫀</div>
-            <div className="mt-6 space-y-4">
-              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 text-center">
-                <Label>Heart beats</Label>
-                <p className="mt-1 font-grotesk text-4xl text-white">~<span data-count={s.beats}>0</span></p>
+          {/* 4 · CALORIES — Pizza parlor scene: charcoal card, the art's own
+              red/amber glowing through (sampled from pizza-run.png) */}
+          <Card
+            index={4}
+            label="Energy"
+            bold="oven"
+            bgImage="/pizza-run.png"
+            bgOpacity={0.55}
+            washOpacity={0.35}
+            className="w-[min(92vw,620px)]"
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* oven-light amber glow, off-center */}
+              <div
+                className="absolute right-[8%] top-[6%] h-28 w-28 rounded-full"
+                style={{ background: "radial-gradient(circle, #FCB230 0%, #FCB230 30%, rgba(252,178,48,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+              />
+              {/* bottom fade back into charcoal so the support line has calm ground */}
+              <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(28,18,20,0.72), transparent)" }} />
+            </div>
+            <StatBody bold="oven" eyebrow="Energy burned" unit="calories" unitInline
+              value={
+                <div data-zoom><span data-count={s.calories}>0</span></div>
+              }>
+              <div>
+                <p className="font-ink text-xl font-bold leading-tight text-[#FFF3E2] md:text-2xl">
+                  <span data-count={Math.floor(s.calories / (285 * 8))}>0</span> pizzas' worth of calories.
+                </p>
+                <p className="mt-2 font-ink leading-[0.95] text-[#FFF3E2]">
+                  <span className="text-6xl md:text-7xl">
+                    <span data-count={s.calories / 285} data-decimals="0">0</span>
+                  </span>{" "}
+                  <span className="text-4xl md:text-5xl" style={{ fontFamily: "'Condiment', cursive" }}>
+                    slices earned
+                  </span>
+                </p>
+                <p className="mt-3 font-mono text-sm font-bold text-[#FFF3E2]">
+                  We know what you're thinking.
+                </p>
               </div>
-              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 text-center">
-                <Label>Steps taken</Label>
-                <p className="mt-1 font-grotesk text-4xl text-[#ff4d6d]">~<span data-count={s.steps}>0</span></p>
+            </StatBody>
+          </Card>
+
+          {/* 5 · LONGEST RUN — Hannibal's Alps scene: slate card, dawn gold
+              from the art; exact copy per the write-up */}
+          <Card
+            index={5}
+            label="Longest run"
+            bold="alps"
+            bgImage="/hannibal-alpine.png"
+            bgOpacity={0.55}
+            washOpacity={0.35}
+            className="w-[min(92vw,620px)]"
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* dawn gold over the pass, off-center */}
+              <div
+                className="absolute right-[6%] top-[4%] h-32 w-32 rounded-full"
+                style={{ background: "radial-gradient(circle, #FCA850 0%, #FCA850 32%, rgba(252,168,80,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+              />
+              {/* valley fog in slate, easing the support line down */}
+              <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(38,34,44,0.72), transparent)" }} />
+              {/* drifting snow */}
+              <AlpineSnow />
+            </div>
+            <StatBody bold="alps" eyebrow="Your longest run" unit="kilometers" unitInline
+              value={<div data-zoom><span data-count={longestKm} data-decimals="1">0</span></div>}>
+              <div>
+                <p className="font-mono text-xs font-bold uppercase tracking-[0.3em] text-[#FCA850]">The Hannibal test</p>
+                <p className="mt-2 font-ink text-4xl leading-tight text-[#F5EFE6] md:text-5xl">
+                  Alpine-level determination
+                </p>
+                <p className="mt-3 font-mono text-sm font-bold text-[#F5EFE6]">
+                  You didn't bring elephants. You brought endurance.
+                </p>
+              </div>
+            </StatBody>
+          </Card>
+
+          {/* 6 · FASTEST — Savanna scene: warm dusk card, cheetah art glowing
+              through; the fastest pace of the year */}
+          <Card
+            index={6}
+            label="Fastest run"
+            bold="savanna"
+            bgImage="/Cheetah-Sprint.png"
+            bgOpacity={0.55}
+            washOpacity={0.35}
+            className="w-[min(92vw,620px)]"
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* sunset-coral glow, like the last golden hour light */}
+              <div
+                className="absolute right-[5%] top-[5%] h-32 w-32 rounded-full"
+                style={{ background: "radial-gradient(circle, #E8825A 0%, #E8825A 30%, rgba(232,130,90,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+              />
+              {/* dusk haze rising so the tagline lands on calm ground */}
+              <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(31,21,10,0.72), transparent)" }} />
+            </div>
+            <StatBody bold="savanna" eyebrow="Your fastest pace" unit="min/km" unitInline
+              value={<div data-zoom>{s.fastest ? fmtPace(16.666666666667 / s.fastest.average_speed) : "--:--"}</div>}>
+              <div>
+                <p className="font-mono text-xs font-bold uppercase tracking-[0.3em] text-[#E8825A]">The Predator index</p>
+                <p className="mt-2 font-ink text-4xl leading-tight text-[#FFEBCF] md:text-5xl">
+                  Cheetah Mode: Activated
+                </p>
+                <p className="mt-3 font-mono text-sm font-bold text-[#FFEBCF]">
+                  <span data-count={s.fastest ? +(s.fastest.average_speed * 3.6).toFixed(1) : 0} data-decimals="1">0</span> km/h. The savannah better watch out.
+                </p>
+              </div>
+            </StatBody>
+          </Card>
+
+          {/* 7 · YEAR IN PIXELS — the classic monthly day-grid, navy & compact:
+              one tiny cell per month, one glowing pixel per run day */}
+          <Card
+            index={7}
+            label="Year in pixels"
+            bold="navy"
+            className="w-[min(92vw,720px)] md:!h-[min(72vh,540px)]"
+          >
+            {(() => {
+              const year = runActivities[0] ? new Date(runActivities[0].start_date_local).getFullYear() : new Date().getFullYear();
+              const runDates: Set<string> = (s as any).runDates || new Set();
+              return (
+                <div className="flex flex-1 flex-col">
+                  <div className="flex items-start justify-between text-center sm:text-left">
+                    <div>
+                      <Label>Level progress</Label>
+                      <h2 className="mt-1 font-grotesk text-3xl uppercase leading-none text-white md:text-4xl">
+                        Year in pixels <span className="ml-1">👾</span>
+                      </h2>
+                      <p className="mt-1.5 font-mono text-xs text-white/50">12 months. {runActivities.length} active days. A whole new you.</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/50">Active days</p>
+                      <p className="mt-1 font-grotesk text-4xl leading-none text-[#ccff00] md:text-5xl">
+                        <span data-count={runActivities.length}>0</span>
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs text-white/50">/ 365</p>
+                    </div>
+                  </div>
+                  <div className="mt-6 grid flex-1 grid-cols-4 content-center gap-2.5 sm:grid-cols-6 md:gap-3">
+                    {months.map((month, mIdx) => {
+                      const daysInMonth = new Date(year, mIdx + 1, 0).getDate();
+                      const runCount = runActivities.filter((a) => new Date(a.start_date_local).getMonth() === mIdx).length;
+                      return (
+                        <div key={month} className={`rounded-xl border p-2.5 transition-colors ${
+                          runCount > 0 ? "border-[#ccff00]/25 bg-white/[0.05]" : "border-white/[0.05] bg-white/[0.02]"
+                        }`}>
+                          <div className="flex items-center justify-between">
+                            <span className={`font-mono text-[10px] font-bold uppercase ${runCount > 0 ? "text-[#ccff00]" : "text-white/35"}`}>{month}</span>
+                            <span className="font-mono text-[10px] text-white/40">{runCount}</span>
+                          </div>
+                          <div className="mt-2 grid grid-cols-7 gap-[3px]">
+                            {Array.from({ length: daysInMonth }, (_, dIdx) => {
+                              const dateStr = `${year}-${String(mIdx + 1).padStart(2, "0")}-${String(dIdx + 1).padStart(2, "0")}`;
+                              const isRunDay = runDates.has(dateStr);
+                              return (
+                                <span
+                                  key={dIdx}
+                                  title={dateStr}
+                                  className={`aspect-square rounded-[2px] ${isRunDay ? "bg-[#ccff00] shadow-[0_0_5px_#ccff00]" : "bg-white/[0.09]"}`}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+          </Card>
+
+          {/* 8 · THE ENGINE — Heartbeat scene: crimson art glowing through;
+              same copy as before, now on the artwork */}
+          <Card
+            index={8}
+            label="The engine"
+            bold="pulse"
+            bgImage="/Heart-Engine.png"
+            bgOpacity={0.55}
+            washOpacity={0.4}
+            className="w-[min(92vw,620px)]"
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {/* coral pulse glow, off-center like the art's highlights */}
+              <div
+                className="absolute right-[8%] top-[5%] h-28 w-28 rounded-full"
+                style={{ background: "radial-gradient(circle, #FB723C 0%, #FB723C 30%, rgba(251,114,60,0.3) 52%, transparent 70%)", opacity: 0.4, filter: "blur(2px)" }}
+              />
+              {/* bottom fade back into the deep crimson for calm ground */}
+              <div className="absolute inset-x-0 bottom-0 h-1/3" style={{ background: "linear-gradient(to top, rgba(74,10,20,0.72), transparent)" }} />
+            </div>
+            <p className="relative z-10 font-mono text-sm font-bold uppercase tracking-[0.3em] text-[#FFDFE3]" style={{ textShadow: "0 1px 2px rgba(0,0,0,0.45)" }}>
+              Your body did this
+            </p>
+            <div className="relative z-10 mt-8 flex flex-col justify-center gap-6">
+              <div className="rounded-2xl border p-5 text-center" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em] text-[#FB723C]">Heart beats</p>
+                <p className="mt-2 font-grotesk text-5xl leading-none text-[#FFDFE3]">~<span data-count={s.beats}>0</span></p>
+              </div>
+              <div className="rounded-2xl border p-5 text-center" style={{ background: "var(--panel)", borderColor: "var(--panel-brd)" }}>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em] text-[#FB723C]">Steps taken</p>
+                <p className="mt-2 font-grotesk text-5xl leading-none text-[#FFDFE3]">~<span data-count={s.steps}>0</span></p>
               </div>
             </div>
           </Card>
 
-          {/* 15 · HALL OF FAME */}
-          <Card index={15} label="Hall of fame" bold="maroon" wide>
+          {/* 9 · HALL OF FAME */}
+          <Card
+            index={9}
+            label="Hall of fame"
+            bold="maroon"
+            wide
+            bgImage="/hall-of-fame.png"
+            bgOpacity={0.42}
+            washOpacity={0.3}
+          >
             <div className="text-center">
               <h2 className="font-grotesk text-4xl uppercase text-white">Hall of Fame</h2>
               <p className="mt-1 font-mono text-xs text-white/40">every drop of sweat, every kilometer, every streak.</p>
@@ -801,12 +895,22 @@ const Wrap = () => {
             </div>
           </Card>
 
-          {/* 16 · THE NUMBERS */}
-          <Card index={16} label="The numbers" bold="emerald" wide>
+          {/* 10 · THE NUMBERS — misty mountain valley artwork glowing through;
+              unchanged copy, now with jugnoo drifting up through the fog */}
+          <Card
+            index={10}
+            label="The numbers"
+            bold="emerald"
+            wide
+            bgImage="/Misty-Mountain-Valley.png"
+            bgOpacity={0.7}
+            washOpacity={0.5}
+          >
+            <Fireflies />
             <div className="text-center">
               <Label>Not just kilometers. Not just calories.</Label>
               <p className="mt-4 font-grotesk text-[80px] leading-none text-white sm:text-[130px] md:text-[170px]">
-                <span data-count={activities.length}>0</span>
+                <span data-count={runActivities.length}>0</span>
               </p>
               <p className="font-condiment text-4xl text-[#FFB84D] md:text-5xl">moments you chose yourself.</p>
             </div>
@@ -824,49 +928,17 @@ const Wrap = () => {
             </div>
           </Card>
 
-          {/* 17 · MOST EPIC RUN */}
-          <Card index={17} label="Most epic run" accent="#FFB84D" wide className="!p-0">
-            <div className="absolute inset-0">
-              {s.topLongestRuns[0]?.map?.summary_polyline && (
-                <div className="absolute inset-0 opacity-85 transition-opacity duration-700 hover:opacity-100">
-                  <RunMapViz activity={s.topLongestRuns[0]} />
-                </div>
-              )}
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#141317]/90 via-transparent to-[#0e0d12]" />
-            </div>
-            <div className="relative z-10 px-8 pt-4 md:px-10">
-              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.3em]">
-                <span className="text-[#FFB84D]">/ 17</span>
-                <span className="text-white/50">Most epic run · the path where you pushed your limits</span>
-              </div>
-            </div>
-            <div className="relative z-10 mt-auto px-8 pb-8 md:px-10">
-              <div className="mb-4 flex flex-wrap gap-2">
-                {[
-                  { l: "Activity", v: s.topLongestRuns[0]?.name || "Run", c: "text-white" },
-                  { l: "Distance", v: `${(s.topLongestRuns[0]?.distance / 1000).toFixed(2)} km`, c: "text-[#4cc9f0]" },
-                  { l: "Time", v: `${(s.topLongestRuns[0]?.moving_time / 60).toFixed(0)} min`, c: "text-[#ff4d8d]" },
-                  { l: "Pace", v: `${fmtPace((s.topLongestRuns[0]?.moving_time / 60) / (s.topLongestRuns[0]?.distance / 1000))} /km`, c: "text-[#ccff00]" },
-                  { l: "Elevation", v: `+${s.topLongestRuns[0]?.total_elevation_gain} m`, c: "text-[#c084fc]" },
-                ].map((chip) => (
-                  <div key={chip.l} className="min-w-[90px] flex-1 rounded-xl border border-white/10 bg-black/50 p-2.5 backdrop-blur-md">
-                    <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">{chip.l}</p>
-                    <p className={`truncate font-mono text-sm font-bold ${chip.c}`}>{chip.v}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="rounded-full bg-[#FFB84D] p-2 text-black">
-                  <MapPin className="h-5 w-5" />
-                </div>
-                <h2 className="font-grotesk text-3xl uppercase text-white md:text-5xl">{s.city}</h2>
-                <p className="font-condiment text-3xl text-[#FFB84D]">you left your mark.</p>
-              </div>
-            </div>
-          </Card>
-
-          {/* 18 · CLUB */}
-          <Card index={18} label="The family" bold="navy">
+          {/* 11 · CLUB — night-sky club artwork glowing through, with the
+              occasional shooting star streaking past */}
+          <Card
+            index={11}
+            label="The family"
+            bold="navy"
+            bgImage="/club-bg.png"
+            bgOpacity={0.65}
+            washOpacity={0.5}
+          >
+            <ShootingStars />
             {clubs.length > 0 ? (
               <div className="text-center">
                 <Crown className="mx-auto h-12 w-12 text-[#FFB84D]" />
@@ -887,88 +959,76 @@ const Wrap = () => {
             )}
           </Card>
 
-          {/* 19 · ANIMAL PERSONALITY */}
-          <Card index={19} label="Running soul" bold="sky" wide>
-            <div className="grid flex-1 grid-cols-1 items-center gap-8 md:grid-cols-2">
-              <div className="relative mx-auto max-w-[260px]">
-                <div className="absolute inset-0 rounded-full bg-[#FFB84D]/10 blur-[70px]" />
+          {/* 12 · RUNNING SOUL — rainy jungle, one verdict: sticker + name,
+              nothing else */}
+          <Card
+            index={12}
+            label="Running soul"
+            bold="jungle"
+            bgImage="/Rainy-Jungle.png"
+            bgOpacity={0.65}
+            washOpacity={0.4}
+            className="w-[min(90vw,520px)] md:!h-[min(74vh,560px)]"
+          >
+            <div className="flex flex-1 flex-col items-center justify-center text-center">
+              <div className="relative">
+                <div className="absolute inset-0 rounded-full bg-[#7FB069]/15 blur-[50px]" />
                 <img
                   src={s.animal.image}
                   alt={s.animal.animal}
-                  className="relative w-full object-contain drop-shadow-2xl transition-transform duration-700 hover:scale-105"
+                  className="relative h-40 object-contain drop-shadow-2xl transition-transform duration-700 hover:scale-105"
                   onError={(e) => {
                     e.currentTarget.src = `https://placehold.co/800x800/1a1a1a/ffffff/png?text=${s.animal.animal.replace(/ /g, "+")}`;
                   }}
                 />
               </div>
-              <div className="space-y-5">
-                <div>
-                  <Label>Rare species detected</Label>
-                  <h3 className="mt-1 font-grotesk text-5xl uppercase leading-none text-white">{s.animal.name}</h3>
-                  <p className="mt-2 font-condiment text-2xl text-[#FFB84D]">"{s.animal.desc}"</p>
-                </div>
-                <div className="space-y-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-white/50">
-                    Habitat: <span className="text-white">{animalStats.habitat}</span>
-                  </div>
-                  {[
-                    { label: "Speed", val: animalStats.speed, col: "#4cc9f0" },
-                    { label: "Stamina", val: animalStats.stamina, col: "#f5c518" },
-                    { label: "Spirit", val: animalStats.spirit, col: "#ff4d8d" },
-                  ].map((b) => (
-                    <div key={b.label} className="space-y-1">
-                      <div className="flex justify-between font-mono text-[10px] uppercase tracking-widest text-white/50">
-                        <span>{b.label}</span><span>{b.val}%</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-white/[0.07]">
-                        <div className="h-full rounded-full" data-grow={b.val} style={{ width: `${b.val}%`, background: b.col, boxShadow: `0 0 8px ${b.col}66` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-5 gap-2">
-              {[
-                { icon: "🦅", name: "FALCON", req: "< 4:30/km" },
-                { icon: "🐆", name: "CHEETAH", req: "< 5:30/km" },
-                { icon: "🐺", name: "WOLF", req: "< 6:30/km" },
-                { icon: "🐕", name: "DOG", req: "< 7:30/km" },
-                { icon: "🐢", name: "TURTLE", req: "Any pace" },
-              ].map((tier) => (
-                <div key={tier.name} className={`rounded-xl border p-2 text-center transition-all ${
-                  s.animal.animal.toUpperCase().includes(tier.name)
-                    ? "border-black/40 bg-black/[0.07]"
-                    : "border-white/[0.06] bg-white/[0.02] opacity-40 hover:opacity-80"
-                }`}>
-                  <div className="text-xl">{tier.icon}</div>
-                  <h4 className="font-grotesk text-xs uppercase text-white/80">{tier.name}</h4>
-                  <p className="font-mono text-[8px] uppercase text-white/40">{tier.req}</p>
-                </div>
-              ))}
+              <p className="mt-9 font-mono text-[11px] uppercase tracking-[0.3em] text-white/60">
+                According to your performance, you are
+              </p>
+              <h3 className="mt-3 font-grotesk text-5xl uppercase leading-none text-white md:text-6xl">
+                {s.animal.name}
+              </h3>
+              <p className="mt-4 font-condiment text-2xl text-[#7FB069]">"{s.animal.desc}"</p>
             </div>
           </Card>
 
-          {/* 20 · FINALE — Option B (bold: lavender) */}
-          <Card index={20} label="The finale" bold="lavender" wide>
-            <div className="relative text-center">
-              <p className="font-mono text-xs uppercase tracking-[0.35em] text-[#4A3C7A]">2025 was just the beginning</p>
-              <h2 className="mt-4 font-grotesk text-7xl uppercase text-[#221A3A] sm:text-8xl md:text-9xl">2026?</h2>
-              <p className="mt-2 font-condiment text-5xl text-[#4A3C7A] md:text-6xl">that's your year.</p>
-              <p className="mt-6 font-mono text-xs uppercase tracking-[0.3em] text-[#221A3A]/60">See you on the road, champion.</p>
-              <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-                <Link
-                  to="/cards"
-                  className="rounded-full bg-[#221A3A] px-8 py-3 font-mono text-xs uppercase tracking-[0.25em] text-[#D6CCF5] transition-transform hover:scale-105 active:scale-95"
-                >
-                  Checkout your card →
-                </Link>
-                <button
-                  onClick={() => goTo(0)}
-                  className="flex items-center gap-2 rounded-full border border-[#221A3A]/25 px-6 py-3 font-mono text-xs uppercase tracking-[0.25em] text-[#221A3A]/70 transition-colors hover:border-[#221A3A] hover:text-[#221A3A]"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" /> Replay
-                </button>
+          {/* 13 · FINALE — compact lavender close: copy left, OOB mascot right */}
+          <Card
+            index={13}
+            label="The finale"
+            bold="lavender"
+            className="w-[min(92vw,640px)] !overflow-visible md:!h-[min(72vh,540px)]"
+          >
+            <div className="relative grid flex-1 grid-cols-1 items-center gap-3 md:grid-cols-[1.1fr_0.9fr]">
+              <div className="relative z-10 text-left">
+                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#4A3C7A]">2025 was just the beginning</p>
+                <h2 className="mt-2.5 font-grotesk text-6xl uppercase leading-[0.9] text-[#221A3A] md:text-7xl">2026?</h2>
+                <p className="mt-1.5 font-condiment text-4xl text-[#4A3C7A] md:text-5xl">that's your year.</p>
+                <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.3em] text-[#221A3A]/60">See you on the road, champion.</p>
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Link
+                    to="/cards"
+                    className="rounded-full bg-[#221A3A] px-7 py-2.5 font-mono text-[11px] uppercase tracking-[0.25em] text-[#D6CCF5] transition-transform hover:scale-105 active:scale-95"
+                  >
+                    Checkout your card →
+                  </Link>
+                  <button
+                    onClick={() => goTo(0)}
+                    className="flex items-center gap-2 rounded-full border border-[#221A3A]/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.25em] text-[#221A3A]/70 transition-colors hover:border-[#221A3A] hover:text-[#221A3A]"
+                  >
+                    <RotateCcw className="h-3 w-3" /> Replay
+                  </button>
+                </div>
+              </div>
+              <div className="relative min-h-[180px] md:min-h-[300px]">
+                <div className="absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFB84D]/25 blur-[60px]" />
+                <img
+                  src="/oob-mascot-runner.png"
+                  alt="Runner mascot charging into the new year"
+                  loading="lazy"
+                  className="absolute -top-12 right-[-2.5rem] z-10 w-[300px] max-w-none rotate-2 select-none md:-top-16 md:w-[380px]"
+                  style={{ ...OOB_FEATHER, filter: OOB_SHADOW }}
+                />
               </div>
             </div>
           </Card>

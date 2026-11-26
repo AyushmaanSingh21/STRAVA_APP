@@ -1,27 +1,54 @@
 import { useEffect, useState, useRef } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import html2canvas from "html2canvas";
 import Navigation from "@/components/Navigation";
-import { getAthleteProfile, getActivities } from "../services/stravaAPI";
-import { 
-  calculateTotalDistance, 
-  calculateTotalTime, 
-  getAveragePace,
-  findPersonalRecords 
-} from "../utils/dataProcessor";
+import Starfield from "@/components/Starfield";
+import { getAthleteProfile, getActivities, getActivitiesByRange } from "../services/stravaAPI";
+import { isDumpMode, getDumpData } from "@/services/dumpAPI";
+import {
+  computePeriodStats,
+  filterByMonth,
+  latestActiveMonth,
+  monthBounds,
+  monthLabel,
+  toMonthKey,
+} from "../utils/periodStats";
 import { assignAnimal } from "../utils/animalPersonality";
 import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
 
-const Cards = () => {
+// Stat numbers tick up once the card mounts (~0.9s, cubic ease-out).
+const useCountUp = (end: number, on: boolean, duration = 900) => {
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    if (!on || end === 0) { setVal(on ? end : 0); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / duration);
+      setVal(Math.round(end * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [on, end, duration]);
+  return val;
+};
+
+const Cards = ({ monthly = false }: { monthly?: boolean }) => {
+  const { month: monthParam } = useParams();
+  const navigate = useNavigate();
   const cardRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [resolvedMonth, setResolvedMonth] = useState<string>("");
   const [cardData, setCardData] = useState<{
     name: string;
     username: string;
     profilePhoto?: string;
     originalProfilePhoto?: string;
+    badge: string;
     totalDistance: number;
     totalRuns: number;
     totalTime: number;
@@ -36,6 +63,26 @@ const Cards = () => {
   
   // State to manage which image source to display
   const [displayImage, setDisplayImage] = useState<string | undefined>(undefined);
+
+  // Card mount animation: everything pops/staggers in once data is ready.
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (loading || !cardData) return;
+    const t = setTimeout(() => setOn(true), 80);
+    return () => clearTimeout(t);
+  }, [loading, cardData]);
+
+  // Monthly card opened without a param: rewrite the URL to the resolved
+  // month so refresh/share always lands on the same month.
+  useEffect(() => {
+    if (!monthly || (monthParam && monthParam !== "__latest") || !resolvedMonth) return;
+    if (!loading) navigate(`/cards/monthly/${resolvedMonth}`, { replace: true });
+  }, [monthly, monthParam, resolvedMonth, loading, navigate]);
+
+  const runsCount = useCountUp(cardData?.totalRuns ?? 0, on);
+  const distCount = useCountUp(cardData?.totalDistance ?? 0, on);
+  const calsCount = useCountUp(cardData?.calories ?? 0, on);
+  const minsCount = useCountUp(cardData?.totalMinutes ?? 0, on);
 
   // Helper function to get proxied image URL
   const getProxiedImageUrl = (url: string): string => {
@@ -73,118 +120,127 @@ const Cards = () => {
         setLoading(true);
         setError(null);
 
-        if (isMockMode()) {
-          const mockProfile = getMockProfile();
-          const mockActs = getMockActivities();
-          const totalDistance = calculateTotalDistance(mockActs);
-          const avgPaceNum = getAveragePace(mockActs);
-          const totalMinutes = Math.round(mockActs.reduce((acc, c) => acc + c.moving_time, 0) / 60);
-          const fastest = [...mockActs].sort((a, b) => b.average_speed - a.average_speed)[0];
-          const longest = Math.max(...mockActs.map((a) => a.distance)) / 1000;
-          const morningRuns = mockActs.filter((a) => new Date(a.start_date_local).getHours() >= 5 && new Date(a.start_date_local).getHours() < 11).length;
-          const eveningRuns = mockActs.filter((a) => new Date(a.start_date_local).getHours() >= 17 && new Date(a.start_date_local).getHours() < 22).length;
+        // Shared builder — every stat flows through computePeriodStats so the
+        // card is run-only by construction (Walk/Ride can never leak in).
+        const buildStats = (
+          acts: any[],
+          person: { name: string; username: string; photo?: string },
+          animalWeeklyKm: number,
+          badge: string,
+          emptyLabel: string
+        ) => {
+          const ps = computePeriodStats(acts);
+          if (!ps) {
+            throw new Error(`No runs found for ${emptyLabel}. Run more, come back!`);
+          }
+          const fastestPaceVal = ps.fastest ? (16.666666666667 / (ps.fastest.average_speed || 1)) : 0;
+          const animal = assignAnimal(ps.avgPace ?? 10, animalWeeklyKm);
+          return {
+            name: person.name || "Runner",
+            username: person.username || "athlete",
+            profilePhoto: person.photo,
+            originalProfilePhoto: person.photo,
+            badge,
+            totalDistance: Math.round(ps.totalKm),
+            totalRuns: ps.count,
+            totalTime: ps.totalMinutes,
+            totalMinutes: ps.totalMinutes,
+            avgPace: ps.avgPace ? formatPace(ps.avgPace) : "-",
+            topGenre: "Runner",
+            calories: ps.calories,
+            fastestPace: fastestPaceVal ? formatPace(fastestPaceVal) : "-",
+            longestRun: ps.longest ? parseFloat((ps.longest.distance / 1000).toFixed(1)) : 0,
+            animal,
+          };
+        };
 
-          setCardData({
-            name: `${mockProfile.firstname} ${mockProfile.lastname}`.trim(),
-            username: mockProfile.username,
-            profilePhoto: "",
-            originalProfilePhoto: "",
-            totalDistance: Math.round(totalDistance),
-            totalRuns: mockActs.length,
-            totalTime: Math.round(calculateTotalTime(mockActs)),
-            totalMinutes,
-            avgPace: formatPace(avgPaceNum),
-            topGenre: morningRuns > eveningRuns ? "Morning Runner" : "Evening Warrior",
-            calories: Math.round(mockActs.reduce((acc, c) => acc + c.calories, 0)),
-            fastestPace: fastest ? formatPace(16.666666666667 / fastest.average_speed) : "-",
-            longestRun: parseFloat(longest.toFixed(1)),
-            animal: null,
-          });
-          setLoading(false);
+        if (monthly) {
+          // ----- MONTHLY CARD: strictly one month of runs -----
+          const param = monthParam ?? "__latest";
+          let acts: any[] = [];
+          let target = param;
+          let person = { name: "Runner", username: "athlete", photo: undefined as string | undefined };
+
+          if (isDumpMode()) {
+            const dump = await getDumpData();
+            const all = dump?.activities ?? [];
+            target = param === "__latest" ? latestActiveMonth(all) ?? toMonthKey(new Date()) : param;
+            acts = filterByMonth(all, target);
+            if (dump?.profile) {
+              person = {
+                name: `${dump.profile.firstname ?? ""} ${dump.profile.lastname ?? ""}`.trim(),
+                username: dump.profile.username || dump.profile.firstname || "athlete",
+                photo: dump.profile.profile || dump.profile.profile_medium,
+              };
+            }
+          } else if (isMockMode()) {
+            const all = getMockActivities();
+            target = param === "__latest" ? latestActiveMonth(all) ?? toMonthKey(new Date()) : param;
+            acts = filterByMonth(all, target);
+            const mp = getMockProfile();
+            person = {
+              name: `${mp.firstname} ${mp.lastname}`.trim(),
+              username: mp.username,
+              photo: undefined,
+            };
+          } else {
+            target = param === "__latest" ? toMonthKey(new Date()) : param;
+            const prof = await getAthleteProfile();
+            if (!prof) throw new Error("Failed to load athlete profile. Please try logging in again.");
+            person = {
+              name: `${prof.firstname ?? ""} ${prof.lastname ?? ""}`.trim(),
+              username: prof.username || prof.firstname || "athlete",
+              photo: prof.profile || prof.profile_medium,
+            };
+            const { after, before } = monthBounds(target);
+            acts = (await getActivitiesByRange(after, before)) || [];
+          }
+
+          setResolvedMonth(target);
+          const [yy, mm] = target.split("-").map(Number);
+          const daysInMonth = new Date(yy, mm, 0).getDate();
+          const monthShort = new Date(yy, mm - 1, 1)
+            .toLocaleString("en-US", { month: "short" })
+            .toUpperCase();
+
+          setCardData(buildStats(acts, person, acts.length ? (acts.reduce((s, a) => s + (a.distance || 0), 0) / 1000) / (daysInMonth / 7) : 0, `#${monthShort} ${yy}`, monthLabel(target)));
+          return;
+        }
+
+        // ----- YEARLY CARD: the full 2025 story -----
+        if (isMockMode()) {
+          const mp = getMockProfile();
+          const mockActs = getMockActivities();
+          setCardData(buildStats(mockActs, { name: `${mp.firstname} ${mp.lastname}`.trim(), username: mp.username }, (() => {
+            const dates = mockActs.map((a) => new Date(a.start_date).getTime());
+            const weeks = Math.max(1, Math.ceil((Math.max(...dates) - Math.min(...dates)) / (7 * 86400000)));
+            return mockActs.reduce((s, a) => s + (a.distance || 0), 0) / 1000 / weeks;
+          })(), "#2025", "2025"));
           return;
         }
 
         const profile = await getAthleteProfile();
-        const activities = await getActivities(1, 200);
-        if (!profile || !activities) throw new Error("Failed to fetch data");
+        const rawActivities = await getActivities(1, 200);
+        if (!profile || !rawActivities) throw new Error("Failed to fetch data");
+        const activities = rawActivities;
 
-        const totalDistance = calculateTotalDistance(activities);
-        const totalTime = calculateTotalTime(activities);
-        const avgPaceNum = getAveragePace(activities);
+        const dates = activities.map((a: any) => new Date(a.start_date).getTime());
+        const diffWeeks = Math.max(1, Math.ceil((Math.max(...dates) - Math.min(...dates)) / (7 * 86400000)));
+        const weeklyKm = activities.reduce((s: number, a: any) => s + (a.distance || 0), 0) / 1000 / diffWeeks;
 
-        // Calculate total minutes directly
-        const totalTimeSeconds = activities.reduce((acc: number, curr: any) => acc + (curr.moving_time || 0), 0);
-        const totalMinutes = Math.round(totalTimeSeconds / 60);
-
-        // Calculate additional stats
-        // Calories
-        const totalCalories = activities.reduce((acc: number, curr: any) => {
-            if (curr.calories) return acc + curr.calories;
-            if (curr.kilojoules) return acc + (curr.kilojoules * 0.239);
-            return acc + ((curr.distance || 0) / 1000 * 60);
-        }, 0);
-
-        // Fastest Run
-        const fastestRunObj = [...activities]
-            .filter((a: any) => a.type === "Run")
-            .sort((a: any, b: any) => (b.average_speed || 0) - (a.average_speed || 0))[0];
-        const fastestPaceVal = fastestRunObj ? (16.666666666667 / (fastestRunObj.average_speed || 1)) : 0;
-
-        // Longest Run
-        const longestRunObj = [...activities]
-            .filter((a: any) => a.type === "Run")
-            .sort((a: any, b: any) => (b.distance || 0) - (a.distance || 0))[0];
-        const longestRunDist = longestRunObj ? (longestRunObj.distance / 1000) : 0;
-
-        // Determine top genre based on time of day
-        const morningRuns = activities.filter((a: any) => {
-          const hour = new Date(a.start_date_local).getHours();
-          return hour >= 5 && hour < 11;
-        }).length;
-        const eveningRuns = activities.filter((a: any) => {
-          const hour = new Date(a.start_date_local).getHours();
-          return hour >= 17 && hour < 22;
-        }).length;
-        
-        let topGenre = "Consistent Runner";
-        if (morningRuns > eveningRuns && morningRuns > activities.length * 0.4) topGenre = "Morning Runner";
-        else if (eveningRuns > activities.length * 0.4) topGenre = "Evening Warrior";
-
-        // Calculate Animal Personality
-        let animal = null;
-        if (activities.length > 0) {
-            const dates = activities.map((a: any) => new Date(a.start_date));
-            const minDate = new Date(Math.min(...dates.map((d: any) => d.getTime())));
-            const maxDate = new Date(Math.max(...dates.map((d: any) => d.getTime())));
-            const diffTime = Math.abs(maxDate.getTime() - minDate.getTime());
-            const diffWeeks = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24 * 7)));
-            const weeklyDist = totalDistance / diffWeeks;
-            animal = assignAnimal(avgPaceNum || 10, weeklyDist);
-        }
-
-        // Get proxied profile photo URL
-        // Prefer high-res profile image, fallback to medium
-        const photoUrl = profile.profile || profile.profile_medium;
-        // We don't set the proxy URL immediately anymore, we let the effect handle the upgrade
-        
-        const stats = {
-          name: `${profile.firstname ?? ""} ${profile.lastname ?? ""}`.trim() || "Runner",
-          username: profile.username || profile.firstname || "athlete",
-          profilePhoto: photoUrl, // Default to original
-          originalProfilePhoto: photoUrl,
-          totalDistance: Math.round(totalDistance),
-          totalRuns: activities.length,
-          totalTime: Math.round(totalTime),
-          totalMinutes,
-          avgPace: avgPaceNum ? formatPace(avgPaceNum) : "-",
-          topGenre,
-          calories: Math.round(totalCalories),
-          fastestPace: fastestPaceVal ? formatPace(fastestPaceVal) : "-",
-          longestRun: parseFloat(longestRunDist.toFixed(1)),
-          animal
-        };
-
-        setCardData(stats);
+        setCardData(
+          buildStats(
+            activities,
+            {
+              name: `${profile.firstname ?? ""} ${profile.lastname ?? ""}`.trim(),
+              username: profile.username || profile.firstname || "athlete",
+              photo: profile.profile || profile.profile_medium,
+            },
+            weeklyKm,
+            "#2025",
+            "2025"
+          )
+        );
       } catch (e: any) {
         setError(e?.message || "Could not load stats");
       } finally {
@@ -192,7 +248,7 @@ const Cards = () => {
       }
     };
     load();
-  }, []);
+  }, [monthly, monthParam]);
 
   function formatPace(paceMinPerKm: number) {
     const minutes = Math.floor(paceMinPerKm);
@@ -216,6 +272,8 @@ const Cards = () => {
             const card = clonedDoc.getElementById('strava-card');
             if (card) {
                 card.style.transform = 'none'; // Remove hover effects
+                // Freeze infinite sparkle animations at their base (perfect) state
+                card.querySelectorAll<HTMLElement>('*').forEach((el) => { el.style.animation = 'none'; });
             }
         }
       });
@@ -224,7 +282,7 @@ const Cards = () => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `strava-wrapped-${(cardData.name || "runner").replace(/\s/g, "-")}.png`;
+        a.download = `runwrapped-${monthly ? resolvedMonth : "2025"}-${(cardData.name || "runner").replace(/\s/g, "-")}.png`;
         a.click();
         URL.revokeObjectURL(url);
       }, "image/png");
@@ -248,6 +306,7 @@ const Cards = () => {
             const card = clonedDoc.getElementById('strava-card');
             if (card) {
                 card.style.transform = 'none';
+                card.querySelectorAll<HTMLElement>('*').forEach((el) => { el.style.animation = 'none'; });
             }
         }
       });
@@ -272,10 +331,12 @@ const Cards = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-[#05040a]">
         <div className="text-center">
-          <div className="text-6xl animate-spin mb-6">🃏</div>
-          <p className="text-white font-bangers text-3xl tracking-widest animate-pulse">DEALING YOUR STATS...</p>
+          <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ dealing</p>
+          <p className="mt-3 font-grotesk text-4xl uppercase text-white">
+            Your card is <span className="font-condiment normal-case text-[#FFB84D]">printing…</span>
+          </p>
         </div>
       </div>
     );
@@ -283,160 +344,197 @@ const Cards = () => {
 
   if (error || !cardData) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-red-400 text-2xl font-bold">{error || "Failed to load data"}</div>
+      <div className="flex min-h-screen items-center justify-center bg-[#05040a] px-6 text-center">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ empty hand</p>
+          <p className="mt-3 font-grotesk text-4xl uppercase text-white">{error || "Failed to load data"}</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black relative overflow-hidden">
-      {/* Animated background - base layer */}
-      <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-purple-900/20 via-black to-black" />
-      
+    <div className="relative min-h-screen overflow-hidden bg-[#05040a]">
+      {/* Deep-space backdrop, same system as Wrap / Recap */}
+      <Starfield className="pointer-events-none absolute inset-0 h-full w-full" density={2.4} />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(142,123,232,0.12),transparent_60%)]" />
+
       {/* Navbar */}
       <Navigation />
 
       {/* Main Content */}
-      <div className="pt-20 pb-16 px-4 relative z-10 min-h-[calc(100vh-80px)] flex flex-col items-center justify-center">
-        
-        {/* Header - Simplified & Centered */}
-        <div className="text-center mb-12 max-w-2xl">
-          <h1 className="text-white font-bangers text-5xl md:text-7xl mb-4 uppercase tracking-wide leading-none">
-            YOUR <span className="bg-gradient-to-r from-[#CCFF00] to-[#00F0FF] bg-clip-text text-transparent">WRAPPED</span> CARD
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-sm flex-col items-center justify-center px-4 pb-10 pt-24">
+
+        {/* Header */}
+        <div className="mb-6 max-w-2xl text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">{monthly ? "/ monthly card" : "/ my card"}</p>
+          <h1 className="mt-3 font-grotesk text-4xl uppercase leading-[0.9] text-white md:text-5xl">
+            Your <span className="font-condiment normal-case tracking-normal text-[#FFB84D]">wrapped</span> card
           </h1>
-          <p className="text-gray-400 text-lg font-fredoka">
-            Ready to share your 2025 story?
-          </p>
         </div>
 
-        {/* Card Container */}
-        <div className="flex flex-col items-center gap-8 w-full max-w-sm">
-            
-            {/* The Card */}
-            <div id="strava-card" ref={cardRef} className="relative w-full aspect-[9/16] bg-[#3a86ff] rounded-[32px] overflow-hidden border-[5px] border-black shadow-[15px_15px_0_#000000] flex flex-col p-5 group hover:scale-[1.02] transition-transform duration-300">
-              
-              {/* Background Pattern */}
-              <div className="absolute inset-0 opacity-10 pointer-events-none" 
-                   style={{ backgroundImage: 'radial-gradient(circle, #000 2px, transparent 2.5px)', backgroundSize: '20px 20px' }}>
-              </div>
+        {/* Card Container — sized by viewport height so the whole card is
+            always on screen; width follows the 9/16 ratio. */}
+        <div
+          className={`flex flex-col items-center gap-6 transition-all duration-700 ease-out ${
+            on ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
+          }`}
+          style={{ width: "min(100%, max(320px, calc(min(72vh, 620px) * 9 / 16)))" }}
+        >
+
+            {/* The Card — wallet-card look, dark theme: deep navy shell, solid
+                colour stat cards. NOTE for html2canvas: solid hexes + simple
+                gradients only, no backdrop-blur or color-mix inside this tree. */}
+            <div id="strava-card" ref={cardRef} className="relative flex aspect-[9/16] w-full flex-col overflow-hidden rounded-[32px] bg-[#171B36] p-4 text-[#F2EFE4]">
+
+              {/* Galaxy scene backdrop + legibility wash */}
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  backgroundImage: "url(/card-bg.png)",
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                }}
+              />
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{ background: "linear-gradient(180deg, rgba(23,27,54,0.6) 0%, rgba(23,27,54,0.18) 42%, rgba(23,27,54,0.25) 62%, rgba(23,27,54,0.65) 100%)" }}
+              />
 
               {/* Header */}
-              <div className="relative z-10 flex justify-between items-start mb-2">
-                <div className="bg-black text-[#CCFF00] px-3 py-1 rounded-full border-2 border-black transform -rotate-2 shadow-[4px_4px_0_rgba(0,0,0,0.2)]">
-                  <span className="font-bangers tracking-wider text-lg">#2025</span>
+              <div className="relative z-10 flex items-start justify-between">
+                <div className="rounded-full bg-[#FFC53D] px-3 py-1">
+                  <span className="font-mono text-[10px] tracking-[0.2em] text-[#3A2A00]">{cardData.badge}</span>
                 </div>
-                <div className="flex flex-col items-end">
-                   <div className="text-black font-black tracking-tighter text-xl uppercase flex items-center gap-[2px] italic">
-                    RUNWR<span className="text-[#CCFF00] drop-shadow-[2px_2px_0_#000]">▲</span>PPED.ME
-                  </div>
+                <div className="font-grotesk text-lg uppercase tracking-tight text-[#F2EFE4]">
+                  RUNWRAPPED<span className="text-[#FFC53D]">.ME</span>
                 </div>
               </div>
 
-              {/* Main Content */}
-              <div className="relative z-10 flex-1 flex flex-col items-center text-center mt-1">
-                
+              {/* Main Content — nudged up so the bottom art (kid + dog) breathes */}
+              <div className="relative z-10 mt-2 flex flex-1 flex-col items-center justify-center text-center -translate-y-9">
+
                 {/* Profile Image */}
-                <div className="relative mb-4">
-                  <div className="w-32 h-32 rounded-full border-[5px] border-black overflow-hidden bg-white relative z-10">
+                <div className="relative mb-2">
+                  <div className="relative z-10 h-16 w-16 overflow-hidden rounded-full border-4 border-[#FFC53D] bg-[#2D3B8E] md:h-20 md:w-20">
                     {displayImage ? (
-                      <img 
-                        src={displayImage} 
-                        alt={cardData.name} 
-                        className="w-full h-full object-cover" 
+                      <img
+                        src={displayImage}
+                        alt={cardData.name}
+                        className="h-full w-full object-cover"
                         crossOrigin={displayImage.includes('/api/proxy') ? "anonymous" : undefined}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-black text-5xl font-bangers text-[#CCFF00]">
+                      <div className="flex h-full w-full items-center justify-center font-grotesk text-3xl text-[#F2EFE4]">
                         {cardData.name.charAt(0)}
                       </div>
                     )}
                   </div>
-                  {/* Decorative Elements behind profile */}
-                  <div className="absolute top-0 -right-4 text-4xl animate-bounce delay-700">✨</div>
-                  <div className="absolute bottom-0 -left-4 text-4xl animate-bounce">⚡</div>
+                  <div className="absolute -right-3 top-0 text-2xl" style={{ animation: "card-bob 2.8s ease-in-out infinite" }}>✨</div>
+                  <div className="absolute -left-3 bottom-0 text-2xl" style={{ animation: "card-bob-b 3.2s ease-in-out infinite" }}>⚡</div>
                 </div>
 
                 {/* Name & Title */}
-                <h2 className="font-bangers text-3xl text-white drop-shadow-[3px_3px_0_#000] uppercase tracking-wide mb-1 transform -rotate-1">
+                <h2 className="font-grotesk text-xl uppercase leading-none tracking-tight text-[#F2EFE4] md:text-2xl">
                   @{cardData.username}
                 </h2>
-                <div className="flex flex-col items-center mb-6">
-                  <p className="font-bangers text-[#CCFF00] text-xl tracking-widest drop-shadow-[2px_2px_0_#000] transform -rotate-2">
-                    YOU THE BESH! 💅
-                  </p>
-                </div>
+                <p className="mt-1 font-condiment text-xl text-[#FFC53D]">
+                  you the besh! 💅
+                </p>
 
-                {/* Row 1: Runs & Distance */}
-                <div className="grid grid-cols-2 gap-3 w-full mb-3">
-                  {/* Total Runs */}
-                  <div className="bg-[#8338ec] rounded-[16px] p-3 border-[3px] border-black shadow-[3px_3px_0_#000] flex flex-col items-center justify-center transform hover:-translate-y-1 transition-transform">
-                    <span className="text-xl mb-1">👟</span>
-                    <span className="text-white font-bangers text-3xl leading-none whitespace-nowrap">
-                      {cardData.totalRuns}
+                {/* Row 1: Runs & Distance — wallet cards */}
+                <div className="mt-4 grid w-full grid-cols-2 gap-2">
+                  {/* Total Runs — navy */}
+                  <div
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[14px] border border-white/10 bg-[#3A4CAD] p-2 transition-all duration-500 ease-out ${
+                      on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
+                    }`}
+                    style={{ transitionDelay: "0.25s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.18)" }}
+                  >
+                    <span className="mb-0.5 text-base">👟</span>
+                    <span className="whitespace-nowrap font-grotesk text-2xl leading-none text-white">
+                      {runsCount}
                     </span>
-                    <span className="text-white/80 font-fredoka text-[10px] uppercase font-bold whitespace-nowrap">Total Runs</span>
+                    <span className="mt-0.5 whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.2em] text-white/60">Total Runs</span>
                   </div>
 
-                  {/* Total Distance */}
-                  <div className="bg-black rounded-[16px] p-3 border-[3px] border-white/20 shadow-[3px_3px_0_#000] flex flex-col items-center justify-center transform hover:-translate-y-1 transition-transform relative overflow-hidden">
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#CCFF00] via-[#00F0FF] to-[#CCFF00]"></div>
-                    <span className="text-xl mb-1">📏</span>
+                  {/* Total Distance — yellow */}
+                  <div
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[14px] bg-[#FFC53D] p-2 transition-all duration-500 ease-out ${
+                      on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
+                    }`}
+                    style={{ transitionDelay: "0.35s", boxShadow: "inset 0 3px 0 rgba(0,0,0,0.08)" }}
+                  >
+                    <span className="mb-0.5 text-base">📏</span>
                     <div className="flex items-baseline gap-1">
-                        <span className="text-white font-bangers text-3xl leading-none whitespace-nowrap">
-                        {Math.round(cardData.totalDistance).toLocaleString()}
+                        <span className="whitespace-nowrap font-grotesk text-2xl leading-none text-[#3A2A00]">
+                        {distCount.toLocaleString()}
                         </span>
-                        <span className="text-[#CCFF00] font-bangers text-sm whitespace-nowrap">KM</span>
+                        <span className="whitespace-nowrap font-mono text-[10px] text-[#3A2A00]/70">KM</span>
                     </div>
-                    <span className="text-white/60 font-fredoka text-[10px] uppercase font-bold whitespace-nowrap">Distance</span>
+                    <span className="mt-0.5 whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.2em] text-[#3A2A00]/60">Distance</span>
                   </div>
                 </div>
 
-                {/* Row 2: Calories, Mins, Regrets */}
-                <div className="grid grid-cols-3 gap-2 w-full">
-                  {/* Calories */}
-                  <div className="bg-[#ffbe0b] rounded-[16px] p-2 border-[3px] border-black shadow-[3px_3px_0_#000] flex flex-col items-center justify-center transform hover:-translate-y-1 transition-transform">
-                    <span className="text-lg mb-1">🔥</span>
-                    <span className="text-black font-bangers text-xl leading-none whitespace-nowrap">
-                      {(cardData.calories / 1000).toFixed(1)}k
+                {/* Row 2: Calories, Mins, Regrets — wallet cards */}
+                <div className="mt-2 grid w-full grid-cols-3 gap-1.5">
+                  {/* Calories — green */}
+                  <div
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#2EBD85] p-1.5 transition-all duration-500 ease-out ${
+                      on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
+                    }`}
+                    style={{ transitionDelay: "0.5s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.16)" }}
+                  >
+                    <span className="mb-0.5 text-sm">🔥</span>
+                    <span className="whitespace-nowrap font-grotesk text-lg leading-none text-white">
+                      {(calsCount / 1000).toFixed(1)}k
                     </span>
-                    <span className="text-black/80 font-fredoka text-[8px] uppercase font-bold whitespace-nowrap">Cals</span>
+                    <span className="mt-0.5 whitespace-nowrap font-mono text-[7px] uppercase tracking-[0.2em] text-white/70">Cals</span>
                   </div>
 
-                  {/* Total Minutes */}
-                  <div className="bg-[#ff006e] rounded-[16px] p-2 border-[3px] border-black shadow-[3px_3px_0_#000] flex flex-col items-center justify-center transform hover:-translate-y-1 transition-transform delay-75">
-                    <span className="text-lg mb-1">⏱️</span>
-                    <span className="text-white font-bangers text-xl leading-none whitespace-nowrap">
-                      {cardData.totalMinutes.toLocaleString()}
+                  {/* Total Minutes — red */}
+                  <div
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#EF4444] p-1.5 transition-all duration-500 ease-out ${
+                      on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
+                    }`}
+                    style={{ transitionDelay: "0.6s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.16)" }}
+                  >
+                    <span className="mb-0.5 text-sm">⏱️</span>
+                    <span className="whitespace-nowrap font-grotesk text-lg leading-none text-white">
+                      {minsCount.toLocaleString()}
                     </span>
-                    <span className="text-white/80 font-fredoka text-[8px] uppercase font-bold whitespace-nowrap">Mins</span>
+                    <span className="mt-0.5 whitespace-nowrap font-mono text-[7px] uppercase tracking-[0.2em] text-white/70">Mins</span>
                   </div>
 
-                  {/* 0 Regrets */}
-                  <div className="bg-[#3a86ff] rounded-[16px] p-2 border-[3px] border-black shadow-[3px_3px_0_#000] flex flex-col items-center justify-center transform hover:-translate-y-1 transition-transform delay-150">
-                    <span className="text-lg mb-1">😎</span>
-                    <span className="text-white font-bangers text-xl leading-none whitespace-nowrap">
+                  {/* 0 Regrets — light blue */}
+                  <div
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#BEE1FF] p-1.5 transition-all duration-500 ease-out ${
+                      on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
+                    }`}
+                    style={{ transitionDelay: "0.7s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.5)" }}
+                  >
+                    <span className="mb-0.5 text-sm">😎</span>
+                    <span className="whitespace-nowrap font-grotesk text-lg leading-none text-[#0E2338]">
                       0
                     </span>
-                    <span className="text-white/80 font-fredoka text-[8px] uppercase font-bold whitespace-nowrap">Regrets</span>
+                    <span className="mt-0.5 whitespace-nowrap font-mono text-[7px] uppercase tracking-[0.2em] text-[#0E2338]/70">Regrets</span>
                   </div>
                 </div>
 
                 {/* Running Soul - Footer */}
                 {cardData.animal && (
-                  <div className="mt-4 w-full bg-white/10 rounded-2xl p-3 flex items-center gap-4 border border-white/20 backdrop-blur-sm">
-                    <div className={`w-14 h-14 rounded-full ${cardData.animal.color} flex items-center justify-center shrink-0 border-[3px] border-white shadow-md overflow-hidden relative`}>
-                       <div className={`absolute inset-0 ${cardData.animal.color} opacity-50`}></div>
-                       <img 
-                          src={cardData.animal.image} 
-                          alt={cardData.animal.animal}
-                          className="w-full h-full object-contain relative z-10 p-1.5"
-                          crossOrigin="anonymous"
+                  <div className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-2.5">
+                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#FFC53D] bg-[#2D3B8E]">
+                        <img
+                           src={cardData.animal.image}
+                           alt={cardData.animal.animal}
+                           className="relative z-10 h-full w-full object-contain p-1.5"
+                           crossOrigin="anonymous"
                         />
                     </div>
                     <div className="text-left leading-none">
-                      <p className="text-[10px] text-white/60 font-fredoka uppercase tracking-wider mb-1">Running Soul</p>
-                      <p className="text-white font-bangers text-2xl tracking-wide">{cardData.animal.name}</p>
+                      <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.2em] text-[#FFC53D]">Running Soul</p>
+                      <p className="font-grotesk text-xl uppercase tracking-tight text-[#F2EFE4]">{cardData.animal.name}</p>
                     </div>
                   </div>
                 )}
@@ -446,25 +544,25 @@ const Cards = () => {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex gap-4 w-full">
+            <div className="flex w-full gap-4">
               <Button
                 onClick={handleDownload}
-                className="flex-1 bg-[#CCFF00] hover:bg-[#b3e600] text-black font-bangers uppercase tracking-widest py-6 rounded-full shadow-lg hover:shadow-[#CCFF00]/20 transition-all flex items-center justify-center gap-2 text-xl"
+                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#FFB84D] py-6 font-grotesk text-xl uppercase tracking-wide text-black transition-transform hover:scale-[1.02]"
               >
-                <Download className="w-5 h-5" /> DOWNLOAD
+                <Download className="h-5 w-5" /> Download
               </Button>
               <Button
                 onClick={handleShare}
-                className="flex-1 bg-[#FF0066] hover:bg-[#e6005c] text-white font-bangers uppercase tracking-widest py-6 rounded-full shadow-lg hover:shadow-[#FF0066]/20 transition-all flex items-center justify-center gap-2 text-xl"
+                className="flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.05] py-6 font-grotesk text-xl uppercase tracking-wide text-white transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
               >
-                <Share2 className="w-5 h-5" /> SHARE
+                <Share2 className="h-5 w-5" /> Share
               </Button>
             </div>
 
             {/* Navigation Links - Minimal */}
             <div className="flex gap-6 pt-4">
-              <a href="/dashboard" className="text-white/60 hover:text-white font-bangers tracking-widest transition-colors">
-                ← BACK TO DASHBOARD
+              <a href="/dashboard" className="font-mono text-xs uppercase tracking-[0.25em] text-white/60 transition-colors hover:text-white">
+                ← Back to Hub
               </a>
             </div>
         </div>
