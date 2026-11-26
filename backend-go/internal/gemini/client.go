@@ -10,12 +10,35 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 )
 
-const apiBase = "https://generativelanguage.googleapis.com/v1beta/models"
+const defaultAPIBase = "https://generativelanguage.googleapis.com/v1beta/models"
+
+// apiBase can be pointed at a local fake (GEMINI_API_BASE) so automated tests
+// don't spend Gemini quota. Same production guard as STRAVA_API_BASE.
+var apiBase = resolveAPIBase()
+
+func resolveAPIBase() string {
+	override := strings.TrimRight(os.Getenv("GEMINI_API_BASE"), "/")
+	if override == "" {
+		return defaultAPIBase
+	}
+	env := os.Getenv("APP_ENV")
+	if env == "" {
+		env = os.Getenv("NODE_ENV")
+	}
+	if env == "production" {
+		slog.Warn("GEMINI_API_BASE ignored in production", "value", override)
+		return defaultAPIBase
+	}
+	slog.Warn("USING NON-REAL GEMINI API (dev/test only)", "base", override)
+	return override
+}
 
 // ROAST_SYSTEM_PROMPT is copied verbatim from config/gemini.js (single source
 // of truth for the roast tone).
