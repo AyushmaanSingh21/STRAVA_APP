@@ -1,6 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import { initiateStravaLogin } from "@/services/stravaAuth";
+import { initiateStravaLogin, logout } from "@/services/stravaAuth";
 import { useEffect, useRef, useState } from "react";
 import MusicPlayer from "./MusicPlayer";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
@@ -82,6 +82,14 @@ const Navigation = ({ autoPlayMusic = false }: NavigationProps) => {
     navigate(path);
   };
 
+  // Disconnect: clear the token + cached athlete data, then land on home.
+  const signOut = () => {
+    logout();
+    setUserProfile(null);
+    setOpen(false);
+    navigate("/");
+  };
+
   const Logo = () => (
     <button
       onClick={() => go("/")}
@@ -134,6 +142,12 @@ const Navigation = ({ autoPlayMusic = false }: NavigationProps) => {
                 <span className="font-grotesk uppercase text-white text-sm tracking-wide leading-none">
                   {userProfile.firstname}
                 </span>
+                <button
+                  onClick={signOut}
+                  className="ml-1 rounded-full border border-white/10 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-white/50 transition-colors duration-150 hover:border-white/30 hover:text-white active:scale-[0.97]"
+                >
+                  Log out
+                </button>
               </div>
             ) : (
               <button
@@ -174,15 +188,24 @@ const Navigation = ({ autoPlayMusic = false }: NavigationProps) => {
             {link.label}
           </button>
         ))}
-        <button
-          onClick={() => {
-            setOpen(false);
-            initiateStravaLogin();
-          }}
-          className="overlay-link mt-4 bg-[#FC4C02] text-white font-grotesk uppercase tracking-widest text-lg px-8 py-4 rounded-full"
-        >
-          Connect Strava
-        </button>
+        {userProfile ? (
+          <button
+            onClick={signOut}
+            className="overlay-link mt-4 rounded-full border border-white/20 px-8 py-4 font-mono text-sm uppercase tracking-[0.25em] text-white/70"
+          >
+            Log out {userProfile.firstname}
+          </button>
+        ) : (
+          <button
+            onClick={() => {
+              setOpen(false);
+              initiateStravaLogin();
+            }}
+            className="overlay-link mt-4 bg-[#FC4C02] text-white font-grotesk uppercase tracking-widest text-lg px-8 py-4 rounded-full"
+          >
+            Connect Strava
+          </button>
+        )}
       </div>
     </>
   );

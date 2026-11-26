@@ -56,6 +56,10 @@ export const getStoredToken = () => {
  */
 export const logout = () => {
   localStorage.removeItem(STORAGE_KEY);
+  // Everything else tied to this athlete, so a signed-out browser shows no
+  // leftover name/photo in the nav and no cached roast of the previous user.
+  localStorage.removeItem("strava_profile");
+  localStorage.removeItem("strava_roast_data");
 };
 
 /**
