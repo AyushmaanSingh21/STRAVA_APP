@@ -4,17 +4,59 @@
 package handlers
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/httpx"
 )
 
+// proxyHostAllowed limits the proxy to the hosts profile photos actually live
+// on. Without it the endpoint was an open relay / SSRF hole: any caller could
+// make the server fetch internal addresses (e.g. cloud metadata at
+// 169.254.169.254). Strava photos are on its CloudFront distributions;
+// athletes who signed up via Google/Facebook can have avatars there instead.
+func proxyHostAllowed(host string) bool {
+	host = strings.ToLower(host)
+	switch host {
+	case "dgalywyr863hv.cloudfront.net", // athlete profile photos
+		"d3nn82uaxijpm6.cloudfront.net", // Strava static assets / default avatars
+		"dgtzuqphqg23d.cloudfront.net",  // activity photos
+		"graph.facebook.com":
+		return true
+	}
+	for _, suffix := range []string{".strava.com", ".googleusercontent.com", ".fbcdn.net"} {
+		if strings.HasSuffix(host, suffix) {
+			return true
+		}
+	}
+	return false
+}
+
+const maxProxyBytes = 10 << 20 // 10 MB — profile photos are ~100 KB
+
+var proxyClient = &http.Client{
+	Timeout: 15 * time.Second,
+	// Re-check every redirect hop so an allowed host can't bounce us inward.
+	CheckRedirect: func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 5 {
+			return errors.New("too many redirects")
+		}
+		if req.URL.Scheme != "https" || !proxyHostAllowed(req.URL.Hostname()) {
+			return errors.New("redirect to disallowed host")
+		}
+		return nil
+	},
+}
+
 // ProxyImage streams a remote image. Same behavior as proxy.js: missing url →
 // 400, malformed url → 400, non-200 upstream → that status with
 // {"error":"Failed to fetch image"}, other network trouble → 500.
+// Hardened beyond Node: https only (Node's https.get also refused http://)
+// and only allowlisted image hosts (400 "Image host not allowed").
 func ProxyImage(w http.ResponseWriter, r *http.Request) {
 	rawURL := r.URL.Query().Get("url")
 	if rawURL == "" {
@@ -26,9 +68,12 @@ func ProxyImage(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusBadRequest, "Invalid URL")
 		return
 	}
+	if parsed.Scheme != "https" || !proxyHostAllowed(parsed.Hostname()) {
+		httpx.Error(w, http.StatusBadRequest, "Image host not allowed")
+		return
+	}
 
-	client := &http.Client{Timeout: 15 * time.Second}
-	resp, err := client.Get(rawURL)
+	resp, err := proxyClient.Get(parsed.String())
 	if err != nil {
 		logger.Error("Image proxy error", "err", err)
 		httpx.Error(w, http.StatusInternalServerError, "Failed to proxy image")
@@ -46,5 +91,5 @@ func ProxyImage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
 	w.Header().Set("Cache-Control", "public, max-age=86400")
 	w.WriteHeader(http.StatusOK)
-	io.Copy(w, resp.Body)
+	io.Copy(w, io.LimitReader(resp.Body, maxProxyBytes))
 }
