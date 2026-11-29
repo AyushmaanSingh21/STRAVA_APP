@@ -122,9 +122,10 @@ export type Keepout = { u: number; side: number };
 
 /** Street lamps on both kerbs. None stand between the runner and a billboard. */
 const Lamps = ({ keepout }: { keepout: Keepout[] }) => {
-  const { poles, heads } = useMemo(() => {
+  const { poles, heads, puddles } = useMemo(() => {
     const poles: Placed[] = [];
     const heads: Placed[] = [];
+    const puddles: Placed[] = [];
     const N = 70;
     for (let i = 0; i < N; i++) {
       const u = (i + 0.5) / N;
@@ -133,18 +134,40 @@ const Lamps = ({ keepout }: { keepout: Keepout[] }) => {
       const p = pointAt(u, side * (EDGE + 2.2));
       poles.push({ pos: p.clone().setY(3.5), yaw: 0, scale: new THREE.Vector3(0.09, 7, 0.09) });
       heads.push({ pos: pointAt(u, side * (EDGE + 1.2)).setY(7), yaw: 0, scale: new THREE.Vector3(0.38, 0.38, 0.38) });
+      // Wet-track reflection: a warm streak on the surface beneath the lamp,
+      // stretched along the track the way light smears on wet synthetic.
+      puddles.push({ pos: pointAt(u, side * (EDGE - 1.4)).setY(0.035), yaw: yawAt(u), scale: new THREE.Vector3(2.4, 1, 11) });
     }
-    return { poles, heads };
+    return { poles, heads, puddles };
   }, [keepout]);
   const poleGeo = useMemo(() => new THREE.CylinderGeometry(1, 1, 1, 6), []);
   const headGeo = useMemo(() => new THREE.SphereGeometry(1, 12, 8), []);
   const poleMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2B2B33", roughness: 0.6 }), []);
   // > 1.0 so the bloom pass picks the bulbs up as real light sources.
   const headMat = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color("#FFE7B0").multiplyScalar(4), toneMapped: false }), []);
+  const puddleGeo = useMemo(() => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), []);
+  const puddleMat = useMemo(() => {
+    // Soft elongated glow: bright core fading to nothing (additive, no depth write).
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 256;
+    const g = c.getContext("2d")!;
+    const grad = g.createRadialGradient(32, 128, 0, 32, 128, 128);
+    grad.addColorStop(0, "rgba(255,214,150,0.85)");
+    grad.addColorStop(0.35, "rgba(255,190,120,0.28)");
+    grad.addColorStop(1, "rgba(255,170,90,0)");
+    g.setTransform(0.25, 0, 0, 1, 24, 0); // squash horizontally → long streak
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.75 });
+  }, []);
   return (
     <>
       <Instances items={poles} geometry={poleGeo} material={poleMat} />
       <Instances items={heads} geometry={headGeo} material={headMat} />
+      <Instances items={puddles} geometry={puddleGeo} material={puddleMat} />
     </>
   );
 };

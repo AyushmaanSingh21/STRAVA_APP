@@ -32,7 +32,8 @@ const Track = () => {
   return (
     <group>
       <mesh geometry={surface} receiveShadow>
-        <meshStandardMaterial color={TRACK_COLOR} roughness={0.95} />
+        {/* damp synthetic: low-ish roughness so the moonlit HDR gives it a sheen */}
+        <meshStandardMaterial color={TRACK_COLOR} roughness={0.42} metalness={0.12} envMapIntensity={1.4} />
       </mesh>
       {lines.map((g, i) => (
         <mesh key={i} geometry={g}>
