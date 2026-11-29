@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
-import { STADIUM_ZONES, pointAt, yawAt } from "./course";
+import { STADIUM_ZONES, curve, pointAt, yawAt } from "./course";
+import { fitFont, useTextTexture } from "./textTexture";
 import { EDGE, Instances, rng, type Placed } from "./Environment";
 
 /**
@@ -47,7 +48,7 @@ const Stadium = () => {
               color: new THREE.Color(t % 2 === 0 ? "#2A2733" : "#24212C"),
             });
             // spectators on every step, slightly random gaps
-            const per = 7;
+            const per = 6;
             for (let k = 0; k < per; k++) {
               if (r() < 0.12) continue;
               const uu = u + ((k + 0.5) / per - 0.5) * ((u1 - u0) / segs);
@@ -92,8 +93,9 @@ const Stadium = () => {
   }, []);
 
   const box = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  const capsule = useMemo(() => new THREE.CapsuleGeometry(1, 1, 3, 8), []);
-  const sphere = useMemo(() => new THREE.SphereGeometry(1, 10, 8), []);
+  // Low-poly people: identical at seated-crowd size, a fraction of the triangles.
+  const capsule = useMemo(() => new THREE.CapsuleGeometry(1, 1, 2, 6), []);
+  const sphere = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
   const cyl = useMemo(() => new THREE.CylinderGeometry(1, 1, 1, 8), []);
   const solid = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.85 }), []);
   const people = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.9 }), []);
@@ -110,9 +112,92 @@ const Stadium = () => {
       <Instances items={parts.lampBanks} geometry={box} material={lamps} />
       <Instances items={parts.bodies} geometry={capsule} material={people} />
       <Instances items={parts.heads} geometry={sphere} material={people} />
-      {/* floodlight spill on the track at each end */}
-      <pointLight position={pointAt(0.03, 0).setY(18).toArray()} intensity={260} distance={90} decay={2} color="#DDE6FF" />
-      <pointLight position={pointAt(0.95, 0).setY(18).toArray()} intensity={260} distance={90} decay={2} color="#DDE6FF" />
+    </group>
+  );
+};
+
+/**
+ * End grandstand beyond the finish line, facing the runner, with a scoreboard
+ * on top — so the run ends inside a stadium instead of at the edge of the world.
+ */
+export const EndStand = ({ year, totalKm }: { year: number; totalKm: number }) => {
+  const end = pointAt(1);
+  const t = new THREE.Vector3();
+  curve.getTangentAt(1, t);
+  const yaw = yawAt(1) + Math.PI; // face back toward the runner
+  const center = end.clone().addScaledVector(t, 34);
+
+  const parts = useMemo(() => {
+    const r = rng(303);
+    const steps: Placed[] = [];
+    const bodies: Placed[] = [];
+    const heads: Placed[] = [];
+    // local frame: x = across the track, z = away from the runner
+    const across = new THREE.Vector3(-t.z, 0, t.x);
+    const at = (x: number, z: number) => center.clone().addScaledVector(across, x).addScaledVector(t, z);
+    const W = 70;
+    for (let tier = 0; tier < 9; tier++) {
+      const h = (tier + 1) * TIER_RISE;
+      steps.push({ pos: at(0, tier * TIER_DEPTH).setY(h / 2), yaw, scale: new THREE.Vector3(W, h, TIER_DEPTH), color: new THREE.Color(tier % 2 ? "#24212C" : "#2A2733") });
+      for (let k = 0; k < 64; k++) {
+        if (r() < 0.12) continue;
+        const x = -W / 2 + ((k + 0.5) / 64) * W;
+        const bh = 0.95 + r() * 0.25;
+        const p = at(x, tier * TIER_DEPTH + 0.1);
+        bodies.push({ pos: p.clone().setY(h + bh / 2 + 0.05), yaw: 0, scale: new THREE.Vector3(0.36, bh / 3, 0.36), color: SHIRTS[(r() * SHIRTS.length) | 0] });
+        heads.push({ pos: p.clone().setY(h + bh + 0.32), yaw: 0, scale: new THREE.Vector3(0.22, 0.22, 0.22), color: SKINS[(r() * SKINS.length) | 0] });
+      }
+    }
+    return { steps, bodies, heads, boardPos: at(0, 9 * TIER_DEPTH + 1).setY(9 * TIER_RISE + 6.5) };
+  }, [center.x, center.z]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const label = `${year} · ${Math.round(totalKm)} KM`;
+  const tex = useTextTexture(2048, 640, (ctx, w, h) => {
+    ctx.fillStyle = "#0B0910";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#FFB84D";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(14, 14, w - 28, h - 28);
+    ctx.fillStyle = "#FFB84D";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    fitFont(ctx, "FINISHED", '"Anton"', 300, w * 0.8);
+    ctx.fillText("FINISHED", w / 2, h * 0.42);
+    ctx.fillStyle = "#F4F1EA";
+    fitFont(ctx, label, '"Anton"', 130, w * 0.7);
+    ctx.fillText(label, w / 2, h * 0.8);
+  }, [label]);
+
+  const box = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  const capsule = useMemo(() => new THREE.CapsuleGeometry(1, 1, 2, 6), []);
+  const sphere = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
+  const solid = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.85 }), []);
+  const people = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.9 }), []);
+
+  return (
+    <group>
+      <Instances items={parts.steps} geometry={box} material={solid} />
+      <Instances items={parts.bodies} geometry={capsule} material={people} />
+      <Instances items={parts.heads} geometry={sphere} material={people} />
+      {/* yawAt(1) turns local +z toward the runner, so the board's face (+z) looks back down the track */}
+      <group position={parts.boardPos.toArray()} rotation-y={yawAt(1)}>
+        <mesh>
+          <boxGeometry args={[26, 8.4, 0.6]} />
+          <meshStandardMaterial color="#141317" />
+        </mesh>
+        {tex && (
+          <mesh position={[0, 0, 0.31]}>
+            <planeGeometry args={[25, 7.8]} />
+            <meshBasicMaterial map={tex} toneMapped={false} />
+          </mesh>
+        )}
+        {[-11, 11].map((x) => (
+          <mesh key={x} position={[x, -8, -0.2]}>
+            <boxGeometry args={[0.5, 8, 0.5]} />
+            <meshStandardMaterial color="#3A3742" />
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 };

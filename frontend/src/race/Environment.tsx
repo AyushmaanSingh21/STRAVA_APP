@@ -36,7 +36,8 @@ const useWindowTexture = () =>
 export type Placed = { pos: THREE.Vector3; yaw: number; scale: THREE.Vector3; color?: THREE.Color };
 
 /** One InstancedMesh for many copies of the same geometry/material. */
-export const Instances = ({
+/** One InstancedMesh for a set of copies, with a real bounding sphere. */
+const InstanceChunk = ({
   items, geometry, material,
 }: { items: Placed[]; geometry: THREE.BufferGeometry; material: THREE.Material }) => {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -53,8 +54,42 @@ export const Instances = ({
     });
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    // Bounds over all instances, so three.js can skip the whole chunk when it
+    // is behind the camera or beyond the far plane.
+    m.computeBoundingSphere();
   }, [items]);
-  return <instancedMesh ref={ref} args={[geometry, material, items.length]} frustumCulled={false} />;
+  return <instancedMesh ref={ref} args={[geometry, material, items.length]} />;
+};
+
+/** Chunk length along the course (the course runs roughly along -z). */
+const CHUNK = 150;
+
+/**
+ * Many copies of one mesh, split into ~150 m chunks along the course so the
+ * GPU only draws what is near/in front of the runner (one draw call per
+ * visible chunk). Without this, everything on the whole course was drawn
+ * every frame.
+ */
+export const Instances = ({
+  items, geometry, material,
+}: { items: Placed[]; geometry: THREE.BufferGeometry; material: THREE.Material }) => {
+  const chunks = useMemo(() => {
+    const map = new Map<number, Placed[]>();
+    for (const it of items) {
+      const k = Math.floor(it.pos.z / CHUNK);
+      const list = map.get(k);
+      if (list) list.push(it);
+      else map.set(k, [it]);
+    }
+    return [...map.values()];
+  }, [items]);
+  return (
+    <>
+      {chunks.map((c, i) => (
+        <InstanceChunk key={i} items={c} geometry={geometry} material={material} />
+      ))}
+    </>
+  );
 };
 
 /** Scatter along both sides of the course between lateral distances [near, far]. */

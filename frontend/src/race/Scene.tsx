@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Environment as EnvMap, Stars } from "@react-three/drei";
+import { Environment as EnvMap, PerformanceMonitor, Stars } from "@react-three/drei";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { LANE_W, LANES, RUNNER_OFFSET, TRACK_W, pointAt, ribbonGeometry } from "./course";
@@ -8,7 +8,8 @@ import { race } from "./progress";
 import { boardPosition, boardU, sampleRace } from "./timeline";
 import Environment from "./Environment";
 import Stages from "./Stages";
-import Stadium from "./Stadium";
+import Stadium, { EndStand } from "./Stadium";
+import { currentWrapYear } from "@/utils/wrapYear";
 import type { Chapter } from "./chapters";
 
 const TRACK_COLOR = "#A9452E";   // classic synthetic red track
@@ -104,37 +105,62 @@ const CameraRig = ({ chapters }: { chapters: Chapter[] }) => {
   return null;
 };
 
-const Scene = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) => (
-  <>
-    <color attach="background" args={["#07060D"]} />
-    <fog attach="fog" args={["#07060D", 60, 260]} />
-    {/* Image-based lighting: a real moonlit night (Poly Haven, CC0) lights and
-        reflects off every surface. Lighting only - the sky stays ours. */}
-    <EnvMap files="/race/moonlit_golf_1k.hdr" environmentIntensity={0.42} />
-    <ambientLight intensity={0.25} color="#B9B4D8" />
-    {/* moonlight key from the HDR's moon side */}
-    <directionalLight position={[-60, 80, 40]} intensity={0.8} color="#CFD6FF" />
-    <hemisphereLight args={["#5A5390", "#1A1622", 0.35]} />
-    <Stars radius={320} depth={60} count={2500} factor={5} saturation={0} fade speed={0.4} />
+/** Initial quality: ?fx=low|high forces it (testing), else start high and adapt. */
+const initialFx = (): "high" | "low" => {
+  const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("fx") : null;
+  return q === "low" ? "low" : "high";
+};
+const fxForced = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("fx");
 
-    {/* Ground */}
-    <mesh rotation-x={-Math.PI / 2} position={[0, -0.01, -580]} receiveShadow>
-      <planeGeometry args={[1600, 1600]} />
-      <meshStandardMaterial color="#2A2E22" roughness={1} />
-    </mesh>
+const Scene = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) => {
+  const [fx, setFx] = useState<"high" | "low">(initialFx);
+  const keepout = useMemo(() => chapters.map((c) => ({ u: boardU(c), side: c.side })), [chapters]);
+  return (
+    <>
+      {/* Adaptive quality: if this device can't hold ~60fps, drop the bloom /
+          vignette pass (the costliest per-pixel work). Fast devices keep it. */}
+      {!fxForced() && (
+        <PerformanceMonitor
+          bounds={() => [45, 58]}
+          flipflops={2}
+          onDecline={() => setFx("low")}
+          onIncline={() => setFx("high")}
+          onFallback={() => setFx("low")}
+        />
+      )}
+      <color attach="background" args={["#07060D"]} />
+      <fog attach="fog" args={["#07060D", 60, 260]} />
+      {/* Image-based lighting: a real moonlit night (Poly Haven, CC0) lights and
+          reflects off every surface. Lighting only - the sky stays ours. */}
+      <EnvMap files="/race/moonlit_golf_1k.hdr" environmentIntensity={0.42} />
+      <ambientLight intensity={0.25} color="#B9B4D8" />
+      {/* moonlight key from the HDR's moon side */}
+      <directionalLight position={[-60, 80, 40]} intensity={0.8} color="#CFD6FF" />
+      <hemisphereLight args={["#5A5390", "#1A1622", 0.35]} />
+      <Stars radius={320} depth={60} count={2500} factor={5} saturation={0} fade speed={0.4} />
 
-    <Track />
-    <Environment keepout={chapters.map((c) => ({ u: boardU(c), side: c.side }))} />
-    <Stages chapters={chapters} totalKm={totalKm} />
-    <Stadium />
-    <CameraRig chapters={chapters} />
+      {/* Ground */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.01, -580]}>
+        <planeGeometry args={[1600, 1600]} />
+        <meshStandardMaterial color="#2A2E22" roughness={1} />
+      </mesh>
 
-    {/* Only colours brighter than white (lamps, pace line, accents) glow. */}
-    <EffectComposer multisampling={0} enableNormalPass={false}>
-      <Bloom mipmapBlur levels={5} resolutionScale={0.5} luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.9} radius={0.7} />
-      <Vignette offset={0.32} darkness={0.55} />
-    </EffectComposer>
-  </>
-);
+      <Track />
+      <Environment keepout={keepout} />
+      <Stages chapters={chapters} totalKm={totalKm} />
+      <Stadium />
+      <EndStand year={currentWrapYear()} totalKm={totalKm} />
+      <CameraRig chapters={chapters} />
+
+      {/* Only colours brighter than white (lamps, pace line, accents) glow. */}
+      {fx === "high" && (
+        <EffectComposer multisampling={0} enableNormalPass={false}>
+          <Bloom mipmapBlur levels={5} resolutionScale={0.5} luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.9} radius={0.7} />
+          <Vignette offset={0.32} darkness={0.55} />
+        </EffectComposer>
+      )}
+    </>
+  );
+};
 
 export default Scene;
