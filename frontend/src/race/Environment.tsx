@@ -1,14 +1,14 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { TRACK_W, pointAt, yawAt } from "./course";
+import { TRACK_W, inStadium, pointAt, yawAt } from "./course";
 
 /** Deterministic PRNG so the world is identical on every visit. */
-const rng = (seed: number) => () => {
+export const rng = (seed: number) => () => {
   seed = (seed * 16807) % 2147483647;
   return (seed - 1) / 2147483646;
 };
 
-const EDGE = TRACK_W / 2 + 0.6; // outer edge of the kerbs
+export const EDGE = TRACK_W / 2 + 0.6; // outer edge of the kerbs
 
 /** Facade texture: dark wall with a grid of warm, randomly lit windows. */
 const useWindowTexture = () =>
@@ -33,10 +33,10 @@ const useWindowTexture = () =>
     return t;
   }, []);
 
-type Placed = { pos: THREE.Vector3; yaw: number; scale: THREE.Vector3; color?: THREE.Color };
+export type Placed = { pos: THREE.Vector3; yaw: number; scale: THREE.Vector3; color?: THREE.Color };
 
 /** One InstancedMesh for many copies of the same geometry/material. */
-const Instances = ({
+export const Instances = ({
   items, geometry, material,
 }: { items: Placed[]; geometry: THREE.BufferGeometry; material: THREE.Material }) => {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -98,6 +98,7 @@ const Trees = () => {
     const trunks: Placed[] = [];
     const greens = ["#2F4A2B", "#3B5A33", "#28402A", "#465F37"].map((c) => new THREE.Color(c));
     scatter(460, EDGE + 11, 36, 23).forEach(({ u, side, dist }) => {
+      if (inStadium(u) && dist < 30) return; // grandstands stand here
       const s = 1.8 + r() * 2.0;
       const p = pointAt(u, side * dist);
       crowns.push({ pos: p.clone().setY(s * 1.45 + 1.6), yaw: r() * 6.28, scale: new THREE.Vector3(s, s * 1.25, s), color: greens[(r() * greens.length) | 0] });
@@ -184,6 +185,7 @@ const Crowds = () => {
     // 18 stretches of crowd, each ~24 m long, alternating sides with some both-sides.
     for (let s = 0; s < 18; s++) {
       const u0 = 0.015 + s * 0.055;
+      if (inStadium(u0) || inStadium(u0 + 0.02)) continue; // the stands are the crowd here
       const sides = s % 3 === 0 ? [1, -1] : [s % 2 === 0 ? 1 : -1];
       for (const side of sides) {
         for (let i = 0; i < 26; i++) {

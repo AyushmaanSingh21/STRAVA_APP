@@ -8,6 +8,7 @@ import { race } from "./progress";
 import { boardPosition, boardU, sampleRace } from "./timeline";
 import Environment from "./Environment";
 import Stages from "./Stages";
+import Stadium from "./Stadium";
 import type { Chapter } from "./chapters";
 
 const TRACK_COLOR = "#A9452E";   // classic synthetic red track
@@ -125,6 +126,7 @@ const Scene = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) 
     <Track />
     <Environment keepout={chapters.map((c) => ({ u: boardU(c), side: c.side }))} />
     <Stages chapters={chapters} totalKm={totalKm} />
+    <Stadium />
     <CameraRig chapters={chapters} />
 
     {/* Only colours brighter than white (lamps, pace line, accents) glow. */}

@@ -22,6 +22,13 @@ export const curve = new THREE.CatmullRomCurve3(
 
 export const COURSE_LENGTH = curve.getLength();
 
+/** Course ranges (u) that are stadium (grandstands + floodlights). */
+export const STADIUM_ZONES: [number, number][] = [
+  [0.0, 0.075],
+  [0.9, 1.0],
+];
+export const inStadium = (u: number) => STADIUM_ZONES.some(([a, b]) => u >= a && u <= b);
+
 /** Track geometry constants (world units ≈ metres). */
 export const LANES = 8;
 export const LANE_W = 1.22;
