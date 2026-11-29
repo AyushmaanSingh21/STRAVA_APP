@@ -2,6 +2,7 @@ import { Suspense, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Canvas } from "@react-three/fiber";
 import Scene from "./Scene";
+import HUD from "./HUD";
 import { useScrollProgress } from "./progress";
 import { buildChapters } from "./chapters";
 import { useWrapData, useWrapStats } from "@/hooks/useWrapData";
@@ -51,6 +52,13 @@ const RacePage = () => {
           </Suspense>
         </Canvas>
       </div>
+
+      <HUD
+        chapters={chapters}
+        totalKm={stats.totalKm}
+        totalMinutes={stats.totalMinutes}
+        name={profile?.firstname ? String(profile.firstname).toUpperCase() : "ATHLETE"}
+      />
 
       {/* Scroll runway: its height is the length of the race. */}
       <div aria-hidden style={{ height: "1400vh" }} />
