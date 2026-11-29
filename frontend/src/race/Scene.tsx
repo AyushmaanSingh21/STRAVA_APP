@@ -4,6 +4,7 @@ import { Stars } from "@react-three/drei";
 import * as THREE from "three";
 import { LANE_W, LANES, RUNNER_OFFSET, TRACK_W, pointAt, ribbonGeometry } from "./course";
 import { race } from "./progress";
+import { boardPosition, sampleRace } from "./timeline";
 import Environment from "./Environment";
 import Stages from "./Stages";
 import type { Chapter } from "./chapters";
@@ -46,10 +47,15 @@ const Track = () => {
   );
 };
 
-/** Runner's-eye camera: eases toward scroll progress, sits in lane 4, looks a little ahead. */
-const CameraRig = () => {
+/**
+ * Runner's-eye camera. Eases toward scroll progress, maps it through the
+ * pit-stop timeline, runs lane 4, and at a stop turns toward the billboard.
+ */
+const CameraRig = ({ chapters }: { chapters: Chapter[] }) => {
   const pos = useRef(new THREE.Vector3());
   const look = useRef(new THREE.Vector3());
+  const board = useRef(new THREE.Vector3());
+  const bobAmp = useRef(0);
   const smoothLook = useRef(new THREE.Vector3(0, 1.4, -20));
   const { camera: cam, size } = useThree();
   // Portrait phones see far less to the sides: widen the lens so the
@@ -62,23 +68,32 @@ const CameraRig = () => {
   }, [cam, size.width, size.height]);
 
   useFrame(({ camera, clock }, dt) => {
-    const k = 1 - Math.pow(0.0025, dt); // frame-rate independent easing
-    const prev = race.current;
-    race.current += (race.target - race.current) * k;
-    race.velocity = (race.current - prev) / Math.max(dt, 1e-3);
+    const step = Math.min(dt, 0.05); // a long frame (tab switch) must not teleport us
+    race.current += (race.target - race.current) * (1 - Math.pow(0.003, step));
 
-    // The camera stops just past the finish gantry so there is always track
-    // ahead to look at (at u=1 the look-ahead point would collapse onto us).
-    const u = race.current * 0.985;
-    pointAt(u, RUNNER_OFFSET, pos.current);
-    // Subtle running bob, only while moving.
-    const moving = Math.min(Math.abs(race.velocity) * 60, 1);
-    const bob = Math.sin(clock.elapsedTime * 11) * 0.045 * moving;
+    const s = sampleRace(race.current);
+    race.speed = Math.abs(s.u - race.u) / Math.max(step, 1e-3);
+    race.u = s.u;
+    race.focus = s.focus;
+    race.stop = s.stop;
+    race.lastStop = s.lastStop;
+
+    pointAt(s.u, RUNNER_OFFSET, pos.current);
+    // Running bob fades in with speed and settles completely at a pit stop.
+    const target = Math.min(race.speed * 25, 1);
+    bobAmp.current += (target - bobAmp.current) * (1 - Math.pow(0.02, step));
+    const bob = Math.sin(clock.elapsedTime * 11) * 0.045 * bobAmp.current;
     camera.position.set(pos.current.x, 1.65 + bob, pos.current.z);
 
-    pointAt(Math.min(u + 0.012, 1), RUNNER_OFFSET * 0.4, look.current);
+    pointAt(s.u + 0.012, RUNNER_OFFSET * 0.4, look.current);
     look.current.y = 1.35;
-    smoothLook.current.lerp(look.current, 1 - Math.pow(0.02, dt));
+    if (s.stop !== null && s.focus > 0) {
+      // Pit stop: turn toward the board (but keep the track in the corner of the eye).
+      boardPosition(chapters[s.stop], board.current);
+      board.current.y = 3.6;
+      look.current.lerp(board.current, s.focus * 0.78);
+    }
+    smoothLook.current.lerp(look.current, 1 - Math.pow(0.004, step));
     camera.lookAt(smoothLook.current);
   });
   return null;
@@ -102,7 +117,7 @@ const Scene = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) 
     <Track />
     <Environment />
     <Stages chapters={chapters} totalKm={totalKm} />
-    <CameraRig />
+    <CameraRig chapters={chapters} />
   </>
 );
 

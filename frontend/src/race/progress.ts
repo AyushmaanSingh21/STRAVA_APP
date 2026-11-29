@@ -6,7 +6,16 @@ import { useEffect } from "react";
  *   target  – where scroll says we are (0..1)
  *   current – eased value the camera actually uses (chases target)
  */
-export const race = { target: 0, current: 0, velocity: 0 };
+export const race = {
+  target: 0,
+  current: 0,
+  /** Derived each frame by the camera from the pit-stop timeline: */
+  u: 0, // position along the course (0..END_U)
+  speed: 0, // |du/dt|, drives the running bob
+  focus: 0, // 0..1 how far into a pit stop's card presentation we are
+  stop: null as number | null, // chapter index while stopped
+  lastStop: 0, // last chapter reached
+};
 
 /** Map page scroll to race.target and let Space / ↑ / ↓ "run" too. */
 export const useScrollProgress = (enabled: boolean) => {

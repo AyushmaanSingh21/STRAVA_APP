@@ -1,36 +1,50 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { TRACK_W, pointAt, yawAt } from "./course";
+import { BOARD_LATERAL, boardU } from "./timeline";
+import { race } from "./progress";
 import type { Chapter } from "./chapters";
+import { BOLD_THEMES } from "@/components/wrapCards";
 
 const ACCENT = "#FFB84D";
 const POST_X = TRACK_W / 2 + 1.4;
 
+const _w = new THREE.Vector3();
+const _dir = new THREE.Vector3();
+
 /**
- * DOM text pinned into the 3D world. Hidden when far away (keeps the
- * horizon clean and skips work for boards the runner can't read yet).
+ * DOM text pinned into the 3D world. Only MOUNTED while the runner is
+ * approaching it (DOM-in-3D re-projects every frame, so idle labels down the
+ * course were the main source of scroll jank), and fades in with distance.
  */
 const WorldLabel = ({ children, maxDist = 150, ...props }: React.ComponentProps<typeof Html> & { maxDist?: number }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const world = useRef(new THREE.Vector3());
   const anchor = useRef<THREE.Group>(null);
+  const el = useRef<HTMLDivElement>(null);
+  const nearRef = useRef(false);
+  const [near, setNear] = useState(false);
+
   useFrame(({ camera }) => {
-    if (!anchor.current || !ref.current) return;
-    anchor.current.getWorldPosition(world.current);
-    const d = world.current.distanceTo(camera.position);
-    // Fade in as it approaches; gone once behind us or too far.
-    const ahead = world.current.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3())) > 0;
-    const o = !ahead ? 0 : THREE.MathUtils.clamp((maxDist - d) / 40, 0, 1);
-    ref.current.style.opacity = String(o);
-    ref.current.style.visibility = o === 0 ? "hidden" : "visible";
+    if (!anchor.current) return;
+    anchor.current.getWorldPosition(_w);
+    const d = _w.distanceTo(camera.position);
+    const ahead = _dir.copy(_w).sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3())) > -2;
+    const n = ahead && d < maxDist + 10;
+    if (n !== nearRef.current) {
+      nearRef.current = n;
+      setNear(n);
+    }
+    if (el.current) el.current.style.opacity = String(THREE.MathUtils.clamp((maxDist - d) / 40, 0, 1));
   });
+
   return (
     <group ref={anchor}>
-      <Html ref={ref} transform zIndexRange={[10, 0]} style={{ pointerEvents: "none" }} {...props}>
-        {children}
-      </Html>
+      {near && (
+        <Html ref={el} transform zIndexRange={[10, 0]} style={{ pointerEvents: "none", opacity: 0 }} {...props}>
+          {children}
+        </Html>
+      )}
     </group>
   );
 };
@@ -48,29 +62,24 @@ export const Gantry = ({ chapter }: { chapter: Chapter }) => {
             <boxGeometry args={[0.45, 7.2, 0.45]} />
             <meshStandardMaterial color="#15141B" roughness={0.6} />
           </mesh>
-          {/* accent strip on the inside face of each post */}
           <mesh position={[-s * 0.24, 3.6, 0]}>
             <boxGeometry args={[0.05, 7.2, 0.18]} />
             <meshBasicMaterial color={ACCENT} toneMapped={false} />
           </mesh>
         </group>
       ))}
-      {/* banner */}
       <mesh position={[0, 6.4, 0]}>
         <boxGeometry args={[POST_X * 2 + 0.5, 2.2, 0.35]} />
-        <meshStandardMaterial color="#121118" roughness={0.7} />
+        <meshStandardMaterial color="#141317" roughness={0.7} />
       </mesh>
       <WorldLabel position={[0, 6.4, 0.19]} distanceFactor={4.2} maxDist={170}>
-        <div className="flex w-[1200px] items-center justify-center gap-8 whitespace-nowrap">
-          <span className="font-grotesk text-[46px] leading-none" style={{ color: ACCENT }}>{isEnd ? "»" : "«"}</span>
+        <div className="flex w-[1200px] items-baseline justify-center gap-6 whitespace-nowrap">
           <span className="font-grotesk text-[150px] uppercase leading-none tracking-tight" style={{ color: isEnd ? "#FFFFFF" : ACCENT }}>
             {chapter.gantry}
           </span>
-          <span className="font-grotesk text-[46px] leading-none" style={{ color: ACCENT }}>{isEnd ? "«" : "»"}</span>
         </div>
       </WorldLabel>
       {isEnd && (
-        // start/finish line painted across the track
         <mesh rotation-x={-Math.PI / 2} position={[0, 0.04, 0]}>
           <planeGeometry args={[TRACK_W, 0.5]} />
           <meshBasicMaterial color="#F4F1EA" />
@@ -80,36 +89,47 @@ export const Gantry = ({ chapter }: { chapter: Chapter }) => {
   );
 };
 
-/** Stat board on two legs beside the track, angled toward the runner. */
-export const Billboard = ({ chapter, index, total }: { chapter: Chapter; index: number; total: number }) => {
-  const u = Math.max(0, chapter.u - 0.012); // just before its gantry
-  const p = pointAt(u, chapter.side * (TRACK_W / 2 + 6.5));
-  const yaw = yawAt(u) - chapter.side * 0.42; // turned in toward the track
+/** Billboard in the chapter's Wrap palette; its frame glows during its pit stop. */
+export const Billboard = ({ chapter, index }: { chapter: Chapter; index: number }) => {
+  const theme = BOLD_THEMES[chapter.theme];
+  const u = boardU(chapter);
+  const p = pointAt(u, chapter.side * BOARD_LATERAL);
+  const yaw = yawAt(u) - chapter.side * 0.42;
+  const glow = useRef<THREE.MeshBasicMaterial>(null);
+
+  useFrame(() => {
+    if (!glow.current) return;
+    const f = race.stop === index ? race.focus : 0;
+    glow.current.opacity = 0.15 + 0.85 * f;
+  });
+
   return (
     <group position={[p.x, 0, p.z]} rotation-y={yaw}>
       {[-1.9, 1.9].map((x) => (
         <mesh key={x} position={[x, 1.6, -0.1]}>
           <boxGeometry args={[0.18, 3.2, 0.18]} />
-          <meshStandardMaterial color="#1A1922" />
+          <meshStandardMaterial color="#141317" />
         </mesh>
       ))}
+      {/* glowing frame */}
+      <mesh position={[0, 5.2, -0.24]}>
+        <boxGeometry args={[7.0, 4.8, 0.06]} />
+        <meshBasicMaterial ref={glow} color={ACCENT} transparent opacity={0.15} toneMapped={false} />
+      </mesh>
       <mesh position={[0, 5.2, -0.12]}>
         <boxGeometry args={[6.6, 4.4, 0.2]} />
-        <meshStandardMaterial color="#0E0D13" roughness={0.8} />
+        {/* unlit: the board shows its exact Wrap theme colour, not a lit grey */}
+        <meshBasicMaterial color={theme.bg} toneMapped={false} />
       </mesh>
       <WorldLabel position={[0, 5.2, 0.0]} distanceFactor={2.35} maxDist={120}>
-        <div className="w-[760px] rounded-[26px] border border-white/10 bg-[#0E0D13] px-14 py-12 text-white">
-          <div className="flex items-center justify-between font-mono text-[22px] uppercase tracking-[0.3em]">
-            <span style={{ color: ACCENT }}>{chapter.kicker}</span>
-            <span className="text-white/35">{String(index + 1).padStart(2, "0")}/{String(total).padStart(2, "0")}</span>
-          </div>
-          <p className="mt-6 line-clamp-2 font-grotesk text-[64px] uppercase leading-[0.95] tracking-tight">{chapter.title}</p>
-          <div className="mt-7 h-px bg-white/15" />
-          <p className="mt-7 font-grotesk text-[150px] leading-none tracking-tight">
+        {/* sized to fill the 6.6 × 4.4 board face exactly */}
+        <div className="flex h-[800px] w-[1200px] flex-col justify-center px-20" style={{ background: theme.bg, color: theme.ink }}>
+          <p className="font-mono text-[34px] font-bold uppercase tracking-[0.3em]" style={{ color: theme.sub }}>{chapter.kicker}</p>
+          <p className="mt-6 whitespace-nowrap font-grotesk text-[260px] leading-[0.9] tracking-tight">
             {chapter.big}
-            {chapter.unit && <span className="ml-4 font-mono text-[30px] uppercase tracking-[0.15em] text-white/55">{chapter.unit}</span>}
+            {chapter.unit && <span className="ml-6 font-condiment text-[96px] tracking-normal" style={{ color: theme.sub }}>{chapter.unit}</span>}
           </p>
-          <p className="mt-6 font-mono text-[26px] leading-snug text-white/65">{chapter.note}</p>
+          <p className="mt-6 line-clamp-2 font-grotesk text-[84px] uppercase leading-[0.95] tracking-tight">{chapter.title}</p>
         </div>
       </WorldLabel>
     </group>
@@ -117,42 +137,39 @@ export const Billboard = ({ chapter, index, total }: { chapter: Chapter; index: 
 };
 
 /** Kilometre signs: every tenth of the runner's real season distance. */
-export const KmMarkers = ({ totalKm }: { totalKm: number }) => {
-  const marks = Array.from({ length: 9 }, (_, i) => (i + 1) / 10);
-  return (
-    <>
-      {marks.map((u, i) => {
-        const side = i % 2 === 0 ? 1 : -1;
-        const p = pointAt(u, side * (TRACK_W / 2 + 2.6));
-        const km = Math.round(u * totalKm);
-        return (
-          <group key={u} position={[p.x, 0, p.z]} rotation-y={yawAt(u) - side * 0.25}>
-            <mesh position={[0, 1.1, 0]}>
-              <boxGeometry args={[0.1, 2.2, 0.1]} />
-              <meshStandardMaterial color="#2B2B33" />
-            </mesh>
-            <mesh position={[0, 2.55, 0]}>
-              <boxGeometry args={[1.9, 0.9, 0.08]} />
-              <meshStandardMaterial color="#F4F1EA" />
-            </mesh>
-            <WorldLabel position={[0, 2.55, 0.05]} distanceFactor={1.6} maxDist={110}>
-              <div className="w-[380px] text-center font-grotesk text-[120px] leading-none tracking-tight text-[#0B0910]">
-                {String(km).padStart(2, "0")}K
-              </div>
-            </WorldLabel>
-          </group>
-        );
-      })}
-    </>
-  );
-};
+export const KmMarkers = ({ totalKm }: { totalKm: number }) => (
+  <>
+    {Array.from({ length: 9 }, (_, i) => (i + 1) / 10).map((f, i) => {
+      const u = f * 0.985;
+      const side = i % 2 === 0 ? 1 : -1;
+      const p = pointAt(u, side * (TRACK_W / 2 + 2.6));
+      return (
+        <group key={f} position={[p.x, 0, p.z]} rotation-y={yawAt(u) - side * 0.25}>
+          <mesh position={[0, 1.1, 0]}>
+            <boxGeometry args={[0.1, 2.2, 0.1]} />
+            <meshStandardMaterial color="#2B2B33" />
+          </mesh>
+          <mesh position={[0, 2.55, 0]}>
+            <boxGeometry args={[1.9, 0.9, 0.08]} />
+            <meshStandardMaterial color="#F4F1EA" />
+          </mesh>
+          <WorldLabel position={[0, 2.55, 0.05]} distanceFactor={1.6} maxDist={110}>
+            <div className="w-[380px] text-center font-grotesk text-[120px] leading-none tracking-tight text-[#0B0910]">
+              {Math.round(f * totalKm)}K
+            </div>
+          </WorldLabel>
+        </group>
+      );
+    })}
+  </>
+);
 
 const Stages = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) => (
   <>
     {chapters.map((c, i) => (
       <group key={c.id}>
         <Gantry chapter={c} />
-        <Billboard chapter={c} index={i} total={chapters.length} />
+        <Billboard chapter={c} index={i} />
       </group>
     ))}
     <KmMarkers totalKm={totalKm} />

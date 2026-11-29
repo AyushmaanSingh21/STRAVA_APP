@@ -5,6 +5,8 @@ import Scene from "./Scene";
 import HUD from "./HUD";
 import Intro from "./Intro";
 import Finish from "./Finish";
+import PitCards from "./PitCards";
+import { buildTimeline } from "./timeline";
 import { race, useScrollProgress } from "./progress";
 import { buildChapters } from "./chapters";
 import { useWrapData, useWrapStats } from "@/hooks/useWrapData";
@@ -19,7 +21,11 @@ const RacePage = () => {
   const { loading, profile, activities } = useWrapData();
   const stats = useWrapStats(activities, profile);
   const year = currentWrapYear();
-  const chapters = useMemo(() => (stats ? buildChapters(stats, year) : []), [stats, year]);
+  const chapters = useMemo(() => {
+    const list = stats ? buildChapters(stats, year) : [];
+    buildTimeline(list); // scroll → run / pit-stop segments
+    return list;
+  }, [stats, year]);
   const [started, setStarted] = useState(false);
   useScrollProgress(started && !!stats);
 
@@ -27,7 +33,9 @@ const RacePage = () => {
   useEffect(() => {
     if (started) return;
     window.scrollTo(0, 0);
-    race.target = race.current = 0;
+    race.target = race.current = race.u = race.focus = race.speed = 0;
+    race.stop = null;
+    race.lastStop = 0;
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     return () => { document.documentElement.style.overflow = prev; };
@@ -54,6 +62,7 @@ const RacePage = () => {
   }
 
   const name = profile?.firstname ? String(profile.firstname).toUpperCase() : "ATHLETE";
+  const handle = `@${String(profile?.username || profile?.firstname || "runner").toLowerCase()}`;
 
   return (
     <div className="relative bg-[#07060D] text-white">
@@ -70,8 +79,9 @@ const RacePage = () => {
       </div>
 
       {started && (
-        <HUD chapters={chapters} totalKm={stats.totalKm} totalMinutes={stats.totalMinutes} name={name} />
+        <HUD chapters={chapters} totalKm={stats.totalKm} totalMinutes={stats.totalMinutes} handle={handle} year={year} />
       )}
+      {started && <PitCards chapters={chapters} />}
       {started && (
         <Finish name={name} year={year} totalKm={stats.totalKm} hours={Math.round(stats.totalMinutes / 60)} runs={stats.runCount} />
       )}
@@ -89,7 +99,7 @@ const RacePage = () => {
       />
 
       {/* Scroll runway: its height is the length of the race. */}
-      <div aria-hidden style={{ height: "1400vh" }} />
+      <div aria-hidden style={{ height: "750vh" }} />
     </div>
   );
 };
