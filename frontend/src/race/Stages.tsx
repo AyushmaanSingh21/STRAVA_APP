@@ -9,6 +9,8 @@ import { BOLD_THEMES } from "@/components/wrapCards";
 import { fitFont, useTextTexture, wrapLines } from "./textTexture";
 
 const ACCENT = "#FFB84D";
+/** Over-bright amber so post-process bloom treats the strips as light. */
+const ACCENT_GLOW = new THREE.Color(ACCENT).multiplyScalar(2.6);
 const POST_X = TRACK_W / 2 + 1.4;
 const BANNER_W = POST_X * 2 + 0.5;
 const BANNER_H = 2.2;
@@ -46,7 +48,7 @@ export const Gantry = ({ chapter }: { chapter: Chapter }) => {
           </mesh>
           <mesh position={[-s * 0.24, 3.6, 0]}>
             <boxGeometry args={[0.05, 7.2, 0.18]} />
-            <meshBasicMaterial color={ACCENT} toneMapped={false} />
+            <meshBasicMaterial color={ACCENT_GLOW} toneMapped={false} />
           </mesh>
         </group>
       ))}

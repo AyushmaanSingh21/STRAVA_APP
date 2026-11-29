@@ -139,7 +139,8 @@ const Lamps = ({ keepout }: { keepout: Keepout[] }) => {
   const poleGeo = useMemo(() => new THREE.CylinderGeometry(1, 1, 1, 6), []);
   const headGeo = useMemo(() => new THREE.SphereGeometry(1, 12, 8), []);
   const poleMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2B2B33", roughness: 0.6 }), []);
-  const headMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#FFF1C9", toneMapped: false }), []);
+  // > 1.0 so the bloom pass picks the bulbs up as real light sources.
+  const headMat = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color("#FFE7B0").multiplyScalar(4), toneMapped: false }), []);
   return (
     <>
       <Instances items={poles} geometry={poleGeo} material={poleMat} />

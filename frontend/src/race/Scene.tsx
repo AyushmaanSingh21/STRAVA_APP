@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Environment as EnvMap, Stars } from "@react-three/drei";
+import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { LANE_W, LANES, RUNNER_OFFSET, TRACK_W, pointAt, ribbonGeometry } from "./course";
 import { race } from "./progress";
@@ -41,7 +42,7 @@ const Track = () => {
       <mesh geometry={kerbL}><meshStandardMaterial color="#F4F1EA" /></mesh>
       <mesh geometry={kerbR}><meshStandardMaterial color="#F4F1EA" /></mesh>
       <mesh geometry={pace}>
-        <meshStandardMaterial color={PACE_COLOR} emissive={PACE_COLOR} emissiveIntensity={1.6} toneMapped={false} />
+        <meshStandardMaterial color={PACE_COLOR} emissive={PACE_COLOR} emissiveIntensity={2.2} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -124,6 +125,12 @@ const Scene = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) 
     <Environment keepout={chapters.map((c) => ({ u: boardU(c), side: c.side }))} />
     <Stages chapters={chapters} totalKm={totalKm} />
     <CameraRig chapters={chapters} />
+
+    {/* Only colours brighter than white (lamps, pace line, accents) glow. */}
+    <EffectComposer multisampling={0} enableNormalPass={false}>
+      <Bloom mipmapBlur levels={5} resolutionScale={0.5} luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.9} radius={0.7} />
+      <Vignette offset={0.32} darkness={0.55} />
+    </EffectComposer>
   </>
 );
 
