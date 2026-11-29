@@ -52,7 +52,7 @@ const Finish = ({ name, year, totalKm, hours, runs }: Props) => {
       ))}
 
       <div
-        className="pointer-events-auto w-full max-w-lg rounded-[28px] border border-white/10 bg-[#0E0D13]/90 p-8 text-center backdrop-blur-md md:p-10"
+        className="pointer-events-auto w-full max-w-lg rounded-[28px] border border-white/10 bg-[#141317] p-8 text-center md:p-10"
         style={{ animation: "rw-pop .7s cubic-bezier(.16,1,.3,1) both" }}
       >
         <p className="font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: ACCENT }}>{year} · official finisher</p>

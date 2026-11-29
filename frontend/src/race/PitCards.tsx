@@ -20,9 +20,9 @@ const PitCards = ({ chapters }: { chapters: Chapter[] }) => {
         const f = race.stop === i ? race.focus : 0;
         el.style.opacity = String(f);
         el.style.visibility = f < 0.01 ? "hidden" : "visible";
-        // Rise + settle; a touch of blur while arriving reads as depth, not glitch.
+        // Rise + settle. Transform/opacity only: both run on the compositor, so
+        // the card can't stall the 3D canvas (an animated blur did).
         el.style.transform = `translate3d(0, ${(1 - f) * 48}px, 0) scale(${0.94 + 0.06 * f})`;
-        el.style.filter = f < 0.98 ? `blur(${(1 - f) * 6}px)` : "none";
       });
       raf = requestAnimationFrame(tick);
     };

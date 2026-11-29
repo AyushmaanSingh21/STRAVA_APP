@@ -95,7 +95,7 @@ const Intro = ({ name, year, runs, km, hours, days, wave, started, onStart }: Pr
       </div>
 
       {/* Shown right after the start */}
-      <div className="race-hint invisible absolute bottom-40 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-black/55 px-6 py-3 text-center backdrop-blur md:bottom-44">
+      <div className="race-hint invisible absolute bottom-40 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl bg-[#141317]/90 px-6 py-3 text-center md:bottom-44">
         <p className="font-mono text-sm uppercase tracking-[0.35em]" style={{ color: ACCENT }}>
           {touch ? "Swipe up to run" : "Scroll to run"}
         </p>

@@ -43,7 +43,7 @@ export const jumpToStop = (index: number) => {
 type Props = { chapters: Chapter[]; totalKm: number; totalMinutes: number; handle: string; year: number };
 
 const iconBtn =
-  "flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]";
+  "flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#141317]/80 text-white/70 transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]";
 
 const HUD = ({ chapters, totalKm, totalMinutes, handle, year }: Props) => {
   const kmRef = useRef<HTMLSpanElement>(null);
@@ -109,7 +109,7 @@ const HUD = ({ chapters, totalKm, totalMinutes, handle, year }: Props) => {
       </header>
 
       {/* Race panel */}
-      <div className="absolute bottom-4 left-1/2 flex w-[min(92vw,400px)] -translate-x-1/2 items-center gap-4 rounded-[24px] border border-white/[0.07] bg-[#141317]/90 px-5 py-4 backdrop-blur-md md:bottom-6 md:w-auto md:min-w-[380px] md:gap-5 md:px-7">
+      <div className="absolute bottom-4 left-1/2 flex w-[min(92vw,400px)] -translate-x-1/2 items-center gap-4 rounded-[24px] border border-white/[0.07] bg-[#141317]/95 px-5 py-4 md:bottom-6 md:w-auto md:min-w-[380px] md:gap-5 md:px-7">
         <svg width="40" height="58" viewBox="0 0 40 58" className="shrink-0">
           <path d={mini.d} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="2" strokeLinecap="round" />
           <circle ref={dotRef} r="3.5" fill={ACCENT} />
@@ -136,7 +136,7 @@ const HUD = ({ chapters, totalKm, totalMinutes, handle, year }: Props) => {
 
       {/* Course map */}
       {mapOpen && (
-        <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-5 backdrop-blur-sm" onClick={() => setMapOpen(false)}>
+        <div className="pointer-events-auto fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-5" onClick={() => setMapOpen(false)}>
           <div
             className="flex w-full max-w-2xl flex-col gap-6 rounded-[24px] border border-white/[0.07] bg-[#141317] p-6 md:flex-row md:p-8"
             onClick={(e) => e.stopPropagation()}

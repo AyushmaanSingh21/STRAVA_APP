@@ -68,7 +68,7 @@ const RacePage = () => {
     <div className="relative bg-[#07060D] text-white">
       <div className="fixed inset-0">
         <Canvas
-          dpr={[1, 1.75]}
+          dpr={[1, 1.25]}
           camera={{ fov: 62, near: 0.1, far: 600, position: [0, 1.65, 0] }}
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >

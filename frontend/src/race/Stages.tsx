@@ -1,59 +1,41 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import * as THREE from "three";
 import { TRACK_W, pointAt, yawAt } from "./course";
 import { BOARD_LATERAL, boardU } from "./timeline";
 import { race } from "./progress";
 import type { Chapter } from "./chapters";
 import { BOLD_THEMES } from "@/components/wrapCards";
+import { fitFont, useTextTexture, wrapLines } from "./textTexture";
 
 const ACCENT = "#FFB84D";
 const POST_X = TRACK_W / 2 + 1.4;
+const BANNER_W = POST_X * 2 + 0.5;
+const BANNER_H = 2.2;
 
-const _w = new THREE.Vector3();
-const _dir = new THREE.Vector3();
-
-/**
- * DOM text pinned into the 3D world. Only MOUNTED while the runner is
- * approaching it (DOM-in-3D re-projects every frame, so idle labels down the
- * course were the main source of scroll jank), and fades in with distance.
- */
-const WorldLabel = ({ children, maxDist = 150, ...props }: React.ComponentProps<typeof Html> & { maxDist?: number }) => {
-  const anchor = useRef<THREE.Group>(null);
-  const el = useRef<HTMLDivElement>(null);
-  const nearRef = useRef(false);
-  const [near, setNear] = useState(false);
-
-  useFrame(({ camera }) => {
-    if (!anchor.current) return;
-    anchor.current.getWorldPosition(_w);
-    const d = _w.distanceTo(camera.position);
-    const ahead = _dir.copy(_w).sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3())) > -2;
-    const n = ahead && d < maxDist + 10;
-    if (n !== nearRef.current) {
-      nearRef.current = n;
-      setNear(n);
-    }
-    if (el.current) el.current.style.opacity = String(THREE.MathUtils.clamp((maxDist - d) / 40, 0, 1));
-  });
-
-  return (
-    <group ref={anchor}>
-      {near && (
-        <Html ref={el} transform zIndexRange={[10, 0]} style={{ pointerEvents: "none", opacity: 0 }} {...props}>
-          {children}
-        </Html>
-      )}
-    </group>
-  );
+const spacing = (ctx: CanvasRenderingContext2D, px: number) => {
+  // letterSpacing is Chromium/Firefox; harmless no-op elsewhere.
+  (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`;
 };
 
-/** Arch spanning all 8 lanes with the chapter headline. */
+/** Arch spanning all 8 lanes with the chapter headline (texture, not DOM). */
 export const Gantry = ({ chapter }: { chapter: Chapter }) => {
   const p = pointAt(chapter.u);
   const yaw = yawAt(chapter.u);
   const isEnd = chapter.id === "start" || chapter.id === "finish";
+  const W = 2048;
+  const H = Math.round((W * BANNER_H) / BANNER_W);
+  const tex = useTextTexture(W, H, (ctx, w, h) => {
+    ctx.fillStyle = "#141317";
+    ctx.fillRect(0, 0, w, h);
+    const text = chapter.gantry.toUpperCase();
+    fitFont(ctx, text, '"Anton"', Math.round(h * 0.72), w * 0.86);
+    ctx.fillStyle = isEnd ? "#FFFFFF" : ACCENT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, w / 2, h * 0.54);
+  }, [chapter.gantry, isEnd]);
+
   return (
     <group position={[p.x, 0, p.z]} rotation-y={yaw}>
       {[-1, 1].map((s) => (
@@ -69,16 +51,15 @@ export const Gantry = ({ chapter }: { chapter: Chapter }) => {
         </group>
       ))}
       <mesh position={[0, 6.4, 0]}>
-        <boxGeometry args={[POST_X * 2 + 0.5, 2.2, 0.35]} />
+        <boxGeometry args={[BANNER_W, BANNER_H, 0.35]} />
         <meshStandardMaterial color="#141317" roughness={0.7} />
       </mesh>
-      <WorldLabel position={[0, 6.4, 0.19]} distanceFactor={4.2} maxDist={170}>
-        <div className="flex w-[1200px] items-baseline justify-center gap-6 whitespace-nowrap">
-          <span className="font-grotesk text-[150px] uppercase leading-none tracking-tight" style={{ color: isEnd ? "#FFFFFF" : ACCENT }}>
-            {chapter.gantry}
-          </span>
-        </div>
-      </WorldLabel>
+      {tex && (
+        <mesh position={[0, 6.4, 0.18]}>
+          <planeGeometry args={[BANNER_W, BANNER_H]} />
+          <meshBasicMaterial map={tex} toneMapped={false} />
+        </mesh>
+      )}
       {isEnd && (
         <mesh rotation-x={-Math.PI / 2} position={[0, 0.04, 0]}>
           <planeGeometry args={[TRACK_W, 0.5]} />
@@ -97,6 +78,33 @@ export const Billboard = ({ chapter, index }: { chapter: Chapter; index: number 
   const yaw = yawAt(u) - chapter.side * 0.42;
   const glow = useRef<THREE.MeshBasicMaterial>(null);
 
+  const tex = useTextTexture(1200, 800, (ctx, w, h) => {
+    ctx.fillStyle = theme.bg;
+    ctx.fillRect(0, 0, w, h);
+    const x = 84;
+    ctx.textBaseline = "alphabetic";
+    // kicker
+    ctx.fillStyle = theme.sub;
+    ctx.font = '700 34px "JetBrains Mono"';
+    spacing(ctx, 10);
+    ctx.fillText(chapter.kicker.toUpperCase(), x, 150);
+    spacing(ctx, 0);
+    // big value + unit on one baseline
+    ctx.fillStyle = theme.ink;
+    const bigSize = fitFont(ctx, chapter.big, '"Anton"', 270, chapter.unit ? 720 : w - x * 2);
+    ctx.fillText(chapter.big, x, 170 + bigSize * 0.95);
+    if (chapter.unit) {
+      const bigW = ctx.measureText(chapter.big).width;
+      ctx.fillStyle = theme.sub;
+      fitFont(ctx, chapter.unit, '"Condiment"', 100, w - x * 2 - bigW - 30);
+      ctx.fillText(chapter.unit, x + bigW + 28, 170 + bigSize * 0.95);
+    }
+    // title, up to two lines
+    ctx.fillStyle = theme.ink;
+    ctx.font = '84px "Anton"';
+    wrapLines(ctx, chapter.title.toUpperCase(), w - x * 2, 2).forEach((line, i) => ctx.fillText(line, x, 600 + i * 88));
+  }, [chapter.id, chapter.big, chapter.unit, chapter.title, chapter.kicker, chapter.theme]);
+
   useFrame(() => {
     if (!glow.current) return;
     const f = race.stop === index ? race.focus : 0;
@@ -111,27 +119,55 @@ export const Billboard = ({ chapter, index }: { chapter: Chapter; index: number 
           <meshStandardMaterial color="#141317" />
         </mesh>
       ))}
-      {/* glowing frame */}
       <mesh position={[0, 5.2, -0.24]}>
         <boxGeometry args={[7.0, 4.8, 0.06]} />
         <meshBasicMaterial ref={glow} color={ACCENT} transparent opacity={0.15} toneMapped={false} />
       </mesh>
       <mesh position={[0, 5.2, -0.12]}>
         <boxGeometry args={[6.6, 4.4, 0.2]} />
-        {/* unlit: the board shows its exact Wrap theme colour, not a lit grey */}
         <meshBasicMaterial color={theme.bg} toneMapped={false} />
       </mesh>
-      <WorldLabel position={[0, 5.2, 0.0]} distanceFactor={2.35} maxDist={120}>
-        {/* sized to fill the 6.6 × 4.4 board face exactly */}
-        <div className="flex h-[800px] w-[1200px] flex-col justify-center px-20" style={{ background: theme.bg, color: theme.ink }}>
-          <p className="font-mono text-[34px] font-bold uppercase tracking-[0.3em]" style={{ color: theme.sub }}>{chapter.kicker}</p>
-          <p className="mt-6 whitespace-nowrap font-grotesk text-[260px] leading-[0.9] tracking-tight">
-            {chapter.big}
-            {chapter.unit && <span className="ml-6 font-condiment text-[96px] tracking-normal" style={{ color: theme.sub }}>{chapter.unit}</span>}
-          </p>
-          <p className="mt-6 line-clamp-2 font-grotesk text-[84px] uppercase leading-[0.95] tracking-tight">{chapter.title}</p>
-        </div>
-      </WorldLabel>
+      {tex && (
+        <mesh position={[0, 5.2, -0.01]}>
+          <planeGeometry args={[6.6, 4.4]} />
+          <meshBasicMaterial map={tex} toneMapped={false} />
+        </mesh>
+      )}
+    </group>
+  );
+};
+
+/** One km sign (own component so each gets its own text texture). */
+const KmSign = ({ f, i, totalKm }: { f: number; i: number; totalKm: number }) => {
+  const u = f * 0.985;
+  const side = i % 2 === 0 ? 1 : -1;
+  const p = pointAt(u, side * (TRACK_W / 2 + 2.6));
+  const label = `${Math.round(f * totalKm)}K`;
+  const tex = useTextTexture(380, 180, (ctx, w, h) => {
+    ctx.fillStyle = "#F4F1EA";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#0B0910";
+    fitFont(ctx, label, '"Anton"', 140, w - 40);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, w / 2, h * 0.54);
+  }, [label]);
+  return (
+    <group position={[p.x, 0, p.z]} rotation-y={yawAt(u) - side * 0.25}>
+      <mesh position={[0, 1.1, 0]}>
+        <boxGeometry args={[0.1, 2.2, 0.1]} />
+        <meshStandardMaterial color="#2B2B33" />
+      </mesh>
+      <mesh position={[0, 2.55, 0]}>
+        <boxGeometry args={[1.9, 0.9, 0.08]} />
+        <meshStandardMaterial color="#F4F1EA" />
+      </mesh>
+      {tex && (
+        <mesh position={[0, 2.55, 0.045]}>
+          <planeGeometry args={[1.9, 0.9]} />
+          <meshBasicMaterial map={tex} toneMapped={false} />
+        </mesh>
+      )}
     </group>
   );
 };
@@ -139,28 +175,9 @@ export const Billboard = ({ chapter, index }: { chapter: Chapter; index: number 
 /** Kilometre signs: every tenth of the runner's real season distance. */
 export const KmMarkers = ({ totalKm }: { totalKm: number }) => (
   <>
-    {Array.from({ length: 9 }, (_, i) => (i + 1) / 10).map((f, i) => {
-      const u = f * 0.985;
-      const side = i % 2 === 0 ? 1 : -1;
-      const p = pointAt(u, side * (TRACK_W / 2 + 2.6));
-      return (
-        <group key={f} position={[p.x, 0, p.z]} rotation-y={yawAt(u) - side * 0.25}>
-          <mesh position={[0, 1.1, 0]}>
-            <boxGeometry args={[0.1, 2.2, 0.1]} />
-            <meshStandardMaterial color="#2B2B33" />
-          </mesh>
-          <mesh position={[0, 2.55, 0]}>
-            <boxGeometry args={[1.9, 0.9, 0.08]} />
-            <meshStandardMaterial color="#F4F1EA" />
-          </mesh>
-          <WorldLabel position={[0, 2.55, 0.05]} distanceFactor={1.6} maxDist={110}>
-            <div className="w-[380px] text-center font-grotesk text-[120px] leading-none tracking-tight text-[#0B0910]">
-              {Math.round(f * totalKm)}K
-            </div>
-          </WorldLabel>
-        </group>
-      );
-    })}
+    {Array.from({ length: 9 }, (_, i) => (i + 1) / 10).map((f, i) => (
+      <KmSign key={f} f={f} i={i} totalKm={totalKm} />
+    ))}
   </>
 );
 
