@@ -58,7 +58,9 @@ const CameraRig = () => {
     race.current += (race.target - race.current) * k;
     race.velocity = (race.current - prev) / Math.max(dt, 1e-3);
 
-    const u = race.current;
+    // The camera stops just past the finish gantry so there is always track
+    // ahead to look at (at u=1 the look-ahead point would collapse onto us).
+    const u = race.current * 0.985;
     pointAt(u, RUNNER_OFFSET, pos.current);
     // Subtle running bob, only while moving.
     const moving = Math.min(Math.abs(race.velocity) * 60, 1);

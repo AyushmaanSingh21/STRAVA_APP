@@ -4,6 +4,7 @@ import { Canvas } from "@react-three/fiber";
 import Scene from "./Scene";
 import HUD from "./HUD";
 import Intro from "./Intro";
+import Finish from "./Finish";
 import { race, useScrollProgress } from "./progress";
 import { buildChapters } from "./chapters";
 import { useWrapData, useWrapStats } from "@/hooks/useWrapData";
@@ -70,6 +71,9 @@ const RacePage = () => {
 
       {started && (
         <HUD chapters={chapters} totalKm={stats.totalKm} totalMinutes={stats.totalMinutes} name={name} />
+      )}
+      {started && (
+        <Finish name={name} year={year} totalKm={stats.totalKm} hours={Math.round(stats.totalMinutes / 60)} runs={stats.runCount} />
       )}
 
       <Intro
