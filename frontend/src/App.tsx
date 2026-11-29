@@ -16,6 +16,9 @@ import Recap from "./pages/Recap";
 import Circles from "./pages/Circles";
 import CircleBoard from "./pages/CircleBoard";
 import Hub from "./pages/Hub";
+import { lazy, Suspense } from "react";
+// Race Mode pulls in three.js; load it only when someone opens it.
+const RacePage = lazy(() => import("./race/RacePage"));
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
@@ -61,6 +64,16 @@ const App = () => (
             element={
               <ProtectedRoute>
                 <Roast />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/wrap/race"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={<div className="min-h-screen bg-[#07060D]" />}>
+                  <RacePage />
+                </Suspense>
               </ProtectedRoute>
             }
           />
