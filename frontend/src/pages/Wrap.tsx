@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, RotateCcw, MapPin, Globe, Rocket, Flame, Zap,
-  Trophy, Crown, Star, Medal,
+  Trophy, Crown, Star, Medal, Play,
 } from "lucide-react";
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { currentWrapYear } from "@/utils/wrapYear";
@@ -400,6 +400,12 @@ const Wrap = () => {
         <div className="flex items-center gap-4">
           <span className="text-white/70">{handle}</span>
           <span className="text-[#FFB84D]">/ {wrapYear} wrapped</span>
+          <Link
+            to="/wrap/race"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB84D]/40 px-3 py-1.5 text-[#FFB84D] transition-colors hover:bg-[#FFB84D] hover:text-black"
+          >
+            <Play className="h-3 w-3 fill-current" /> Race mode
+          </Link>
         </div>
         <nav className="hidden items-center gap-2 md:flex">
           {Array.from({ length: cardCount }).map((_, i) => (

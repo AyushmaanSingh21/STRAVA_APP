@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Sparkles, Trophy, Flame, CreditCard, ArrowUpRight, Lock } from "lucide-react";
+import { CalendarDays, Sparkles, Trophy, Flame, CreditCard, ArrowUpRight, Lock, Footprints } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
 import { OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
@@ -39,6 +39,14 @@ const SECTIONS: Section[] = [
     to: "/wrap",
     Icon: Sparkles,
     bg: "#BEE1FF", ink: "#0E2338", sub: "#2C4E70", panel: "rgba(0,0,0,0.06)",
+    wide: true,
+  },
+  {
+    title: "Race Mode",
+    blurb: "Run your year back in 3D. Scroll down the track, every stat at its own gantry.",
+    to: "/wrap/race",
+    Icon: Footprints,
+    bg: "#7A2A1F", ink: "#FFF1E8", sub: "#F2B9A3", panel: "rgba(255,255,255,0.10)",
     wide: true,
   },
   {
