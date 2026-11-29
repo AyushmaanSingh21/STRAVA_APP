@@ -109,7 +109,7 @@ const HUD = ({ chapters, totalKm, totalMinutes, handle, year }: Props) => {
       </header>
 
       {/* Race panel */}
-      <div className="absolute bottom-4 left-1/2 flex w-[min(92vw,400px)] -translate-x-1/2 items-center gap-4 rounded-[24px] border border-white/[0.07] bg-[#141317]/95 px-5 py-4 md:bottom-6 md:w-auto md:min-w-[380px] md:gap-5 md:px-7">
+      <div className="absolute bottom-4 left-1/2 flex w-[min(92vw,400px)] -translate-x-1/2 items-center gap-4 rounded-[24px] border border-white/[0.07] bg-[#141317]/95 px-5 py-4 md:bottom-6 md:w-auto md:min-w-[410px] md:gap-5 md:px-7">
         <svg width="40" height="58" viewBox="0 0 40 58" className="shrink-0">
           <path d={mini.d} fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="2" strokeLinecap="round" />
           <circle ref={dotRef} r="3.5" fill={ACCENT} />
@@ -119,7 +119,7 @@ const HUD = ({ chapters, totalKm, totalMinutes, handle, year }: Props) => {
             <p className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.3em] text-white/45">
               Stage {String(stage + 1).padStart(2, "0")} / {String(chapters.length).padStart(2, "0")}
             </p>
-            <p className="truncate font-condiment text-xl leading-none" style={{ color: ACCENT }}>
+            <p className="shrink-0 whitespace-nowrap font-condiment text-lg leading-none md:text-xl" style={{ color: ACCENT }}>
               {current?.gantry.toLowerCase()}
             </p>
           </div>

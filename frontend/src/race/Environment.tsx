@@ -117,8 +117,11 @@ const Trees = () => {
   );
 };
 
-/** Street lamps on both kerbs: a pole, an arm and a glowing head. */
-const Lamps = () => {
+/** Spots to keep clear (billboards), as course position + side. */
+export type Keepout = { u: number; side: number };
+
+/** Street lamps on both kerbs. None stand between the runner and a billboard. */
+const Lamps = ({ keepout }: { keepout: Keepout[] }) => {
   const { poles, heads } = useMemo(() => {
     const poles: Placed[] = [];
     const heads: Placed[] = [];
@@ -126,12 +129,13 @@ const Lamps = () => {
     for (let i = 0; i < N; i++) {
       const u = (i + 0.5) / N;
       const side = i % 2 === 0 ? 1 : -1;
+      if (keepout.some((k) => k.side === side && Math.abs(k.u - u) < 0.024)) continue;
       const p = pointAt(u, side * (EDGE + 2.2));
       poles.push({ pos: p.clone().setY(3.5), yaw: 0, scale: new THREE.Vector3(0.09, 7, 0.09) });
       heads.push({ pos: pointAt(u, side * (EDGE + 1.2)).setY(7), yaw: 0, scale: new THREE.Vector3(0.38, 0.38, 0.38) });
     }
     return { poles, heads };
-  }, []);
+  }, [keepout]);
   const poleGeo = useMemo(() => new THREE.CylinderGeometry(1, 1, 1, 6), []);
   const headGeo = useMemo(() => new THREE.SphereGeometry(1, 12, 8), []);
   const poleMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2B2B33", roughness: 0.6 }), []);
@@ -192,11 +196,11 @@ const Crowds = () => {
   );
 };
 
-const Environment = () => (
+const Environment = ({ keepout = [] }: { keepout?: Keepout[] }) => (
   <group>
     <Buildings />
     <Trees />
-    <Lamps />
+    <Lamps keepout={keepout} />
     <Crowds />
   </group>
 );

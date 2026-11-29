@@ -4,7 +4,7 @@ import { Stars } from "@react-three/drei";
 import * as THREE from "three";
 import { LANE_W, LANES, RUNNER_OFFSET, TRACK_W, pointAt, ribbonGeometry } from "./course";
 import { race } from "./progress";
-import { boardPosition, sampleRace } from "./timeline";
+import { boardPosition, boardU, sampleRace } from "./timeline";
 import Environment from "./Environment";
 import Stages from "./Stages";
 import type { Chapter } from "./chapters";
@@ -91,7 +91,8 @@ const CameraRig = ({ chapters }: { chapters: Chapter[] }) => {
       // Pit stop: turn toward the board (but keep the track in the corner of the eye).
       boardPosition(chapters[s.stop], board.current);
       board.current.y = 3.6;
-      look.current.lerp(board.current, s.focus * 0.78);
+      // Portrait: the card covers the board anyway, so only glance toward it.
+      look.current.lerp(board.current, s.focus * (size.width / size.height < 0.8 ? 0.3 : 0.78));
     }
     smoothLook.current.lerp(look.current, 1 - Math.pow(0.004, step));
     camera.lookAt(smoothLook.current);
@@ -115,7 +116,7 @@ const Scene = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) 
     </mesh>
 
     <Track />
-    <Environment />
+    <Environment keepout={chapters.map((c) => ({ u: boardU(c), side: c.side }))} />
     <Stages chapters={chapters} totalKm={totalKm} />
     <CameraRig chapters={chapters} />
   </>
