@@ -86,6 +86,7 @@ export const useWrapStats = (activities: any[], profile: any) =>
     });
 
     return {
+      runCount: runs.length,
       totalKm, totalMinutes, calories, elevation, fastest, topLongestRuns, firstRun,
       bestMonthName, bestMonthCount, runDates, animal, weeks,
       beats: Math.round(beats), steps: Math.round(steps),
