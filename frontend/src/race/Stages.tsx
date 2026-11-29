@@ -116,7 +116,38 @@ export const Billboard = ({ chapter, index, total }: { chapter: Chapter; index: 
   );
 };
 
-const Stages = ({ chapters }: { chapters: Chapter[] }) => (
+/** Kilometre signs: every tenth of the runner's real season distance. */
+export const KmMarkers = ({ totalKm }: { totalKm: number }) => {
+  const marks = Array.from({ length: 9 }, (_, i) => (i + 1) / 10);
+  return (
+    <>
+      {marks.map((u, i) => {
+        const side = i % 2 === 0 ? 1 : -1;
+        const p = pointAt(u, side * (TRACK_W / 2 + 2.6));
+        const km = Math.round(u * totalKm);
+        return (
+          <group key={u} position={[p.x, 0, p.z]} rotation-y={yawAt(u) - side * 0.25}>
+            <mesh position={[0, 1.1, 0]}>
+              <boxGeometry args={[0.1, 2.2, 0.1]} />
+              <meshStandardMaterial color="#2B2B33" />
+            </mesh>
+            <mesh position={[0, 2.55, 0]}>
+              <boxGeometry args={[1.9, 0.9, 0.08]} />
+              <meshStandardMaterial color="#F4F1EA" />
+            </mesh>
+            <WorldLabel position={[0, 2.55, 0.05]} distanceFactor={1.6} maxDist={110}>
+              <div className="w-[380px] text-center font-grotesk text-[120px] leading-none tracking-tight text-[#0B0910]">
+                {String(km).padStart(2, "0")}K
+              </div>
+            </WorldLabel>
+          </group>
+        );
+      })}
+    </>
+  );
+};
+
+const Stages = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) => (
   <>
     {chapters.map((c, i) => (
       <group key={c.id}>
@@ -124,6 +155,7 @@ const Stages = ({ chapters }: { chapters: Chapter[] }) => (
         <Billboard chapter={c} index={i} total={chapters.length} />
       </group>
     ))}
+    <KmMarkers totalKm={totalKm} />
   </>
 );
 

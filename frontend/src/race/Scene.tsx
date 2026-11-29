@@ -73,7 +73,7 @@ const CameraRig = () => {
   return null;
 };
 
-const Scene = ({ chapters }: { chapters: Chapter[] }) => (
+const Scene = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) => (
   <>
     <color attach="background" args={["#07060D"]} />
     <fog attach="fog" args={["#07060D", 60, 260]} />
@@ -90,7 +90,7 @@ const Scene = ({ chapters }: { chapters: Chapter[] }) => (
 
     <Track />
     <Environment />
-    <Stages chapters={chapters} />
+    <Stages chapters={chapters} totalKm={totalKm} />
     <CameraRig />
   </>
 );

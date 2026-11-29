@@ -63,7 +63,7 @@ const RacePage = () => {
           gl={{ antialias: true, powerPreference: "high-performance" }}
         >
           <Suspense fallback={null}>
-            <Scene chapters={chapters} />
+            <Scene chapters={chapters} totalKm={stats.totalKm} />
           </Suspense>
         </Canvas>
       </div>
