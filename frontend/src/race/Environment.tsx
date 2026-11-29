@@ -91,28 +91,60 @@ const Buildings = () => {
   return <Instances items={items} geometry={geo} material={mat} />;
 };
 
+/**
+ * Two species, both instanced: layered PINES (3 stacked cones, darker,
+ * cooler greens) and round BROADLEAF trees (a cluster of 3 crowns, warmer
+ * greens). Per-tree colour jitter keeps the canopy from looking cloned.
+ */
 const Trees = () => {
-  const { crowns, trunks } = useMemo(() => {
+  const { cones, blobs, trunks } = useMemo(() => {
     const r = rng(9);
-    const crowns: Placed[] = [];
+    const cones: Placed[] = [];
+    const blobs: Placed[] = [];
     const trunks: Placed[] = [];
-    const greens = ["#2F4A2B", "#3B5A33", "#28402A", "#465F37"].map((c) => new THREE.Color(c));
+    const pineGreens = ["#1F3A2A", "#24412E", "#1B3326", "#2A4733"].map((c) => new THREE.Color(c));
+    const leafGreens = ["#3B5A33", "#465F37", "#4F6B3A", "#35522F"].map((c) => new THREE.Color(c));
+    const jitter = (c: THREE.Color) => c.clone().offsetHSL((r() - 0.5) * 0.03, (r() - 0.5) * 0.08, (r() - 0.5) * 0.05);
     scatter(460, EDGE + 11, 36, 23).forEach(({ u, side, dist }) => {
       if (inStadium(u) && dist < 30) return; // grandstands stand here
-      const s = 1.8 + r() * 2.0;
       const p = pointAt(u, side * dist);
-      crowns.push({ pos: p.clone().setY(s * 1.45 + 1.6), yaw: r() * 6.28, scale: new THREE.Vector3(s, s * 1.25, s), color: greens[(r() * greens.length) | 0] });
-      trunks.push({ pos: p.clone().setY(1.0), yaw: 0, scale: new THREE.Vector3(0.35, 2, 0.35) });
+      if (r() < 0.55) {
+        // pine: three cones narrowing upward
+        const h = 6 + r() * 4;
+        const w = 1.6 + r() * 0.9;
+        const col = jitter(pineGreens[(r() * pineGreens.length) | 0]);
+        for (let t = 0; t < 3; t++) {
+          const tw = w * (1 - t * 0.27);
+          const th = h * 0.42;
+          cones.push({ pos: p.clone().setY(1.4 + t * h * 0.24 + th / 2), yaw: r() * 6.28, scale: new THREE.Vector3(tw, th, tw), color: col });
+        }
+        trunks.push({ pos: p.clone().setY(0.8), yaw: 0, scale: new THREE.Vector3(0.28, 1.6, 0.28) });
+      } else {
+        // broadleaf: a main crown + two offset smaller ones
+        const s = 1.7 + r() * 1.6;
+        const col = jitter(leafGreens[(r() * leafGreens.length) | 0]);
+        const top = 2.2 + s * 1.2;
+        blobs.push({ pos: p.clone().setY(top), yaw: r() * 6.28, scale: new THREE.Vector3(s, s * 1.1, s), color: col });
+        for (let k = 0; k < 2; k++) {
+          const ang = r() * Math.PI * 2;
+          const off = new THREE.Vector3(Math.cos(ang) * s * 0.7, -s * 0.25 + r() * s * 0.3, Math.sin(ang) * s * 0.7);
+          const ss = s * (0.55 + r() * 0.2);
+          blobs.push({ pos: p.clone().setY(top).add(off), yaw: r() * 6.28, scale: new THREE.Vector3(ss, ss, ss), color: jitter(col) });
+        }
+        trunks.push({ pos: p.clone().setY(1.2), yaw: 0, scale: new THREE.Vector3(0.34, 2.4, 0.34) });
+      }
     });
-    return { crowns, trunks };
+    return { cones, blobs, trunks };
   }, []);
-  const crownGeo = useMemo(() => new THREE.IcosahedronGeometry(1, 0), []);
-  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(1, 1, 1, 6), []);
-  const crownMat = useMemo(() => new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 }), []);
+  const coneGeo = useMemo(() => new THREE.ConeGeometry(1, 1, 7), []);
+  const blobGeo = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
+  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.7, 1, 1, 6), []);
+  const leafMat = useMemo(() => new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.95 }), []);
   const trunkMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#3A2A1E", roughness: 1 }), []);
   return (
     <>
-      <Instances items={crowns} geometry={crownGeo} material={crownMat} />
+      <Instances items={cones} geometry={coneGeo} material={leafMat} />
+      <Instances items={blobs} geometry={blobGeo} material={leafMat} />
       <Instances items={trunks} geometry={trunkGeo} material={trunkMat} />
     </>
   );
