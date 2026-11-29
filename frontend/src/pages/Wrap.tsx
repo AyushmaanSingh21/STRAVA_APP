@@ -13,10 +13,10 @@ import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace, ChinaLeave
 import Starfield from "@/components/Starfield";
 import maskImage from "@/assets/paoel.jpg";
 
-// The Great Wall backdrop — your shot in frontend/public/great-wall.png.
+// The Great Wall backdrop — your shot in frontend/public/great-wall.webp.
 // Landscape 1524×1032; if any future swap frames differently, tweak bgOpacity
 // or the card's bg position via `backgroundPosition` in Card's bgImage layer.
-const GREAT_WALL_BG = "/great-wall.png";
+const GREAT_WALL_BG = "/great-wall.webp";
 
 // Snowfall for the Hannibal Alps card — slow dots with tiny sway, every 3rd
 // flake blurred for depth; stays gentle so the copy keeps priority.
@@ -454,7 +454,7 @@ const Wrap = () => {
               <div className="relative min-h-[180px] md:min-h-[300px]">
                 <div className="absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFB84D]/15 blur-[60px]" />
                 <img
-                  src="/oob-mascot-runner.png"
+                  src="/oob-mascot-runner.webp"
                   alt=""
                   aria-hidden
                   loading="eager"
@@ -531,7 +531,7 @@ const Wrap = () => {
             index={3}
             label="Time on feet"
             bold="grunge"
-            bgImage="/fight-club.png"
+            bgImage="/fight-club.webp"
             bgOpacity={0.55}
             washOpacity={0.3}
             className="w-[min(92vw,620px)]"
@@ -579,7 +579,7 @@ const Wrap = () => {
             index={4}
             label="Energy"
             bold="oven"
-            bgImage="/pizza-run.png"
+            bgImage="/pizza-run.webp"
             bgOpacity={0.55}
             washOpacity={0.35}
             className="w-[min(92vw,620px)]"
@@ -622,7 +622,7 @@ const Wrap = () => {
             index={5}
             label="Longest run"
             bold="alps"
-            bgImage="/hannibal-alpine.png"
+            bgImage="/hannibal-alpine.webp"
             bgOpacity={0.55}
             washOpacity={0.35}
             className="w-[min(92vw,620px)]"
@@ -658,7 +658,7 @@ const Wrap = () => {
             index={6}
             label="Fastest run"
             bold="savanna"
-            bgImage="/Cheetah-Sprint.png"
+            bgImage="/Cheetah-Sprint.webp"
             bgOpacity={0.55}
             washOpacity={0.35}
             className="w-[min(92vw,620px)]"
@@ -755,7 +755,7 @@ const Wrap = () => {
             index={8}
             label="The engine"
             bold="pulse"
-            bgImage="/Heart-Engine.png"
+            bgImage="/Heart-Engine.webp"
             bgOpacity={0.55}
             washOpacity={0.4}
             className="w-[min(92vw,620px)]"
@@ -790,7 +790,7 @@ const Wrap = () => {
             label="Hall of fame"
             bold="maroon"
             wide
-            bgImage="/hall-of-fame.png"
+            bgImage="/hall-of-fame.webp"
             bgOpacity={0.42}
             washOpacity={0.3}
           >
@@ -826,7 +826,7 @@ const Wrap = () => {
             label="The numbers"
             bold="emerald"
             wide
-            bgImage="/Misty-Mountain-Valley.png"
+            bgImage="/Misty-Mountain-Valley.webp"
             bgOpacity={0.7}
             washOpacity={0.5}
           >
@@ -858,7 +858,7 @@ const Wrap = () => {
             index={11}
             label="The family"
             bold="navy"
-            bgImage="/club-bg.png"
+            bgImage="/club-bg.webp"
             bgOpacity={0.65}
             washOpacity={0.5}
           >
@@ -889,7 +889,7 @@ const Wrap = () => {
             index={12}
             label="Running soul"
             bold="jungle"
-            bgImage="/Rainy-Jungle.png"
+            bgImage="/Rainy-Jungle.webp"
             bgOpacity={0.65}
             washOpacity={0.4}
             className="w-[min(90vw,520px)] md:!h-[min(74vh,560px)]"
@@ -947,7 +947,7 @@ const Wrap = () => {
               <div className="relative min-h-[180px] md:min-h-[300px]">
                 <div className="absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFB84D]/25 blur-[60px]" />
                 <img
-                  src="/oob-mascot-runner.png"
+                  src="/oob-mascot-runner.webp"
                   alt="Runner mascot charging into the new year"
                   loading="lazy"
                   className="absolute -top-12 right-[-2.5rem] z-10 w-[300px] max-w-none rotate-2 select-none md:-top-16 md:w-[380px]"

@@ -499,7 +499,7 @@ const Recap = () => {
               label="Distance"
               bold="china"
               fill
-              bgImage="/great-wall.png"
+              bgImage="/great-wall.webp"
               bgOpacity={0.45}
               washOpacity={0.45}
               className="w-[min(92vw,620px)]"
@@ -697,7 +697,7 @@ const Recap = () => {
                 index={5}
                 label="Fastest run"
                 bold="savanna"
-                bgImage="/Cheetah-Sprint.png"
+                bgImage="/Cheetah-Sprint.webp"
                 bgOpacity={0.55}
                 washOpacity={0.35}
                 className="w-[min(92vw,620px)]"
@@ -739,7 +739,7 @@ const Recap = () => {
                 index={6}
                 label="Running soul"
                 bold="jungle"
-                bgImage="/Rainy-Jungle.png"
+                bgImage="/Rainy-Jungle.webp"
                 bgOpacity={0.65}
                 washOpacity={0.4}
                 className="w-[min(92vw,520px)]"

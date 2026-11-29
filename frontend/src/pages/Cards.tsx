@@ -396,7 +396,7 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
               <div
                 className="pointer-events-none absolute inset-0"
                 style={{
-                  backgroundImage: "url(/card-bg.png)",
+                  backgroundImage: "url(/card-bg.webp)",
                   backgroundSize: "cover",
                   backgroundPosition: "center",
                 }}
