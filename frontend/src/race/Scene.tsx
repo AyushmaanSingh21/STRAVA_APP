@@ -69,7 +69,9 @@ const CameraRig = ({ chapters }: { chapters: Chapter[] }) => {
 
   useFrame(({ camera, clock }, dt) => {
     const step = Math.min(dt, 0.05); // a long frame (tab switch) must not teleport us
-    race.current += (race.target - race.current) * (1 - Math.pow(0.003, step));
+    // Follow the scroll with a soft ~0.3s lag: speed tracks your scrolling,
+    // but a jerky wheel tick never becomes a jerky camera.
+    race.current += (race.target - race.current) * (1 - Math.exp(-step / 0.3));
 
     const s = sampleRace(race.current);
     race.speed = Math.abs(s.u - race.u) / Math.max(step, 1e-3);
@@ -88,13 +90,12 @@ const CameraRig = ({ chapters }: { chapters: Chapter[] }) => {
     pointAt(s.u + 0.012, RUNNER_OFFSET * 0.4, look.current);
     look.current.y = 1.35;
     if (s.stop !== null && s.focus > 0) {
-      // Pit stop: turn toward the board (but keep the track in the corner of the eye).
+      // Passing a board: a gentle glance toward it while we keep running.
       boardPosition(chapters[s.stop], board.current);
       board.current.y = 3.6;
-      // Portrait: the card covers the board anyway, so only glance toward it.
-      look.current.lerp(board.current, s.focus * (size.width / size.height < 0.8 ? 0.3 : 0.78));
+      look.current.lerp(board.current, s.focus * (size.width / size.height < 0.8 ? 0.1 : 0.22));
     }
-    smoothLook.current.lerp(look.current, 1 - Math.pow(0.004, step));
+    smoothLook.current.lerp(look.current, 1 - Math.exp(-step / 0.25));
     camera.lookAt(smoothLook.current);
   });
   return null;

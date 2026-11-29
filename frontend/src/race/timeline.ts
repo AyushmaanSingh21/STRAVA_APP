@@ -3,86 +3,58 @@ import { TRACK_W, pointAt } from "./course";
 import type { Chapter } from "./chapters";
 
 /**
- * Scroll → race mapping with PIT STOPS.
+ * Scroll → race mapping.
  *
- * The scroll (p, 0..1) is split into alternating segments:
- *   RUN   – the runner moves along the course (u changes, focus = 0)
- *   STOP  – the runner holds at a billboard (u fixed) while `focus` rises
- *           0→1, holds, and falls back to 0: the camera turns to the board
- *           and its card is presented.
- * Everything is a pure function of p, so scrolling backwards replays it in
- * reverse and nothing can get stuck half-animated.
+ * The runner's position is LINEAR in scroll (u = p · END_U): the run always
+ * moves at exactly the speed you scroll, with no stops and no speed changes.
+ * Each chapter's card is a pure function of how close the runner is to its
+ * billboard: it fades/rises in on approach, stays while passing, and eases
+ * out behind — at whatever speed you're scrolling. Scrubbing back replays it.
  */
 
-/** Scroll share of one pit stop, relative to running the whole course (=1). */
-const STOP_WEIGHT = 0.11;
-/** Where the camera parks: this far (in u) before the chapter's gantry. */
-const STOP_BEFORE = 0.03;
 /** The camera never runs past this, so there is always track ahead to look at. */
 export const END_U = 0.985;
 
-/** Billboard placement (shared by the 3D board and the camera's look target). */
+/** Billboard placement (shared by the 3D board and the camera's glance). */
 export const BOARD_LATERAL = TRACK_W / 2 + 6.5;
 export const boardU = (c: Chapter) => Math.max(0, c.u - 0.012);
 export const boardPosition = (c: Chapter, out = new THREE.Vector3()) =>
   pointAt(boardU(c), c.side * BOARD_LATERAL, out).setY(5.2);
 
-type Seg = { p0: number; p1: number; u0: number; u1: number; stop: number | null };
+/** Card window relative to the board, in course units (u). */
+const IN_START = -0.075; // starts appearing
+const IN_FULL = -0.045; // fully shown
+const OUT_START = 0.0; // passing the board: start leaving
+const OUT_END = 0.022; // gone
 
-let segs: Seg[] = [];
-
-export const buildTimeline = (chapters: Chapter[]) => {
-  const stops = chapters.map((c) => Math.max(0.004, c.u - STOP_BEFORE));
-  const raw: Omit<Seg, "p0" | "p1">[] = [];
-  let u = 0;
-  stops.forEach((s, i) => {
-    if (s > u) raw.push({ u0: u, u1: s, stop: null });
-    raw.push({ u0: s, u1: s, stop: i });
-    u = s;
-  });
-  raw.push({ u0: u, u1: END_U, stop: null });
-
-  const weight = (r: Omit<Seg, "p0" | "p1">) => (r.stop === null ? r.u1 - r.u0 : STOP_WEIGHT);
-  const total = raw.reduce((s, r) => s + weight(r), 0);
-  let p = 0;
-  segs = raw.map((r) => {
-    const p0 = p;
-    p += weight(r) / total;
-    return { ...r, p0, p1: p };
-  });
-  segs[segs.length - 1].p1 = 1;
+const smoother = (e0: number, e1: number, x: number) => {
+  const t = THREE.MathUtils.clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * t * (t * (t * 6 - 15) + 10); // smootherstep: zero velocity AND acceleration at the ends
 };
 
-/** Smooth 0→1→0 envelope across a pit stop: ease in, hold, ease out. */
-const envelope = (t: number) => {
-  const ease = (x: number) => x * x * (3 - 2 * x);
-  if (t < 0.3) return ease(t / 0.3);
-  if (t > 0.78) return ease((1 - t) / 0.22);
-  return 1;
+let boards: number[] = [];
+
+export const buildTimeline = (chapters: Chapter[]) => {
+  boards = chapters.map(boardU);
 };
 
 export type RaceSample = { u: number; focus: number; stop: number | null; lastStop: number };
 
-/** Where the runner is for scroll progress p. */
+/** Where the runner is, and which card is showing, for scroll progress p. */
 export const sampleRace = (p: number): RaceSample => {
-  if (!segs.length) return { u: p * END_U, focus: 0, stop: null, lastStop: 0 };
-  const pp = THREE.MathUtils.clamp(p, 0, 1);
+  const u = THREE.MathUtils.clamp(p, 0, 1) * END_U;
+  let stop: number | null = null;
+  let focus = 0;
   let lastStop = 0;
-  for (const s of segs) {
-    if (s.stop !== null && pp >= s.p0) lastStop = s.stop;
-    if (pp <= s.p1) {
-      const t = s.p1 > s.p0 ? (pp - s.p0) / (s.p1 - s.p0) : 0;
-      if (s.stop !== null) return { u: s.u0, focus: envelope(t), stop: s.stop, lastStop };
-      // Runs ease out of / into each stop so the camera never jolts.
-      const e = t * t * (3 - 2 * t);
-      return { u: s.u0 + (s.u1 - s.u0) * (0.25 * t + 0.75 * e), focus: 0, stop: null, lastStop };
-    }
-  }
-  return { u: END_U, focus: 0, stop: null, lastStop };
+  boards.forEach((b, i) => {
+    const d = u - b;
+    if (d >= IN_START) lastStop = i;
+    const f = smoother(IN_START, IN_FULL, d) * (1 - smoother(OUT_START, OUT_END, d));
+    if (f > focus) { focus = f; stop = i; }
+  });
+  return { u, focus, stop, lastStop };
 };
 
-/** Scroll position (0..1) of a chapter's pit stop peak — for jump links. */
-export const stopProgress = (index: number) => {
-  const s = segs.find((g) => g.stop === index);
-  return s ? s.p0 + (s.p1 - s.p0) * 0.5 : 0;
-};
+/** Scroll position (0..1) where a chapter's card is fully shown — for jump links. */
+export const stopProgress = (index: number) =>
+  boards[index] === undefined ? 0 : THREE.MathUtils.clamp((boards[index] - 0.02) / END_U, 0, 1);

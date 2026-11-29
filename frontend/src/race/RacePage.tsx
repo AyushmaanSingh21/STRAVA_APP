@@ -99,7 +99,7 @@ const RacePage = () => {
       />
 
       {/* Scroll runway: its height is the length of the race. */}
-      <div aria-hidden style={{ height: "750vh" }} />
+      <div aria-hidden style={{ height: "580vh" }} />
     </div>
   );
 };
