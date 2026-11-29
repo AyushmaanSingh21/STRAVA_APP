@@ -4,6 +4,12 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Check, EyeOff, LogOut, Crow
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
 import { shiftMonth, toMonthKey } from "@/utils/periodStats";
+
+/** "2026-11" -> "Nov 2026" for people; the raw key stays in URLs and the API. */
+const shortMonth = (key: string) => {
+  const [y, m] = key.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleString("en-US", { month: "short", year: "numeric" });
+};
 import { isMockMode, getMockLeaderboard, getMockMyStravaId } from "@/utils/mockData";
 import {
   METRIC_LABELS, METRIC_UNITS, getLeaderboard, getMyStravaId,
@@ -191,7 +197,7 @@ const CircleBoard = () => {
           const b = await getLeaderboard(circleCode, m, metric);
           if (b.entries.some((e) => e.hasData)) {
             setMonth(m);
-            setNotice(`No miles synced for ${month} yet — showing ${m}, the latest month with runs.`);
+            setNotice(`No miles synced for ${shortMonth(month)} yet — showing ${shortMonth(m)}, the latest month with runs.`);
             return;
           }
         } catch {
@@ -317,17 +323,17 @@ const CircleBoard = () => {
             <button
               onClick={() => setMonth(shiftMonth(month, -1))}
               aria-label="Previous month"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-white/60 transition-colors hover:text-[#FFB84D]"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-white/60 transition hover:text-[#FFB84D] active:scale-[0.97]"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="min-w-[6.5rem] text-center font-mono text-xs uppercase tracking-[0.15em] text-white/85">
-              {month}
+              {shortMonth(month)}
             </span>
             <button
               onClick={() => setMonth(shiftMonth(month, 1))}
               aria-label="Next month"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-white/60 transition-colors hover:text-[#FFB84D]"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-white/60 transition hover:text-[#FFB84D] active:scale-[0.97]"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -411,7 +417,7 @@ const CircleBoard = () => {
               <div className="mt-8 flex items-center gap-4 rounded-[20px] border border-white/10 bg-white/[0.03] p-5">
                 <span className="font-grotesk text-4xl text-white/40">–</span>
                 <p className="font-mono text-sm text-white/60">
-                  Your miles aren't synced for {month} yet — open your{" "}
+                  Your miles aren't synced for {shortMonth(month)} yet — open your{" "}
                   <Link to={`/recap/${month}`} className="text-[#FFB84D] underline underline-offset-4">
                     Recap
                   </Link>{" "}

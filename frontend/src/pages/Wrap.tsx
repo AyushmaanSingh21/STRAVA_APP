@@ -458,7 +458,7 @@ const Wrap = () => {
                   alt=""
                   aria-hidden
                   loading="eager"
-                  className="absolute -top-12 right-[-2.5rem] z-10 w-[300px] max-w-none rotate-2 select-none md:-top-16 md:w-[380px]"
+                  className="absolute -top-12 right-[-3rem] z-10 w-[280px] max-w-none rotate-2 select-none md:-top-16 md:right-[-3.5rem] md:w-[340px]"
                   style={{ ...OOB_FEATHER, filter: OOB_SHADOW }}
                 />
               </div>
@@ -950,7 +950,7 @@ const Wrap = () => {
                   src="/oob-mascot-runner.webp"
                   alt="Runner mascot charging into the new year"
                   loading="lazy"
-                  className="absolute -top-12 right-[-2.5rem] z-10 w-[300px] max-w-none rotate-2 select-none md:-top-16 md:w-[380px]"
+                  className="absolute -top-12 right-[-3rem] z-10 w-[280px] max-w-none rotate-2 select-none md:-top-16 md:right-[-3.5rem] md:w-[340px]"
                   style={{ ...OOB_FEATHER, filter: OOB_SHADOW }}
                 />
               </div>
