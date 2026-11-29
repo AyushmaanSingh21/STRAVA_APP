@@ -2,12 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, RotateCcw, MapPin, Globe, Rocket, Flame, Zap,
-  Trophy, Crown, Star, Medal,
+  Trophy, Crown, Star, Medal, Play,
 } from "lucide-react";
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
-import { getAthleteProfile, getAllActivities, getAthleteClubs } from "@/services/stravaAPI";
-import { isMockMode, getMockProfile, getMockActivities, getMockClubs } from "@/utils/mockData";
-import { assignAnimal } from "@/utils/animalPersonality";
+import { currentWrapYear } from "@/utils/wrapYear";
+import { useWrapData, useWrapStats } from "@/hooks/useWrapData";
 import { isRunActivity } from "@/utils/activityTypes";
 import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace, ChinaLeaves, OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
 
@@ -152,90 +151,6 @@ const ShootingStars = () => {
   );
 };
 
-const useWrapData = () => {
-  const [loading, setLoading] = useState(true);
-  const [profile, setProfile] = useState<any>(null);
-  const [activities, setActivities] = useState<any[]>([]);
-  const [clubs, setClubs] = useState<any[]>([]);
-
-  useEffect(() => {
-    const load = async () => {
-      if (isMockMode()) {
-        setProfile(getMockProfile());
-        setActivities(getMockActivities());
-        setClubs(getMockClubs());
-        setLoading(false);
-        return;
-      }
-      const prof = await getAthleteProfile();
-      if (!prof) {
-        setLoading(false);
-        return;
-      }
-      setProfile(prof);
-      setClubs((await getAthleteClubs()) || []);
-      setActivities((await getAllActivities(2025)) || []);
-      setLoading(false);
-    };
-    load();
-  }, []);
-
-  return { loading, profile, activities, clubs };
-};
-
-const useWrapStats = (activities: any[], profile: any) =>
-  useMemo(() => {
-    // Run-only: Walk/Ride/etc. must never inflate totals (see PHASE-2-PLAN §3).
-    const runs = activities.filter(isRunActivity);
-    if (!runs.length) return null;
-
-    const totalKm = runs.reduce((s, a) => s + (a.distance || 0), 0) / 1000;
-    const totalMinutes = Math.floor(runs.reduce((s, a) => s + (a.moving_time || 0), 0) / 60);
-    const calories = Math.round(runs.reduce((acc, c) => {
-      if (c.calories) return acc + c.calories;
-      if (c.kilojoules) return acc + c.kilojoules * 0.239;
-      return acc + (c.distance || 0) / 1000 * 60;
-    }, 0));
-    const elevation = Math.round(runs.reduce((s, a) => s + (a.total_elevation_gain || 0), 0));
-
-    const paceOf = (a: any) => (a.moving_time / 60) / (a.distance / 1000);
-    const fastest = [...runs].sort((a, b) => (b.average_speed || 0) - (a.average_speed || 0))[0];
-    const topLongestRuns = [...runs].sort((a, b) => (b.distance || 0) - (a.distance || 0)).slice(0, 3);
-    const firstRun = [...runs].sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())[0];
-
-    const monthMap: Record<number, number> = {};
-    runs.forEach((a) => {
-      const m = new Date(a.start_date_local).getMonth();
-      monthMap[m] = (monthMap[m] || 0) + 1;
-    });
-    const bestMonthIdx = Object.entries(monthMap).sort((a, b) => (b[1] as number) - (a[1] as number))[0]?.[0];
-    const bestMonthName = new Date(2025, Number(bestMonthIdx)).toLocaleString("en-US", { month: "long" });
-    const bestMonthCount = monthMap[Number(bestMonthIdx)] || 0;
-
-    const runDates = new Set(runs.map((a) => new Date(a.start_date_local).toISOString().split("T")[0]));
-
-    const dates = runs.map((a) => new Date(a.start_date));
-    const weeks = Math.max(1, Math.ceil(
-      (Math.max(...dates.map((d) => d.getTime())) - Math.min(...dates.map((d) => d.getTime()))) / (1000 * 60 * 60 * 24 * 7)
-    ));
-    const avgPace = runs.length ? runs.reduce((s, a) => s + paceOf(a), 0) / runs.length : 10;
-    const animal = assignAnimal(avgPace, totalKm / weeks);
-
-    let beats = 0, steps = 0;
-    runs.forEach((a) => {
-      const mins = (a.moving_time || 0) / 60;
-      beats += (a.average_heartrate || 150) * mins;
-      const cadence = a.average_cadence || 0;
-      steps += (cadence < 100 ? (cadence || 80) * 2 : cadence || 160) * mins;
-    });
-
-    return {
-      totalKm, totalMinutes, calories, elevation, fastest, topLongestRuns, firstRun,
-      bestMonthName, bestMonthCount, runDates, animal, weeks,
-      beats: Math.round(beats), steps: Math.round(steps),
-      city: profile?.city || "YOUR CITY",
-    };
-  }, [activities, profile]);
 
 const useBadges = (activities: any[]) =>
   useMemo(() => {
@@ -273,6 +188,7 @@ const useBadges = (activities: any[]) =>
 
 const Wrap = () => {
   const { loading, profile, activities, clubs } = useWrapData();
+  const wrapYear = currentWrapYear();
   // Run-only view of the year: every count below (pixel grid, totals card)
   // derives from this list, so non-run sports never appear.
   const runActivities = useMemo(() => activities.filter(isRunActivity), [activities]);
@@ -447,7 +363,7 @@ const Wrap = () => {
       <div className="flex min-h-screen items-center justify-center bg-[#0e0d12]">
         <div className="text-center">
           <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ loading</p>
-          <p className="mt-3 font-grotesk text-4xl uppercase text-white">Your 2025 <Script className="text-5xl">receipts</Script></p>
+          <p className="mt-3 font-grotesk text-4xl uppercase text-white">Your {wrapYear} <Script className="text-5xl">receipts</Script></p>
         </div>
       </div>
     );
@@ -457,7 +373,7 @@ const Wrap = () => {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-4 bg-[#0e0d12] text-center text-white">
         <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ empty</p>
-        <p className="font-grotesk text-4xl uppercase">No 2025 runs found</p>
+        <p className="font-grotesk text-4xl uppercase">No {wrapYear} runs found</p>
         <p className="font-mono text-sm text-white/50">Log a run on Strava and come back.</p>
         <Link to="/" className="mt-2 rounded-full bg-[#FFB84D] px-6 py-2 font-mono text-xs uppercase tracking-[0.2em] text-black">
           Back home
@@ -470,7 +386,7 @@ const Wrap = () => {
   const longestKm = s.topLongestRuns[0] ? s.topLongestRuns[0].distance / 1000 : 0;
 
   const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-  const year = 2025;
+  const year = wrapYear;
 
   return (
     <main ref={rootRef} className="relative h-screen w-full overflow-hidden bg-[#05040a] text-white">
@@ -483,7 +399,13 @@ const Wrap = () => {
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-4 font-mono text-[11px] uppercase tracking-[0.3em] md:px-10">
         <div className="flex items-center gap-4">
           <span className="text-white/70">{handle}</span>
-          <span className="text-[#FFB84D]">/ 2025 wrapped</span>
+          <span className="text-[#FFB84D]">/ {wrapYear} wrapped</span>
+          <Link
+            to="/wrap/race"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB84D]/40 px-3 py-1.5 text-[#FFB84D] transition-colors hover:bg-[#FFB84D] hover:text-black"
+          >
+            <Play className="h-3 w-3 fill-current" /> Race mode
+          </Link>
         </div>
         <nav className="hidden items-center gap-2 md:flex">
           {Array.from({ length: cardCount }).map((_, i) => (
@@ -513,10 +435,12 @@ const Wrap = () => {
             <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px] opacity-[0.05] mix-blend-soft-light"
               style={{ backgroundImage: `url(${maskImage})`, backgroundSize: "cover", backgroundPosition: "center", filter: "grayscale(60%)" }} />
             <div className="relative grid flex-1 grid-cols-1 items-center gap-3 md:grid-cols-[1.1fr_0.9fr]">
-              <div className="relative z-10 flex h-full flex-col justify-center text-left">
+              {/* Text sits ABOVE the out-of-bounds mascot (z-20 vs z-10) and long
+                  names step down a size, so the name never runs under the dog. */}
+              <div className="relative z-20 flex h-full flex-col justify-center text-left">
                 <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/50">Hey</p>
-                <h1 className="mt-1.5 font-grotesk text-5xl uppercase leading-[0.95] text-white md:text-6xl">{userName}</h1>
-                <p className="mt-3 font-condiment text-3xl text-[#FFB84D] md:text-4xl">let's see how your 2025 ran.</p>
+                <h1 className={`mt-1.5 break-words font-grotesk uppercase leading-[0.95] text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)] ${String(userName).length > 8 ? "text-4xl md:text-5xl" : "text-5xl md:text-6xl"}`}>{userName}</h1>
+                <p className="mt-3 font-condiment text-3xl text-[#FFB84D] md:text-4xl">let's see how your {wrapYear} ran.</p>
                 <div className="mt-6 space-y-1.5 font-grotesk text-xl uppercase text-white/80">
                   <p>Every mile.</p>
                   <p>Every choice.</p>
@@ -1001,8 +925,8 @@ const Wrap = () => {
           >
             <div className="relative grid flex-1 grid-cols-1 items-center gap-3 md:grid-cols-[1.1fr_0.9fr]">
               <div className="relative z-10 text-left">
-                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#4A3C7A]">2025 was just the beginning</p>
-                <h2 className="mt-2.5 font-grotesk text-6xl uppercase leading-[0.9] text-[#221A3A] md:text-7xl">2026?</h2>
+                <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#4A3C7A]">{wrapYear} was just the beginning</p>
+                <h2 className="mt-2.5 font-grotesk text-6xl uppercase leading-[0.9] text-[#221A3A] md:text-7xl">{wrapYear + 1}?</h2>
                 <p className="mt-1.5 font-condiment text-4xl text-[#4A3C7A] md:text-5xl">that's your year.</p>
                 <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.3em] text-[#221A3A]/60">See you on the road, champion.</p>
                 <div className="mt-8 flex flex-wrap items-center gap-3">

@@ -9,6 +9,10 @@ All colors MUST be HSL.
 @layer base {
   html {
     scroll-behavior: smooth;
+    /* The whole site is dark: paint the canvas dark too, so route changes,
+       slow loads and mobile overscroll never flash white. */
+    background-color: #0B0910;
+    color-scheme: dark;
   }
 
   :root {
@@ -84,7 +88,24 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground font-body antialiased;
+    @apply text-foreground font-body antialiased;
+    background-color: #0B0910;
+  }
+
+  /* Browser surfaces carry the brand too: selection, keyboard focus, scrollbar. */
+  ::selection {
+    background: #FFB84D;
+    color: #0B0910;
+  }
+
+  :focus-visible {
+    outline: 2px solid #FFB84D;
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  html {
+    scrollbar-color: rgba(255, 255, 255, 0.18) #0B0910;
   }
   
   h1, h2, h3, h4, h5, h6 {

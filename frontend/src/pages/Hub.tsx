@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Sparkles, Trophy, Flame, CreditCard, ArrowUpRight, Lock } from "lucide-react";
+import { CalendarDays, Sparkles, Trophy, Flame, CreditCard, ArrowUpRight, Lock, Footprints } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
 import { OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
@@ -39,6 +39,14 @@ const SECTIONS: Section[] = [
     to: "/wrap",
     Icon: Sparkles,
     bg: "#BEE1FF", ink: "#0E2338", sub: "#2C4E70", panel: "rgba(0,0,0,0.06)",
+    wide: true,
+  },
+  {
+    title: "Race Mode",
+    blurb: "Run your year back in 3D. Scroll down the track, every stat at its own gantry.",
+    to: "/wrap/race",
+    Icon: Footprints,
+    bg: "#7A2A1F", ink: "#FFF1E8", sub: "#F2B9A3", panel: "rgba(255,255,255,0.10)",
     wide: true,
   },
   {
@@ -96,7 +104,7 @@ const Tile = ({ s }: { s: Section }) => {
         </div>
 
         {/* Text is width-constrained on mascot tiles so the artwork owns the right side */}
-        <div className={`mt-auto pt-10 ${s.mascot ? "max-w-[55%] md:max-w-[46%]" : ""}`}>
+        <div className={`mt-auto pt-10 ${s.mascot ? "md:max-w-[46%]" : ""}`}>
           <h2
             className="font-grotesk text-3xl uppercase leading-[0.95] tracking-tight md:text-4xl"
             style={{ color: s.ink }}
@@ -119,7 +127,7 @@ const Tile = ({ s }: { s: Section }) => {
 
   const wrapCls =
     `group relative ` +
-    (s.wide ? "md:col-span-2 " : "") +
+    (s.wide ? "md:col-span-2 lg:col-span-6 " : "lg:col-span-2 md:last:col-span-2 ") +
     (s.mascot ? "mt-14 md:mt-20 " : "");
 
   const style = { background: s.bg, borderColor: "rgba(255,255,255,0.10)" } as React.CSSProperties;
@@ -209,7 +217,7 @@ const Hub = () => {
           Every part of your running story, in one place.
         </p>
 
-        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
           {SECTIONS.map((s) => (
             <Tile key={s.title} s={s} />
           ))}

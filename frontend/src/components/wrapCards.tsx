@@ -218,13 +218,13 @@ export const StatBody = ({ bold, eyebrow, value, unit, unitInline = false, child
       <div className="shrink-0 pt-1">
         <p className="font-mono text-[11px] font-bold uppercase tracking-[0.35em]" style={{ color: t.sub }}>{eyebrow}</p>
         {unitInline ? (
-          <p className="mt-4 flex items-baseline gap-3 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>
+          <div className="mt-4 flex items-baseline gap-3 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>
             {value}
             <span className="font-condiment text-4xl font-normal leading-none tracking-normal md:text-6xl" style={{ color: t.sub }}>{unit}</span>
-          </p>
+          </div>
         ) : (
           <>
-            <p className="mt-4 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>{value}</p>
+            <div className="mt-4 font-grotesk leading-[0.9] tracking-tight text-[clamp(4rem,12vh,8rem)]" style={{ color: t.ink }}>{value}</div>
             <p className="mt-3 font-condiment text-4xl leading-none md:text-5xl" style={{ color: t.sub }}>{unit}</p>
           </>
         )}
