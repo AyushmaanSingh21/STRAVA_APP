@@ -4,6 +4,7 @@ import { Stars } from "@react-three/drei";
 import * as THREE from "three";
 import { LANE_W, LANES, RUNNER_OFFSET, TRACK_W, pointAt, ribbonGeometry } from "./course";
 import { race } from "./progress";
+import Environment from "./Environment";
 
 const TRACK_COLOR = "#A9452E";   // classic synthetic red track
 const LINE_COLOR = "#E9E4F7";
@@ -86,6 +87,7 @@ const Scene = () => (
     </mesh>
 
     <Track />
+    <Environment />
     <CameraRig />
   </>
 );

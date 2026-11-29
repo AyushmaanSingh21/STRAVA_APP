@@ -1,0 +1,204 @@
+import { useLayoutEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { TRACK_W, pointAt, yawAt } from "./course";
+
+/** Deterministic PRNG so the world is identical on every visit. */
+const rng = (seed: number) => () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed - 1) / 2147483646;
+};
+
+const EDGE = TRACK_W / 2 + 0.6; // outer edge of the kerbs
+
+/** Facade texture: dark wall with a grid of warm, randomly lit windows. */
+const useWindowTexture = () =>
+  useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 128;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#1B1A24";
+    g.fillRect(0, 0, 64, 128);
+    const r = rng(7);
+    for (let y = 6; y < 124; y += 10) {
+      for (let x = 5; x < 60; x += 11) {
+        const lit = r() > 0.55;
+        g.fillStyle = lit ? (r() > 0.85 ? "#9BE36D" : "#F2C982") : "#2A2935";
+        g.fillRect(x, y, 6, 5);
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.NearestFilter;
+    return t;
+  }, []);
+
+type Placed = { pos: THREE.Vector3; yaw: number; scale: THREE.Vector3; color?: THREE.Color };
+
+/** One InstancedMesh for many copies of the same geometry/material. */
+const Instances = ({
+  items, geometry, material,
+}: { items: Placed[]; geometry: THREE.BufferGeometry; material: THREE.Material }) => {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const m = ref.current!;
+    const o = new THREE.Object3D();
+    items.forEach((it, i) => {
+      o.position.copy(it.pos);
+      o.rotation.set(0, it.yaw, 0);
+      o.scale.copy(it.scale);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+      if (it.color) m.setColorAt(i, it.color);
+    });
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [items]);
+  return <instancedMesh ref={ref} args={[geometry, material, items.length]} frustumCulled={false} />;
+};
+
+/** Scatter along both sides of the course between lateral distances [near, far]. */
+const scatter = (count: number, near: number, far: number, seed: number, jitterU = 1) => {
+  const r = rng(seed);
+  const out: { u: number; side: number; dist: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    const u = (i + r() * jitterU) / count;
+    const side = r() > 0.5 ? 1 : -1;
+    out.push({ u, side, dist: near + r() * (far - near) });
+  }
+  return out;
+};
+
+const Buildings = () => {
+  const tex = useWindowTexture();
+  const items = useMemo<Placed[]>(() => {
+    const r = rng(42);
+    return scatter(260, 38, 120, 11).map(({ u, side, dist }) => {
+      const h = 14 + r() * 46;
+      const w = 10 + r() * 14;
+      return {
+        pos: pointAt(u, side * dist).setY(h / 2),
+        yaw: yawAt(u) + (r() - 0.5) * 0.3,
+        scale: new THREE.Vector3(w, h, 8 + r() * 10),
+      };
+    });
+  }, []);
+  const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  const mat = useMemo(
+    () => new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0.9, roughness: 1 }),
+    [tex],
+  );
+  return <Instances items={items} geometry={geo} material={mat} />;
+};
+
+const Trees = () => {
+  const { crowns, trunks } = useMemo(() => {
+    const r = rng(9);
+    const crowns: Placed[] = [];
+    const trunks: Placed[] = [];
+    const greens = ["#2F4A2B", "#3B5A33", "#28402A", "#465F37"].map((c) => new THREE.Color(c));
+    scatter(460, EDGE + 11, 36, 23).forEach(({ u, side, dist }) => {
+      const s = 1.8 + r() * 2.0;
+      const p = pointAt(u, side * dist);
+      crowns.push({ pos: p.clone().setY(s * 1.45 + 1.6), yaw: r() * 6.28, scale: new THREE.Vector3(s, s * 1.25, s), color: greens[(r() * greens.length) | 0] });
+      trunks.push({ pos: p.clone().setY(1.0), yaw: 0, scale: new THREE.Vector3(0.35, 2, 0.35) });
+    });
+    return { crowns, trunks };
+  }, []);
+  const crownGeo = useMemo(() => new THREE.IcosahedronGeometry(1, 0), []);
+  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(1, 1, 1, 6), []);
+  const crownMat = useMemo(() => new THREE.MeshStandardMaterial({ flatShading: true, roughness: 1 }), []);
+  const trunkMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#3A2A1E", roughness: 1 }), []);
+  return (
+    <>
+      <Instances items={crowns} geometry={crownGeo} material={crownMat} />
+      <Instances items={trunks} geometry={trunkGeo} material={trunkMat} />
+    </>
+  );
+};
+
+/** Street lamps on both kerbs: a pole, an arm and a glowing head. */
+const Lamps = () => {
+  const { poles, heads } = useMemo(() => {
+    const poles: Placed[] = [];
+    const heads: Placed[] = [];
+    const N = 70;
+    for (let i = 0; i < N; i++) {
+      const u = (i + 0.5) / N;
+      const side = i % 2 === 0 ? 1 : -1;
+      const p = pointAt(u, side * (EDGE + 2.2));
+      poles.push({ pos: p.clone().setY(3.5), yaw: 0, scale: new THREE.Vector3(0.09, 7, 0.09) });
+      heads.push({ pos: pointAt(u, side * (EDGE + 1.2)).setY(7), yaw: 0, scale: new THREE.Vector3(0.38, 0.38, 0.38) });
+    }
+    return { poles, heads };
+  }, []);
+  const poleGeo = useMemo(() => new THREE.CylinderGeometry(1, 1, 1, 6), []);
+  const headGeo = useMemo(() => new THREE.SphereGeometry(1, 12, 8), []);
+  const poleMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#2B2B33", roughness: 0.6 }), []);
+  const headMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#FFF1C9", toneMapped: false }), []);
+  return (
+    <>
+      <Instances items={poles} geometry={poleGeo} material={poleMat} />
+      <Instances items={heads} geometry={headGeo} material={headMat} />
+    </>
+  );
+};
+
+/** Spectators behind orange/white barriers, clustered in stretches along the course. */
+const Crowds = () => {
+  const { bodies, heads, barriers } = useMemo(() => {
+    const r = rng(5);
+    const shirts = ["#E4572E", "#F2A541", "#3D7DD8", "#8E7BE8", "#2FB67C", "#F4F1EA", "#C9E265", "#D64A7A"].map((c) => new THREE.Color(c));
+    const skins = ["#8D5524", "#C68642", "#E0AC69", "#5C3A21", "#A0522D"].map((c) => new THREE.Color(c));
+    const bodies: Placed[] = [];
+    const heads: Placed[] = [];
+    const barriers: Placed[] = [];
+    // 18 stretches of crowd, each ~24 m long, alternating sides with some both-sides.
+    for (let s = 0; s < 18; s++) {
+      const u0 = 0.015 + s * 0.055;
+      const sides = s % 3 === 0 ? [1, -1] : [s % 2 === 0 ? 1 : -1];
+      for (const side of sides) {
+        for (let i = 0; i < 26; i++) {
+          const u = u0 + (i / 26) * 0.02;
+          const row = i % 2;
+          const p = pointAt(u, side * (EDGE + 1.6 + row * 0.9 + r() * 0.3));
+          const h = 1.0 + r() * 0.35;
+          bodies.push({ pos: p.clone().setY(h / 2 + 0.15), yaw: 0, scale: new THREE.Vector3(0.42, h / 3, 0.42), color: shirts[(r() * shirts.length) | 0] });
+          heads.push({ pos: p.clone().setY(h + 0.42), yaw: 0, scale: new THREE.Vector3(0.26, 0.26, 0.26), color: skins[(r() * skins.length) | 0] });
+        }
+        for (let i = 0; i < 10; i++) {
+          const u = u0 + (i / 10) * 0.02;
+          barriers.push({
+            pos: pointAt(u, side * (EDGE + 0.9)).setY(0.5),
+            yaw: yawAt(u),
+            scale: new THREE.Vector3(0.12, 1, 2.3),
+            color: new THREE.Color(i % 2 === 0 ? "#E4572E" : "#EDEBE4"),
+          });
+        }
+      }
+    }
+    return { bodies, heads, barriers };
+  }, []);
+  const bodyGeo = useMemo(() => new THREE.CapsuleGeometry(1, 1, 3, 8), []);
+  const headGeo = useMemo(() => new THREE.SphereGeometry(1, 10, 8), []);
+  const boxGeo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.9 }), []);
+  return (
+    <>
+      <Instances items={bodies} geometry={bodyGeo} material={mat} />
+      <Instances items={heads} geometry={headGeo} material={mat} />
+      <Instances items={barriers} geometry={boxGeo} material={mat} />
+    </>
+  );
+};
+
+const Environment = () => (
+  <group>
+    <Buildings />
+    <Trees />
+    <Lamps />
+    <Crowds />
+  </group>
+);
+
+export default Environment;
