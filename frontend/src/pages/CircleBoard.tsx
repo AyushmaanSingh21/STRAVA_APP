@@ -73,7 +73,7 @@ const Podium = ({ top, on, metric }: { top: LeaderboardEntry[]; on: boolean; met
             return (
               <div key={e.stravaId} className={`flex flex-col items-center ${s.place === 0 ? "w-32 md:w-44" : "w-24 md:w-36"}`}>
                 <div
-                  className={`mb-3 flex flex-col items-center transition-all duration-500 ease-out ${
+                  className={`mb-3 flex flex-col items-center transition duration-500 ease-out ${
                     on ? "translate-y-0 scale-100 opacity-100" : "translate-y-3 scale-75 opacity-0"
                   }`}
                   style={{ transitionDelay: `${s.delay + 0.55}s` }}
@@ -93,7 +93,7 @@ const Podium = ({ top, on, metric }: { top: LeaderboardEntry[]; on: boolean; met
                 </div>
                 <div className="flex h-44 w-full items-end md:h-60">
                   <div
-                    className="relative flex w-full flex-col items-center justify-end overflow-hidden rounded-t-2xl pb-3 transition-all duration-700 ease-out md:pb-4"
+                    className="relative flex w-full flex-col items-center justify-end overflow-hidden rounded-t-2xl pb-3 transition duration-700 ease-out md:pb-4"
                     style={{
                       height: on ? `${s.target}%` : "0%",
                       transitionDelay: `${s.delay}s`,
@@ -297,7 +297,7 @@ const CircleBoard = () => {
           </Link>
           <button
             onClick={copyInvite}
-            className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+            className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70 transition hover:border-[#FFB84D] hover:text-[#FFB84D] active:scale-[0.97]"
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Copied" : "Invite"}
@@ -337,7 +337,7 @@ const CircleBoard = () => {
               <button
                 key={m}
                 onClick={() => setMetric(m)}
-                className={`rounded-full px-4 py-2 font-mono text-[11px] uppercase tracking-[0.15em] transition-all ${
+                className={`rounded-full px-4 py-2 font-mono text-[11px] uppercase tracking-[0.15em] transition ${
                   metric === m
                     ? "bg-[#FFB84D] text-black"
                     : "border border-white/10 bg-white/[0.04] text-white/60 hover:border-white/30 hover:text-white"
@@ -372,13 +372,13 @@ const CircleBoard = () => {
             <div className="mt-6 flex justify-center gap-3">
               <button
                 onClick={onJoin}
-                className="rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black"
+                className="rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black transition active:scale-[0.97]"
               >
                 Try joining
               </button>
               <Link
                 to="/circles"
-                className="rounded-full border border-white/15 px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white/70"
+                className="rounded-full border border-white/15 px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white/70 transition active:scale-[0.97]"
               >
                 All circles
               </Link>
@@ -392,7 +392,7 @@ const CircleBoard = () => {
             </p>
             <button
               onClick={onJoin}
-              className="mt-6 rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black"
+              className="mt-6 rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black transition active:scale-[0.97]"
             >
               Join {name}
             </button>
@@ -435,7 +435,7 @@ const CircleBoard = () => {
                   <li
                     key={e.stravaId}
                     style={{ transitionDelay: `${1.15 + idx * 0.08}s` }}
-                    className={`flex items-center gap-4 rounded-[20px] border p-4 transition-all duration-500 ease-out md:p-5 ${
+                    className={`flex items-center gap-4 rounded-[20px] border p-4 transition duration-500 ease-out md:p-5 ${
                       isMe
                         ? "border-[#FFB84D]/50 bg-[#FFB84D]/[0.07]"
                         : "border-white/[0.08] bg-white/[0.03]"
@@ -474,7 +474,7 @@ const CircleBoard = () => {
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <button
                 onClick={onJoin}
-                className="rounded-full border border-white/15 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-white/40 hover:text-white"
+                className="rounded-full border border-white/15 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-white/70 transition hover:border-white/40 hover:text-white active:scale-[0.97]"
               >
                 Join / re-sync
               </button>
@@ -492,7 +492,7 @@ const CircleBoard = () => {
               </button>
               <button
                 onClick={onLeave}
-                className="flex items-center gap-2 rounded-full border border-red-400/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-red-300/80 transition-colors hover:border-red-400/60 hover:text-red-300"
+                className="flex items-center gap-2 rounded-full border border-red-400/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-red-300/80 transition hover:border-red-400/60 hover:text-red-300 active:scale-[0.97]"
               >
                 <LogOut className="h-3.5 w-3.5" /> Leave
               </button>

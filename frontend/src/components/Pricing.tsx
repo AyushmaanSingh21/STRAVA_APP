@@ -120,7 +120,7 @@ const Pricing = () => {
 
               <button
                 onClick={initiateStravaLogin}
-                className={`w-full rounded-full py-4 font-grotesk text-lg uppercase tracking-widest transition-all hover:-translate-y-0.5 ${
+                className={`w-full rounded-full py-4 font-grotesk text-lg uppercase tracking-widest transition hover:-translate-y-0.5 ${
                   tier.highlight
                     ? "bg-white text-black hover:bg-white/90"
                     : "bg-[#FFB84D] text-black hover:bg-[#F0A838]"

@@ -4,6 +4,9 @@ export default {
   darkMode: ["class"],
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
   prefix: "",
+  // hover: utilities only apply on devices that can really hover. On phones a
+  // tap used to leave buttons/cards stuck in their hover state.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     container: {
       center: true,
@@ -13,6 +16,13 @@ export default {
       },
     },
     extend: {
+      // Strong custom curves (Emil Kowalski): the built-ins are too weak.
+      // DEFAULT applies to every `transition*` utility without an explicit ease.
+      transitionTimingFunction: {
+        DEFAULT: "cubic-bezier(0.23, 1, 0.32, 1)",
+        out: "cubic-bezier(0.23, 1, 0.32, 1)",
+        "in-out": "cubic-bezier(0.77, 0, 0.175, 1)",
+      },
       colors: {
         'navy-dark': 'hsl(var(--navy-dark))',
         'navy-base': 'hsl(var(--navy-base))',

@@ -291,7 +291,7 @@ const Roast = () => {
                     </h3>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
                       <div
-                        className="h-full bg-[#FFB84D] transition-all duration-300 ease-out"
+                        className="h-full bg-[#FFB84D] transition-[width,background-color] duration-300 ease-out"
                         style={{ width: `${progress}%` }}
                       />
                     </div>

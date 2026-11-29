@@ -94,7 +94,7 @@ const HUD = ({ chapters, totalKm, totalMinutes, handle, year }: Props) => {
                 key={c.id}
                 onClick={() => jumpToStop(i)}
                 aria-label={`Go to ${c.gantry}`}
-                className={`h-1 rounded-full transition-all duration-300 ${i === stage ? "w-7" : "w-1 bg-white/20 hover:bg-white/50"}`}
+                className={`h-1 rounded-full transition-[width,background-color] duration-300 ${i === stage ? "w-7" : "w-1 bg-white/20 hover:bg-white/50"}`}
                 style={i === stage ? { background: ACCENT } : undefined}
               />
             ))}

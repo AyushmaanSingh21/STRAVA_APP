@@ -96,7 +96,7 @@ const Circles = () => {
                 <Link
                   key={c.code}
                   to={`/circle/${c.code}`}
-                  className="group flex items-center gap-4 rounded-[20px] border border-white/10 bg-white/[0.03] p-5 transition-all hover:-translate-y-0.5 hover:border-[#FFB84D]/50"
+                  className="group flex items-center gap-4 rounded-[20px] border border-white/10 bg-white/[0.03] p-5 transition hover:-translate-y-0.5 hover:border-[#FFB84D]/50"
                 >
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#5E1B2E]">
                     <Users className="h-6 w-6 text-[#F6E3E9]" />
@@ -139,7 +139,7 @@ const Circles = () => {
             <button
               type="submit"
               disabled={busy !== null || !name.trim()}
-              className="mt-4 w-full rounded-full bg-[#0E2338] px-6 py-3 font-mono text-xs uppercase tracking-[0.25em] text-[#BEE1FF] transition-transform hover:scale-[1.02] disabled:opacity-40"
+              className="mt-4 w-full rounded-full bg-[#0E2338] px-6 py-3 font-mono text-xs uppercase tracking-[0.25em] text-[#BEE1FF] transition-transform hover:scale-[1.02] disabled:opacity-40 active:scale-[0.97]"
             >
               {busy === "create" ? "Creating…" : "Create circle"}
             </button>
@@ -166,7 +166,7 @@ const Circles = () => {
             <button
               type="submit"
               disabled={busy !== null || !code.trim()}
-              className="mt-4 w-full rounded-full bg-[#F6E3E9] px-6 py-3 font-mono text-xs uppercase tracking-[0.25em] text-[#5E1B2E] transition-transform hover:scale-[1.02] disabled:opacity-40"
+              className="mt-4 w-full rounded-full bg-[#F6E3E9] px-6 py-3 font-mono text-xs uppercase tracking-[0.25em] text-[#5E1B2E] transition-transform hover:scale-[1.02] disabled:opacity-40 active:scale-[0.97]"
             >
               {busy === "join" ? "Joining…" : "Join circle"}
             </button>

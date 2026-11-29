@@ -378,7 +378,7 @@ const Recap = () => {
                 key={i}
                 onClick={() => goTo(i)}
                 aria-label={`Go to card ${i + 1}`}
-                className={`h-1 rounded-full transition-all duration-300 ${
+                className={`h-1 rounded-full transition-[width,background-color] duration-300 ${
                   i === active ? "w-7 bg-[#FFB84D]" : "w-1 bg-white/20 hover:bg-white/50"
                 }`}
               />
@@ -388,7 +388,7 @@ const Recap = () => {
             <Link
               to={`/recap/${prevKey}`}
               aria-label="Previous month"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition hover:border-[#FFB84D] hover:text-[#FFB84D] active:scale-[0.97]"
             >
               <ChevronLeft className="h-4 w-4" />
             </Link>
@@ -396,7 +396,7 @@ const Recap = () => {
             <Link
               to={`/recap/${nextKey}`}
               aria-label="Next month"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition hover:border-[#FFB84D] hover:text-[#FFB84D] active:scale-[0.97]"
             >
               <ChevronRight className="h-4 w-4" />
             </Link>
@@ -418,13 +418,13 @@ const Recap = () => {
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to={`/recap/${prevKey}`}
-                className="rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black transition-transform hover:scale-105"
+                className="rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black transition-transform hover:scale-105 active:scale-[0.97]"
               >
                 ← {monthLabel(prevKey).split(" ")[0]}
               </Link>
               <Link
                 to="/dashboard"
-                className="rounded-full border border-white/15 px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-white/40 hover:text-white"
+                className="rounded-full border border-white/15 px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white/70 transition hover:border-white/40 hover:text-white active:scale-[0.97]"
               >
                 Hub
               </Link>
@@ -794,7 +794,7 @@ const Recap = () => {
                       </Link>
                       <Link
                         to={`/recap/${prevKey}`}
-                        className="flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.25em] text-white/70 transition-colors hover:border-white hover:text-white"
+                        className="flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.25em] text-white/70 transition hover:border-white hover:text-white active:scale-[0.97]"
                       >
                         ← {prevKey.slice(0, 7)}
                       </Link>

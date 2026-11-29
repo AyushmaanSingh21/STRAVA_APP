@@ -381,7 +381,7 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
         {/* Card Container — sized by viewport height so the whole card is
             always on screen; width follows the 9/16 ratio. */}
         <div
-          className={`flex flex-col items-center gap-6 transition-all duration-700 ease-out ${
+          className={`flex flex-col items-center gap-6 transition duration-700 ease-out ${
             on ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
           }`}
           style={{ width: "min(100%, max(320px, calc(min(72vh, 620px) * 9 / 16)))" }}
@@ -451,7 +451,7 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
                 <div className="mt-4 grid w-full grid-cols-2 gap-2">
                   {/* Total Runs — navy */}
                   <div
-                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[14px] border border-white/10 bg-[#3A4CAD] p-2 transition-all duration-500 ease-out ${
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[14px] border border-white/10 bg-[#3A4CAD] p-2 transition duration-500 ease-out ${
                       on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
                     }`}
                     style={{ transitionDelay: "0.25s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.18)" }}
@@ -465,7 +465,7 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
 
                   {/* Total Distance — yellow */}
                   <div
-                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[14px] bg-[#FFC53D] p-2 transition-all duration-500 ease-out ${
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[14px] bg-[#FFC53D] p-2 transition duration-500 ease-out ${
                       on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
                     }`}
                     style={{ transitionDelay: "0.35s", boxShadow: "inset 0 3px 0 rgba(0,0,0,0.08)" }}
@@ -485,7 +485,7 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
                 <div className="mt-2 grid w-full grid-cols-3 gap-1.5">
                   {/* Calories — green */}
                   <div
-                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#2EBD85] p-1.5 transition-all duration-500 ease-out ${
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#2EBD85] p-1.5 transition duration-500 ease-out ${
                       on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
                     }`}
                     style={{ transitionDelay: "0.5s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.16)" }}
@@ -499,7 +499,7 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
 
                   {/* Total Minutes — red */}
                   <div
-                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#EF4444] p-1.5 transition-all duration-500 ease-out ${
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#EF4444] p-1.5 transition duration-500 ease-out ${
                       on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
                     }`}
                     style={{ transitionDelay: "0.6s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.16)" }}
@@ -513,7 +513,7 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
 
                   {/* 0 Regrets — light blue */}
                   <div
-                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#BEE1FF] p-1.5 transition-all duration-500 ease-out ${
+                    className={`flex flex-col items-center justify-center overflow-hidden rounded-[12px] bg-[#BEE1FF] p-1.5 transition duration-500 ease-out ${
                       on ? "translate-y-0 scale-100 opacity-100" : "translate-y-4 scale-90 opacity-0"
                     }`}
                     style={{ transitionDelay: "0.7s", boxShadow: "inset 0 3px 0 rgba(255,255,255,0.5)" }}

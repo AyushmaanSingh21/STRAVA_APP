@@ -375,7 +375,7 @@ const Wrap = () => {
         <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ empty</p>
         <p className="font-grotesk text-4xl uppercase">No {wrapYear} runs found</p>
         <p className="font-mono text-sm text-white/50">Log a run on Strava and come back.</p>
-        <Link to="/" className="mt-2 rounded-full bg-[#FFB84D] px-6 py-2 font-mono text-xs uppercase tracking-[0.2em] text-black">
+        <Link to="/" className="mt-2 rounded-full bg-[#FFB84D] px-6 py-2 font-mono text-xs uppercase tracking-[0.2em] text-black transition active:scale-[0.97]">
           Back home
         </Link>
       </div>
@@ -402,7 +402,7 @@ const Wrap = () => {
           <span className="text-[#FFB84D]">/ {wrapYear} wrapped</span>
           <Link
             to="/wrap/race"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB84D]/40 px-3 py-1.5 text-[#FFB84D] transition-colors hover:bg-[#FFB84D] hover:text-black"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB84D]/40 px-3 py-1.5 text-[#FFB84D] transition hover:bg-[#FFB84D] hover:text-black active:scale-[0.97]"
           >
             <Play className="h-3 w-3 fill-current" /> Race mode
           </Link>
@@ -413,7 +413,7 @@ const Wrap = () => {
               key={i}
               onClick={() => goTo(i)}
               aria-label={`Go to card ${i + 1}`}
-              className={`h-1 rounded-full transition-all duration-300 ${
+              className={`h-1 rounded-full transition-[width,background-color] duration-300 ${
                 i === active ? "w-7 bg-[#FFB84D]" : "w-1 bg-white/20 hover:bg-white/50"
               }`}
             />
@@ -800,7 +800,7 @@ const Wrap = () => {
             </div>
             <div className="grid flex-1 grid-cols-3 items-center gap-x-4 gap-y-6 py-2 md:grid-cols-5">
               {badges.map((badge) => (
-                <div key={badge.id} className={`group flex flex-col items-center transition-all duration-300 ${badge.unlocked ? "" : "opacity-35 grayscale"}`}>
+                <div key={badge.id} className={`group flex flex-col items-center transition duration-300 ${badge.unlocked ? "" : "opacity-35 grayscale"}`}>
                   <div
                     className="relative mb-3 flex h-20 w-20 items-center justify-center rounded-2xl border border-white/[0.08] transition-transform duration-300 group-hover:scale-110 md:h-24 md:w-24"
                     style={{ background: badge.unlocked ? `radial-gradient(circle at 50% 30%, ${badge.glow}, rgba(255,255,255,0.02))` : "rgba(255,255,255,0.02)" }}
@@ -876,7 +876,7 @@ const Wrap = () => {
                 <p className="font-mono text-xs uppercase tracking-[0.35em] text-white/40">No family yet</p>
                 <h2 className="mt-3 font-grotesk text-4xl uppercase text-white">Running alone is cool.</h2>
                 <p className="mt-2 font-mono text-sm text-white/60">But running with us is better.</p>
-                <Link to="/" className="mt-6 inline-block rounded-full border border-[#FFB84D]/50 px-6 py-2 font-mono text-xs uppercase tracking-[0.25em] text-[#FFB84D] transition-colors hover:bg-[#FFB84D] hover:text-black">
+                <Link to="/" className="mt-6 inline-block rounded-full border border-[#FFB84D]/50 px-6 py-2 font-mono text-xs uppercase tracking-[0.25em] text-[#FFB84D] transition hover:bg-[#FFB84D] hover:text-black active:scale-[0.97]">
                   Join ours
                 </Link>
               </div>
@@ -970,7 +970,7 @@ const Wrap = () => {
             onClick={() => goTo(active - 1)}
             disabled={active === 0}
             aria-label="Previous card"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#141317]/80 backdrop-blur transition-all hover:border-[#FFB84D] hover:text-[#FFB84D] disabled:opacity-25"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#141317]/80 backdrop-blur transition hover:border-[#FFB84D] hover:text-[#FFB84D] disabled:opacity-25"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -978,7 +978,7 @@ const Wrap = () => {
             onClick={() => goTo(active + 1)}
             disabled={active === cardCount - 1}
             aria-label="Next card"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#141317]/80 backdrop-blur transition-all hover:border-[#FFB84D] hover:text-[#FFB84D] disabled:opacity-25"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#141317]/80 backdrop-blur transition hover:border-[#FFB84D] hover:text-[#FFB84D] disabled:opacity-25"
           >
             <ArrowRight className="h-4 w-4" />
           </button>
