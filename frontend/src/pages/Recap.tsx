@@ -14,6 +14,41 @@ import {
 import { assignAnimal } from "@/utils/animalPersonality";
 import { Card, StatBody, Script, pickDistanceAnalogy, fmtPace, ChinaLeaves } from "@/components/wrapCards";
 import Starfield from "@/components/Starfield";
+import { isRunActivity } from "@/utils/activityTypes";
+
+/**
+ * The month as a strip of days: lit for every day you ran. Real data in the
+ * intro card's lower half (it used to be empty space above a scroll cue).
+ */
+const MonthDays = ({ monthKey, activities }: { monthKey: string; activities: any[] }) => {
+  const [y, m] = monthKey.split("-").map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const today = new Date();
+  const isCurrent = today.getFullYear() === y && today.getMonth() + 1 === m;
+  const ran = new Set(
+    activities.filter(isRunActivity).map((a) => new Date(a.start_date_local || a.start_date).getDate()),
+  );
+  return (
+    <div>
+      <div className="grid grid-cols-[repeat(16,minmax(0,1fr))] gap-1.5">
+        {Array.from({ length: days }, (_, i) => {
+          const d = i + 1;
+          const future = isCurrent && d > today.getDate();
+          return (
+            <span
+              key={d}
+              title={`${d} ${ran.has(d) ? "· ran" : ""}`}
+              className={`aspect-square rounded-[3px] ${ran.has(d) ? "bg-[#FFB84D]" : future ? "bg-white/[0.04]" : "bg-white/[0.12]"}`}
+            />
+          );
+        })}
+      </div>
+      <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.3em] text-white/45">
+        <span className="text-[#FFB84D]">{ran.size}</span> of {isCurrent ? today.getDate() : days} days out
+      </p>
+    </div>
+  );
+};
 
 // ---------- counters (lightweight, IO-driven — fires as cards slide into view) ----------
 
@@ -488,8 +523,9 @@ const Recap = () => {
                       </p>
                     )}
                   </div>
-                  <div className="mt-auto flex items-center gap-3 pt-7 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
-                    <span className="h-px w-8 bg-white/15" /> scroll for the story
+                  {/* the month at a glance; the page-level hint below is the one scroll cue */}
+                  <div className="mt-auto pt-7">
+                    <MonthDays monthKey={monthKey} activities={monthActivities} />
                   </div>
             </Card>
 
