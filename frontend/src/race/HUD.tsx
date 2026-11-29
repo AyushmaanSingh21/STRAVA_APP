@@ -107,26 +107,41 @@ const HUD = ({ chapters, totalKm, totalMinutes, name }: Props) => {
       </div>
 
       {/* Race panel */}
-      <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-5 rounded-[22px] border border-white/10 bg-[#0E0D13]/80 px-6 py-4 backdrop-blur-md md:bottom-7 md:px-8">
+      <div className="absolute bottom-4 left-1/2 flex w-[min(92vw,420px)] -translate-x-1/2 items-center gap-4 rounded-[22px] border border-white/10 bg-[#0E0D13]/80 px-5 py-3.5 backdrop-blur-md md:bottom-7 md:w-auto md:gap-5 md:px-8 md:py-4">
         <svg width="44" height="64" viewBox="0 0 44 64" className="shrink-0">
           <path d={mini.d} fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" strokeLinecap="round" />
           <circle ref={dotRef} r="3.5" fill={ACCENT} />
         </svg>
         <div className="font-mono">
-          <p className="text-[11px] uppercase tracking-[0.25em] text-white/55">
+          <p className="truncate whitespace-nowrap text-[10px] uppercase tracking-[0.22em] text-white/55 md:text-[11px] md:tracking-[0.25em]">
             Stage <span className="text-white">{String(stage + 1).padStart(2, "0")}</span>/{String(chapters.length).padStart(2, "0")}
             <span className="ml-3" style={{ color: ACCENT }}>{current?.gantry}</span>
           </p>
-          <p className="mt-1 text-4xl font-bold tabular-nums leading-none text-white md:text-5xl">
+          <p className="mt-1 whitespace-nowrap text-3xl font-bold tabular-nums leading-none text-white md:text-5xl">
             <span ref={kmRef}>000.000</span>
             <span className="ml-2 text-sm font-normal" style={{ color: ACCENT }}>KM</span>
           </p>
-          <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-white/55">
+          <p className="mt-2 whitespace-nowrap text-[10px] uppercase tracking-[0.18em] text-white/55 md:text-[11px] md:tracking-[0.2em]">
             Pace <span ref={paceRef} className="tabular-nums text-white">--:--</span>
             <span className="ml-5">Time </span><span ref={clockRef} className="tabular-nums text-white">0:00:00</span>
           </p>
         </div>
       </div>
+
+      {/* Phones: the roadside billboards sit at the edge of a narrow frame, so
+          the current stage's stat also rides along as a card up top. */}
+      {current && (
+        <div key={current.id} className="absolute inset-x-4 top-[88px] rounded-2xl border border-white/10 bg-[#0E0D13]/85 px-5 py-4 backdrop-blur-md md:hidden" style={{ animation: "rw-card .45s cubic-bezier(.16,1,.3,1) both" }}>
+          <style>{"@keyframes rw-card{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}"}</style>
+          <p className="font-mono text-[10px] uppercase tracking-[0.3em]" style={{ color: ACCENT }}>{current.kicker}</p>
+          <p className="mt-1.5 truncate font-grotesk text-2xl uppercase leading-none tracking-tight text-white">{current.title}</p>
+          <p className="mt-2 font-grotesk text-5xl leading-none tracking-tight text-white">
+            {current.big}
+            {current.unit && <span className="ml-2 font-mono text-xs uppercase tracking-[0.15em] text-white/55">{current.unit}</span>}
+          </p>
+          <p className="mt-2 line-clamp-2 font-mono text-[11px] leading-snug text-white/60">{current.note}</p>
+        </div>
+      )}
 
       {/* Course map panel */}
       {mapOpen && (

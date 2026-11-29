@@ -1,5 +1,5 @@
-import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Stars } from "@react-three/drei";
 import * as THREE from "three";
 import { LANE_W, LANES, RUNNER_OFFSET, TRACK_W, pointAt, ribbonGeometry } from "./course";
@@ -51,6 +51,15 @@ const CameraRig = () => {
   const pos = useRef(new THREE.Vector3());
   const look = useRef(new THREE.Vector3());
   const smoothLook = useRef(new THREE.Vector3(0, 1.4, -20));
+  const { camera: cam, size } = useThree();
+  // Portrait phones see far less to the sides: widen the lens so the
+  // roadside billboards and crowds stay in frame.
+  useEffect(() => {
+    const c = cam as THREE.PerspectiveCamera;
+    const aspect = size.width / size.height;
+    c.fov = aspect < 0.8 ? 80 : aspect < 1.2 ? 70 : 62;
+    c.updateProjectionMatrix();
+  }, [cam, size.width, size.height]);
 
   useFrame(({ camera, clock }, dt) => {
     const k = 1 - Math.pow(0.0025, dt); // frame-rate independent easing
