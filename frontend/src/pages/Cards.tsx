@@ -374,7 +374,7 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
         <div className="mb-6 max-w-2xl text-center">
           <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">{monthly ? "/ monthly card" : "/ my card"}</p>
           <h1 className="mt-3 font-grotesk text-4xl uppercase leading-[0.9] text-white md:text-5xl">
-            Your <span className="font-condiment normal-case tracking-normal text-[#FFB84D]">wrapped</span> card
+            Your <span className="ml-[0.12em] mr-[0.4em] font-condiment normal-case tracking-normal text-[#FFB84D]">wrapped</span> card
           </h1>
         </div>
 
