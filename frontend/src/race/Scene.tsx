@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Stars } from "@react-three/drei";
+import { Environment as EnvMap, Stars } from "@react-three/drei";
 import * as THREE from "three";
 import { LANE_W, LANES, RUNNER_OFFSET, TRACK_W, pointAt, ribbonGeometry } from "./course";
 import { race } from "./progress";
@@ -105,9 +105,13 @@ const Scene = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) 
   <>
     <color attach="background" args={["#07060D"]} />
     <fog attach="fog" args={["#07060D", 60, 260]} />
-    <ambientLight intensity={0.9} color="#B9B4D8" />
-    <directionalLight position={[-60, 80, 40]} intensity={1.1} color="#DCD7FF" />
-    <hemisphereLight args={["#5A5390", "#1A1622", 0.8]} />
+    {/* Image-based lighting: a real moonlit night (Poly Haven, CC0) lights and
+        reflects off every surface. Lighting only - the sky stays ours. */}
+    <EnvMap files="/race/moonlit_golf_1k.hdr" environmentIntensity={0.42} />
+    <ambientLight intensity={0.25} color="#B9B4D8" />
+    {/* moonlight key from the HDR's moon side */}
+    <directionalLight position={[-60, 80, 40]} intensity={0.8} color="#CFD6FF" />
+    <hemisphereLight args={["#5A5390", "#1A1622", 0.35]} />
     <Stars radius={320} depth={60} count={2500} factor={5} saturation={0} fade speed={0.4} />
 
     {/* Ground */}
