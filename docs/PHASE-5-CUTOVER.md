@@ -38,6 +38,7 @@ order; every step has a rollback. Hosts: frontend Vercel, backend Render.*
    Build: `go build -o app ./cmd/server` · Start: `./app`.
 5. Env vars (copy values from the old Node service, do NOT invent):
    - `MONGODB_URI` (same value)
+   - `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` (the regenerated secret; login fails without both)
    - `GEMINI_API_KEY` (same value)
    - `GEMINI_MODEL=gemini-2.5-flash`
    - `ALLOWED_ORIGINS=https://runwrapped.me` (add `http://localhost:5173` if you test dev against prod API)

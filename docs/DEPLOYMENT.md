@@ -18,7 +18,7 @@ DigitalOcean), env vars, and the launch checklist.
 
 | Priority | Issue | Fix |
 |---|---|---|
-| 🔴 | `VITE_STRAVA_CLIENT_SECRET` is readable in the shipped JS bundle | Move the OAuth code exchange to a backend route (`POST /api/auth/exchange`) |
+| ✅ | `VITE_STRAVA_CLIENT_SECRET` was readable in the shipped JS bundle | Done: `POST /api/auth/strava/exchange` and `/refresh` on the Go backend. Regenerate the old secret |
 | 🟡 | Strava live API returns 403 "Inactive" for some endpoints | Check Strava API app status / approval in Strava settings |
 | 🟡 | No rate limiting on `/api/roast/*` (Gemini quota can be drained) | Add `express-rate-limit` |
 | 🟢 | Bundle ~1.1 MB (no code splitting) | Add `manualChunks` / dynamic imports |
@@ -35,8 +35,8 @@ DigitalOcean), env vars, and the launch checklist.
 |---|---|
 | `VITE_BACKEND_URL` | Backend base URL, e.g. `https://runwrapped-api.onrender.com` |
 | `VITE_STRAVA_CLIENT_ID` | From Strava API settings |
-| `VITE_STRAVA_CLIENT_SECRET` | ⚠️ frontend-only MVP — move to backend for launch |
-| `VITE_REDIRECT_URI` | `https://runwrapped.me` (must match Strava callback domain) |
+| ~~`VITE_STRAVA_CLIENT_SECRET`~~ | Removed. Delete it from the host: every `VITE_*` value is public |
+| `VITE_REDIRECT_URI` | `https://runwrapped.me/callback` (domain must match Strava callback domain) |
 
 ### Backend (Render / DO droplet)
 

@@ -26,10 +26,9 @@ npm run dev
 ```
 
 Backend (Go) — env vars must be exported (the binary does not read `.env` itself):
-`MONGODB_URI`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `APP_ENV`, `ALLOWED_ORIGINS`, `PORT` (default 5000).
+`MONGODB_URI`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `APP_ENV`, `ALLOWED_ORIGINS`, `PORT` (default 5000).
 ```
-cd backend-go
-go run ./cmd/server
+powershell -ExecutionPolicy Bypass -File backend-go\scripts\run-local.ps1   # loads backend-go/.env
 ```
 
 Frontend talks to backend via `VITE_BACKEND_URL` / `VITE_API_URL` (local: `http://localhost:5000`).
@@ -39,7 +38,7 @@ Frontend talks to backend via `VITE_BACKEND_URL` / `VITE_API_URL` (local: `http:
 ```
 powershell -ExecutionPolicy Bypass -File backend-go\scripts\test-local.ps1
 ```
-Runs 116 endpoint checks against a local fake Strava, writing only to the
+Runs 125 endpoint checks against a local fake Strava, writing only to the
 `strava_test` database. Details: `docs/TESTING-GUIDE.md` §0.
 
 ## Branches
