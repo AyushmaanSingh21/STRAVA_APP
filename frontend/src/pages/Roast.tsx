@@ -8,7 +8,7 @@ import ChatInterface from "@/components/ChatInterface";
 import { Check, Flame, Sparkles, Download, Share2, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { generateRoast, chatWithAI } from "../services/roastAPI";
-import { getStoredToken } from "../services/stravaAuth";
+import { getValidAccessToken } from "../services/stravaAuth";
 import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
 
 type PageState = "pricing" | "analyzing" | "roast" | "chat" | "summary";
@@ -148,11 +148,11 @@ const Roast = () => {
           setTimeout(() => finishRoast(mock.roastText, mock.rawStats, mock.athlete, mock.analysisStats), 3800);
           return;
         }
-        const token = getStoredToken();
-        if (!token?.access_token) {
+        const token = await getValidAccessToken();
+        if (!token) {
           throw new Error("Please login with Strava first");
         }
-        const result = await generateRoast(token.access_token);
+        const result = await generateRoast(token);
 
         const roastContent = result.roast || "No roast generated";
         const statsData = result.stats || null;

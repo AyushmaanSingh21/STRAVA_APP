@@ -1,66 +1,69 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { handleStravaCallback } from "../services/stravaAuth";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { handleStravaCallback, initiateStravaLogin } from "../services/stravaAuth";
 
 const Callback = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let alive = true;
     const run = async () => {
+      const denied = params.get("error");
       const code = params.get("code");
-      const err = params.get("error");
-      if (err) {
-        setError(err);
-        setLoading(false);
+      if (denied || !code) {
+        setError(
+          denied === "access_denied"
+            ? "You declined the Strava connection. We need it to read your runs."
+            : "Strava didn't send a login code. Please connect again."
+        );
         return;
       }
-      if (!code) {
-        setError("Missing authorization code.");
-        setLoading(false);
-        return;
-      }
-      const ok = await handleStravaCallback(code);
-      setLoading(false);
-      if (ok) {
-        navigate("/dashboard", { replace: true });
-      } else {
-        setError("Failed to authenticate with Strava.");
-      }
+      const result = await handleStravaCallback(code, params.get("state"));
+      if (!alive) return;
+      if (result.ok) navigate("/dashboard", { replace: true });
+      else setError(result.error);
     };
     run();
+    return () => {
+      alive = false;
+    };
   }, [params, navigate]);
 
-  if (loading) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center">
-        <div className="animate-spin h-10 w-10 rounded-full border-4 border-gray-300 border-t-transparent" />
-      </div>
-    );
-  }
-
   return (
-    <div className="mx-auto max-w-md p-6 text-center">
-      <h1 className="mb-2 text-2xl font-semibold">Strava Sign-in</h1>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[#0B0910] px-6 text-center text-white">
       {error ? (
         <>
-          <p className="mb-4 text-red-600">{error}</p>
-          <button
-            className="rounded bg-orange-600 px-4 py-2 font-medium text-white hover:bg-orange-700"
-            onClick={() => (window.location.href = "/")}
-          >
-            Try Again
-          </button>
+          <h1 className="font-grotesk text-5xl uppercase tracking-tight md:text-6xl">
+            False <span className="font-condiment normal-case tracking-normal text-[#FFB84D]">start</span>
+          </h1>
+          <p role="alert" className="mt-5 max-w-md font-mono text-sm leading-relaxed text-white/70">
+            {error}
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <button
+              onClick={initiateStravaLogin}
+              className="rounded-full bg-[#FC4C02] px-7 py-3.5 font-grotesk uppercase tracking-widest text-white"
+            >
+              Connect Strava
+            </button>
+            <Link
+              to="/"
+              className="rounded-full border border-white/15 px-7 py-3.5 font-grotesk uppercase tracking-widest text-white/80"
+            >
+              Home
+            </Link>
+          </div>
         </>
       ) : (
-        <p>Redirecting…</p>
+        <>
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-white/15 border-t-[#FFB84D]" />
+          <p className="mt-5 font-mono text-sm text-white/70">Connecting to Strava…</p>
+        </>
       )}
-    </div>
+    </main>
   );
 };
 
 export default Callback;
-
-
