@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Canvas } from "@react-three/fiber";
 import Scene from "./Scene";
 import HUD from "./HUD";
@@ -12,12 +12,25 @@ import { buildChapters } from "./chapters";
 import { useWrapData, useWrapStats } from "@/hooks/useWrapData";
 import { currentWrapYear } from "@/utils/wrapYear";
 
+/** Race Mode needs motion and WebGL2; everyone else gets the card Wrap. */
+const canRace = () => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  const gl = document.createElement("canvas").getContext("webgl2");
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return !!gl;
+};
+
 /**
  * Race Mode — run back through your year. The canvas is fixed full-screen;
  * a tall invisible scroller underneath turns scrolling into distance.
  * Before "Start the run" the page is locked at the start line.
  */
 const RacePage = () => {
+  const [supported] = useState(canRace);
+  return supported ? <Race /> : <Navigate to="/wrap" replace />;
+};
+
+const Race = () => {
   const { loading, profile, activities } = useWrapData();
   const stats = useWrapStats(activities, profile);
   const year = currentWrapYear();
