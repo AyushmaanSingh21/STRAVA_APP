@@ -4,7 +4,7 @@ import * as THREE from "three";
 export const TOWERS = [
   { pos: new THREE.Vector3(9, 17, -54), at: 0.5 },
   { pos: new THREE.Vector3(14.5, 14, -36), at: 0.95 },
-  { pos: new THREE.Vector3(27.5, 13, -26), at: 1.35 },
+  { pos: new THREE.Vector3(34, 14, -26), at: 1.35 },
   { pos: new THREE.Vector3(33, 17, -12), at: 1.7 },
 ];
 
@@ -67,7 +67,7 @@ export const createGround = () => {
         float patches = noise(g * vec2(0.9, 0.35));
 
         vec3 track = vec3(0.30, 0.060, 0.036) * (0.8 + 0.4 * grain);
-        vec3 field = vec3(0.007, 0.017, 0.011) * (0.7 + 0.6 * patches);
+        vec3 field = vec3(0.003, 0.006, 0.0055) * (0.7 + 0.6 * patches);
         vec3 albedo = mix(field, track, inTrack);
 
         // Lane lines plus a tick every 10 m, which is what shows the speed.
@@ -98,13 +98,13 @@ export const createGround = () => {
         }
 
         // The light runner spills amber onto their own lane.
-        vec2 rd = vec2(vW.x - 0.61, vW.z * 0.55);
-        float spill = uRunner * exp(-dot(rd, rd) * 0.5);
+        vec2 rd = vec2(vW.x - 0.61, vW.z * 0.7);
+        float spill = uRunner * exp(-dot(rd, rd) * 1.5);
 
         vec3 col = albedo * (0.10 + diffuse * 0.55);
         col = mix(col, vec3(1.0, 0.72, 0.30) * (0.10 + dot(diffuse, vec3(0.2))), paint * 0.85);
         col += spec * fres * wet * 0.75;
-        col += vec3(1.0, 0.60, 0.20) * spill * (0.22 + 0.25 * inTrack);
+        col += vec3(1.0, 0.60, 0.20) * spill * 0.34 * inTrack;
 
         vec3 haze = vec3(0.0016, 0.0013, 0.0034);
         col = mix(col, haze, smoothstep(16.0, 70.0, dist));

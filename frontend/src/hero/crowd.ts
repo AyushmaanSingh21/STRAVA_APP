@@ -49,7 +49,7 @@ export const createCrowd = (count: number) => {
           float flash = step(0.9, seed.y) * pow(max(0.0, sin(uTime * (0.25 + seed.x * 0.4) + seed.x * 80.0)), 160.0);
           vA = awake * (0.2 + max(torch, 0.0) * 0.75 + flash * 1.8);
           vC = mix(vec3(0.62, 0.64, 0.95), vec3(1.0, 0.86, 0.66), step(0.5, fract(seed.x * 7.0)));
-          gl_PointSize = uScale * (1.0 + torch * 0.5 + flash * 3.0) * 400.0 / -mv.z;
+          gl_PointSize = uScale * (1.0 + torch * 0.5 + flash * 1.4) * 400.0 / -mv.z;
         }`,
       fragmentShader: `
         varying float vA;

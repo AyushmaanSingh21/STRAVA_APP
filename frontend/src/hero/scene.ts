@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { createCrowd } from "./crowd";
 import { createRunner } from "./runner";
+import { createTrail } from "./trail";
 import { TOWERS, createGround, createTowers, glowTexture, lampLevel } from "./track";
 
 /**
@@ -43,9 +44,11 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
   const ground = createGround();
   const towers = createTowers(glow);
   const crowd = createCrowd(compact ? 1800 : 4200);
-  const runner = createRunner(compact ? 3200 : 6000);
+  const runner = createRunner(compact ? 4200 : 8500);
   runner.points.position.x = 0.61; // centre of a lane
   scene.add(ground.mesh, crowd.points, towers.group, runner.points);
+  const trail = createTrail(glow);
+  scene.add(trail.group);
 
   const look = new THREE.Vector3();
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -67,11 +70,12 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
     runner.uniforms.uScale.value = px;
     camera.aspect = w / h;
     portrait = camera.aspect < 0.85;
+    trail.setPortrait(portrait);
     camera.fov = portrait ? 46 : 38;
     // Slide the picture so the action clears the headline: right on wide
     // screens, down on phones.
-    if (portrait) camera.setViewOffset(w, h, 0, -h * 0.1, w, h);
-    else camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
+    if (portrait) camera.setViewOffset(w, h, 0, -h * 0.13, w, h);
+    else camera.setViewOffset(w, h, -w * 0.15, 0, w, h);
     camera.updateProjectionMatrix();
   };
 
@@ -103,6 +107,9 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
     }
     runner.uniforms.uRush.value = rush;
     runner.update(t);
+    // Draw the route once, over about five seconds, then let it keep pulsing.
+    const d = Math.min(1, Math.max(0, (t - 2.2) / 5));
+    trail.update(t, d * (2 - d), 1 - rush);
     ground.uniforms.uTravel.value += dt * (5.4 + rush * 26);
 
     const ease = 1 - Math.exp(-dt / 0.28);
@@ -112,9 +119,9 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
 
     const dolly = scroll * 5.5 + rush * 13;
     camera.position.set(
-      (portrait ? -2.4 : -3.4) + pointer.x * 0.35 + scroll * 1.6 + rush * 1.6,
+      (portrait ? -2.0 : -3.3) + pointer.x * 0.35 + scroll * 1.6 + rush * 1.6,
       1.25 - pointer.y * 0.14 + scroll * 0.9,
-      (portrait ? 8.4 : 6.4) - dolly,
+      (portrait ? 7.6 : 5.0) - dolly,
     );
     look.set(0.6 + pointer.x * 0.12, 1.35 + scroll * 0.7, -dolly);
     camera.lookAt(look);

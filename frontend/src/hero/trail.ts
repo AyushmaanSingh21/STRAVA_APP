@@ -13,18 +13,31 @@ const ROUTE: [number, number][] = [
   [4.2, 1.3], [3.2, 1.1], [2.7, 1.8], [2.0, 1.5],
 ];
 
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** Wide screens draw it in the open sky on the right; phones behind the runner. */
+const buildCurve = (portrait: boolean) => {
+  const o = portrait ? V(3.7, 1.9, -15) : V(7.6, 3.5, -15);
+  const sx = portrait ? 0.58 : 0.8;
+  const sy = portrait ? 0.56 : 0.72;
+  return new THREE.CatmullRomCurve3(
+    [
+      V(0.61, 0.1, -0.35),
+      V(0.63, 0.06, -3),
+      V(1.2, 0.1, -6.5),
+      V(portrait ? 2.2 : 3.6, 0.45, -10.5),
+      V(portrait ? 3.1 : 6.2, portrait ? 1.1 : 1.9, -14),
+      ...ROUTE.map(([x, y]) => V(o.x + x * sx, o.y + y * sy, o.z)),
+    ],
+    false,
+    "catmullrom",
+    0.18,
+  );
+};
+
 export const createTrail = (glow: THREE.Texture) => {
-  const origin = new THREE.Vector3(0.6, 2.9, -15);
-  const pts = [
-    new THREE.Vector3(0.61, 0.1, -0.35),
-    new THREE.Vector3(0.61, 0.06, -3),
-    new THREE.Vector3(0.6, 0.12, -7),
-    new THREE.Vector3(0.5, 0.75, -11),
-    new THREE.Vector3(0.5, 1.9, -14),
-    ...ROUTE.map(([x, y]) => new THREE.Vector3(origin.x + x * 0.95, origin.y + y * 0.82, origin.z)),
-  ];
-  const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.18);
-  const geo = new THREE.TubeGeometry(curve, 420, 1, 5, false);
+  let layout: boolean | null = null;
+  let curve = buildCurve(false);
   const uniforms = { uDraw: { value: 0 }, uTime: { value: 0 }, uFade: { value: 1 } };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -56,7 +69,7 @@ export const createTrail = (glow: THREE.Texture) => {
         gl_FragColor = vec4(c, a * uFade);
       }`,
   });
-  const tube = new THREE.Mesh(geo, material);
+  const tube = new THREE.Mesh(new THREE.BufferGeometry(), material);
   tube.frustumCulled = false;
 
   const headMat = new THREE.SpriteMaterial({
@@ -69,6 +82,13 @@ export const createTrail = (glow: THREE.Texture) => {
   group.add(tube, head);
   return {
     group,
+    setPortrait(portrait: boolean) {
+      if (layout === portrait) return;
+      layout = portrait;
+      curve = buildCurve(portrait);
+      tube.geometry.dispose();
+      tube.geometry = new THREE.TubeGeometry(curve, 420, 1, 5, false);
+    },
     update(time: number, draw: number, fade: number) {
       uniforms.uTime.value = time;
       uniforms.uDraw.value = draw;

@@ -177,8 +177,8 @@ export const createRunner = (count: number) => {
           gl_Position = projectionMatrix * mv;
           float spark = step(0.965, fract(along.w * 23.0));
           vHot = spark;
-          vA = arrive * mix(0.62, 0.85 * (1.0 - life), shed);
-          gl_PointSize = uScale * mix(17.0, 30.0, spark) * (1.0 - 0.35 * drift) / -mv.z;
+          vA = arrive * mix(0.5, 0.8 * (1.0 - life), shed);
+          gl_PointSize = uScale * mix(27.0, 46.0, spark) * (1.0 - 0.35 * drift) / -mv.z;
         }`,
       fragmentShader: `
         varying float vA, vHot;
