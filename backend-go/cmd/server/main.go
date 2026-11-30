@@ -16,6 +16,7 @@ import (
 	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/handlers"
 	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/httpx"
 	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/store"
+	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/strava"
 )
 
 func main() {
@@ -40,6 +41,12 @@ func main() {
 		json.NewEncoder(w).Encode(map[string]any{"ok": true})
 	})
 
+	oauth := strava.OAuth{ClientID: cfg.StravaClientID, ClientSecret: cfg.StravaClientSecret}
+	if !oauth.Configured() {
+		logger.Error("STRAVA_CLIENT_ID / STRAVA_CLIENT_SECRET not set: Strava login will not work")
+	}
+	mux.HandleFunc("POST /api/auth/strava/exchange", handlers.ExchangeToken(oauth))
+	mux.HandleFunc("POST /api/auth/strava/refresh", handlers.RefreshToken(oauth))
 	mux.HandleFunc("POST /api/users/track", handlers.TrackUser(st))
 	mux.HandleFunc("GET /api/users/count", handlers.CountUsers(st))
 	mux.HandleFunc("GET /api/proxy/image", handlers.ProxyImage)

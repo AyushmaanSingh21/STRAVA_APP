@@ -14,16 +14,21 @@ type Config struct {
 	GeminiAPIKey   string
 	GeminiModel    string
 	AllowedOrigins []string
-	AppEnv         string // production keeps the dev dump disabled, like NODE_ENV in Node
+	StravaClientID string
+	// StravaClientSecret is server-only: never log it or send it to a client.
+	StravaClientSecret string
+	AppEnv             string // production keeps the dev dump disabled, like NODE_ENV in Node
 }
 
 func Load() *Config {
 	cfg := &Config{
-		Port:         getenv("PORT", "5000"),
-		MongoURI:     getenv("MONGODB_URI", ""),
-		GeminiAPIKey: getenv("GEMINI_API_KEY", ""),
-		GeminiModel:  getenv("GEMINI_MODEL", "gemini-2.5-flash"),
-		AppEnv:       getenv("APP_ENV", getenv("NODE_ENV", "development")),
+		Port:               getenv("PORT", "5000"),
+		MongoURI:           getenv("MONGODB_URI", ""),
+		GeminiAPIKey:       getenv("GEMINI_API_KEY", ""),
+		GeminiModel:        getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+		StravaClientID:     getenv("STRAVA_CLIENT_ID", ""),
+		StravaClientSecret: getenv("STRAVA_CLIENT_SECRET", ""),
+		AppEnv:             getenv("APP_ENV", getenv("NODE_ENV", "development")),
 	}
 
 	// Comma-separated allowlist, e.g. https://runwrapped.me,http://localhost:8080
