@@ -1,0 +1,147 @@
+import * as THREE from "three";
+import { TOWERS, createGround, createTowers, glowTexture, lampLevel } from "./track";
+
+/**
+ * Landing hero: a stadium track at night, in plain three.js (no React per
+ * frame, no post-processing, no HDR, no shadow maps) so it stays cheap on
+ * integrated graphics. Everything bright is an additive sprite or point.
+ */
+export type HeroScene = {
+  start(): void;
+  stop(): void;
+  resize(width: number, height: number): void;
+  /** 0 at the top of the page, 1 once the hero has scrolled away. */
+  setScroll(progress: number): void;
+  /** -1..1 on both axes. */
+  setPointer(x: number, y: number): void;
+  /** Sprint down the track; resolves when the move is done. */
+  launch(): Promise<void>;
+  dispose(): void;
+};
+
+type Options = {
+  canvas: HTMLCanvasElement;
+  /** Skip the switch-on sequence (late arrival, or rendering the still). */
+  lit?: boolean;
+  compact?: boolean;
+  onFirstFrame?: () => void;
+};
+
+const LAUNCH_MS = 620;
+
+export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options): HeroScene => {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setClearColor("#05040b");
+  const maxDpr = Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 1.25);
+  renderer.setPixelRatio(maxDpr);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 220);
+  const glow = glowTexture();
+  const ground = createGround();
+  const towers = createTowers(glow);
+  scene.add(ground.mesh, towers.group);
+
+  const look = new THREE.Vector3();
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  let scroll = 0;
+  let scrollTarget = 0;
+  let launchAt = 0;
+  let launchDone: (() => void) | null = null;
+  let portrait = false;
+  let t = lit ? 10 : 0;
+  let last = 0;
+  let raf = 0;
+  let drawn = false;
+
+  const resize = (w: number, h: number) => {
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    portrait = camera.aspect < 0.85;
+    camera.fov = portrait ? 46 : 38;
+    // Slide the picture so the action clears the headline: right on wide
+    // screens, down on phones.
+    if (portrait) camera.setViewOffset(w, h, 0, -h * 0.1, w, h);
+    else camera.setViewOffset(w, h, -w * 0.17, 0, w, h);
+    camera.updateProjectionMatrix();
+  };
+
+  const frame = (now: number) => {
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min((now - (last || now)) / 1000, 0.05);
+    last = now;
+    t += dt;
+
+    const levels = TOWERS.map((tw) => lampLevel(t, tw.at));
+    ground.uniforms.uLevels.value = levels;
+    towers.setLevels(levels);
+
+    let rush = 0;
+    if (launchAt) {
+      const p = Math.min((now - launchAt) / LAUNCH_MS, 1);
+      rush = p * p * p;
+      if (p === 1 && launchDone) {
+        launchDone();
+        launchDone = null;
+      }
+    }
+    ground.uniforms.uTravel.value += dt * (5.4 + rush * 26);
+
+    const ease = 1 - Math.exp(-dt / 0.28);
+    pointer.x += (pointer.tx - pointer.x) * ease;
+    pointer.y += (pointer.ty - pointer.y) * ease;
+    scroll += (scrollTarget - scroll) * (1 - Math.exp(-dt / 0.16));
+
+    const dolly = scroll * 5.5 + rush * 13;
+    camera.position.set(
+      (portrait ? -2.4 : -3.4) + pointer.x * 0.35 + scroll * 1.6 + rush * 1.6,
+      1.25 - pointer.y * 0.14 + scroll * 0.9,
+      (portrait ? 8.4 : 6.4) - dolly,
+    );
+    look.set(0.6 + pointer.x * 0.12, 1.35 + scroll * 0.7, -dolly);
+    camera.lookAt(look);
+
+    renderer.render(scene, camera);
+    if (!drawn) {
+      drawn = true;
+      onFirstFrame?.();
+    }
+  };
+
+  return {
+    start() {
+      if (raf) return;
+      last = 0;
+      raf = requestAnimationFrame(frame);
+    },
+    stop() {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    },
+    resize,
+    setScroll(p) {
+      scrollTarget = p;
+    },
+    setPointer(x, y) {
+      pointer.tx = x;
+      pointer.ty = y;
+    },
+    launch() {
+      launchAt = performance.now();
+      return new Promise<void>((done) => {
+        launchDone = done;
+      });
+    },
+    dispose() {
+      cancelAnimationFrame(raf);
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        (m.material as THREE.Material | undefined)?.dispose?.();
+      });
+      glow.dispose();
+      renderer.dispose();
+    },
+  };
+};
