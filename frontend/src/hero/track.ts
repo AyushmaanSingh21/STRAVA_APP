@@ -2,10 +2,10 @@ import * as THREE from "three";
 
 /** Floodlight towers: position of the lamp bank and when it switches on (s). */
 export const TOWERS = [
-  { pos: new THREE.Vector3(-19, 15, -44), at: 0.5 },
-  { pos: new THREE.Vector3(21, 15, -40), at: 0.95 },
-  { pos: new THREE.Vector3(-26, 17, -16), at: 1.35 },
-  { pos: new THREE.Vector3(27, 17, -12), at: 1.7 },
+  { pos: new THREE.Vector3(9, 17, -54), at: 0.5 },
+  { pos: new THREE.Vector3(14.5, 14, -36), at: 0.95 },
+  { pos: new THREE.Vector3(27.5, 13, -26), at: 1.35 },
+  { pos: new THREE.Vector3(33, 17, -12), at: 1.7 },
 ];
 
 /** Brightness of a bank t seconds after the scene starts: strike, dip, hold. */

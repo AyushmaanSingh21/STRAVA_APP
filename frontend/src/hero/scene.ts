@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createCrowd } from "./crowd";
 import { TOWERS, createGround, createTowers, glowTexture, lampLevel } from "./track";
 
 /**
@@ -40,7 +41,8 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
   const glow = glowTexture();
   const ground = createGround();
   const towers = createTowers(glow);
-  scene.add(ground.mesh, towers.group);
+  const crowd = createCrowd(compact ? 1800 : 4200);
+  scene.add(ground.mesh, crowd.points, towers.group);
 
   const look = new THREE.Vector3();
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -57,6 +59,7 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
   const resize = (w: number, h: number) => {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
+    crowd.uniforms.uScale.value = (h / 900) * renderer.getPixelRatio();
     camera.aspect = w / h;
     portrait = camera.aspect < 0.85;
     camera.fov = portrait ? 46 : 38;
@@ -76,6 +79,9 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
     const levels = TOWERS.map((tw) => lampLevel(t, tw.at));
     ground.uniforms.uLevels.value = levels;
     towers.setLevels(levels);
+
+    crowd.uniforms.uTime.value = t;
+    crowd.uniforms.uWake.value = Math.min(1, Math.max(0, (t - 0.7) / 1.8));
 
     let rush = 0;
     if (launchAt) {
