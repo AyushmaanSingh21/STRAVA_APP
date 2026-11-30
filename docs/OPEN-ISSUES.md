@@ -76,7 +76,3 @@ right after launch. **Later** = fine to wait.
 - [ ] **Later: style choices kept on purpose** that Impeccable flags: the
   "/ LABEL" lines, 01/02/03 numbers, monospace body text, bouncy easing.
 
-## 5. Branches
-
-- [ ] `strava-oauth-backend` (server-side Strava login) needs merging into
-  `main`. Until then `main` still builds the secret into the site.
