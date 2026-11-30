@@ -1,5 +1,7 @@
 # UI Polish — Progress (pre-launch pass)
 
+> Out of date: current to-dos are in [OPEN-ISSUES.md](OPEN-ISSUES.md).
+
 *Branch: `ui-polish` (from `main` @ 243d2a7) · Paused 2026-11-26*
 
 ## Setup
