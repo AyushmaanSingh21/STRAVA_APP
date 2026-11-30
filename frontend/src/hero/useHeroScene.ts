@@ -46,13 +46,19 @@ export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<
       try {
         const { createHeroScene } = await import("./scene");
         if (!alive) return;
-        const s = createHeroScene({
+        let failed = false;
+        const s: HeroScene = createHeroScene({
           canvas: cv,
           lit: stillShown, // the still is already lit: don't go dark again
           compact: window.innerWidth < 768,
           onFirstFrame: () => {
             window.clearTimeout(stillTimer);
             if (alive) setMode("live");
+          },
+          onTooSlow: () => {
+            failed = true;
+            s.stop();
+            if (alive) setMode("still");
           },
         });
         scene.current = s;
@@ -62,7 +68,7 @@ export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<
         const ro = new ResizeObserver(fit);
         ro.observe(root);
 
-        const run = () => (onScreen && !document.hidden ? s.start() : s.stop());
+        const run = () => (!failed && onScreen && !document.hidden ? s.start() : s.stop());
         const io = new IntersectionObserver(([e]) => {
           onScreen = e.isIntersecting;
           run();
@@ -82,6 +88,7 @@ export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<
 
         const onLost = (e: Event) => {
           e.preventDefault();
+          failed = true;
           s.stop();
           setMode("still");
         };

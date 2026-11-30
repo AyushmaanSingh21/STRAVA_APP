@@ -19,6 +19,8 @@ export type HeroScene = {
   setPointer(x: number, y: number): void;
   /** Sprint down the track; resolves when the move is done. */
   launch(): Promise<void>;
+  /** Undo a launch (coming back from the Strava page). */
+  reset(): void;
   dispose(): void;
 };
 
@@ -28,11 +30,13 @@ type Options = {
   lit?: boolean;
   compact?: boolean;
   onFirstFrame?: () => void;
+  /** The device cannot keep up even at reduced resolution. */
+  onTooSlow?: () => void;
 };
 
-const LAUNCH_MS = 620;
+const LAUNCH_MS = 480;
 
-export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options): HeroScene => {
+export const createHeroScene = ({ canvas, lit, compact, onFirstFrame, onTooSlow }: Options): HeroScene => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setClearColor("#05040b");
   const maxDpr = Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 1.25);
@@ -61,9 +65,30 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
   let last = 0;
   let raf = 0;
   let drawn = false;
+  let size = { w: 0, h: 0 };
+  let samples: number[] = [];
+  let reduced = false;
+
+  // Judge on a median so one hitch (or a busy page load) proves nothing.
+  const govern = (ms: number) => {
+    if (t < 3 || launchAt) return;
+    samples.push(ms);
+    if (samples.length < 90) return;
+    const median = samples.sort((a, b) => a - b)[45];
+    samples = [];
+    if (median < 30) return;
+    if (!reduced) {
+      reduced = true;
+      renderer.setPixelRatio(Math.min(maxDpr, 0.75));
+      resize(size.w, size.h);
+    } else if (median > 45) {
+      onTooSlow?.();
+    }
+  };
 
   const resize = (w: number, h: number) => {
     if (!w || !h) return;
+    size = { w, h };
     renderer.setSize(w, h, false);
     const px = (h / 900) * renderer.getPixelRatio();
     crowd.uniforms.uScale.value = px;
@@ -81,6 +106,7 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
 
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
+    if (last) govern(now - last);
     const dt = Math.min((now - (last || now)) / 1000, 0.05);
     last = now;
     t += dt;
@@ -156,6 +182,10 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
       return new Promise<void>((done) => {
         launchDone = done;
       });
+    },
+    reset() {
+      launchAt = 0;
+      launchDone = null;
     },
     dispose() {
       cancelAnimationFrame(raf);

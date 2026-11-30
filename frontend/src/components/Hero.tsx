@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { initiateStravaLogin } from "@/services/stravaAuth";
@@ -22,13 +22,24 @@ const Hero = () => {
     const live = mode === "live" ? scene.current : null;
     if (live) {
       setCall("Set");
-      await new Promise((r) => setTimeout(r, 260));
+      await new Promise((r) => setTimeout(r, 180));
       setCall("Go");
       // The timeout covers a paused tab: never hold the login hostage.
-      await Promise.race([live.launch(), new Promise((r) => setTimeout(r, 800))]);
+      await Promise.race([live.launch(), new Promise((r) => setTimeout(r, 600))]);
     }
     initiateStravaLogin();
   };
+
+  // Back from Strava via the browser's page cache: put the runner back.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      setCall(null);
+      scene.current?.reset();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [scene]);
 
   useGSAP(
     () => {
@@ -46,6 +57,16 @@ const Hero = () => {
 
   return (
     <section ref={container} className="relative z-0 h-[100svh] min-h-[600px] w-full overflow-hidden bg-[#05040b]">
+      {mode === "still" && (
+        <picture>
+          <source media="(max-aspect-ratio: 17/20)" srcSet="/hero/track-portrait.webp" />
+          <img
+            src="/hero/track.webp"
+            alt="A runner made of light on a floodlit track, trailing a glowing GPS route"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        </picture>
+      )}
       <canvas
         ref={canvas}
         aria-hidden
