@@ -67,7 +67,7 @@ export const createGround = () => {
         float patches = noise(g * vec2(0.9, 0.35));
 
         vec3 track = vec3(0.30, 0.060, 0.036) * (0.8 + 0.4 * grain);
-        vec3 field = vec3(0.016, 0.034, 0.022) * (0.7 + 0.6 * patches);
+        vec3 field = vec3(0.007, 0.017, 0.011) * (0.7 + 0.6 * patches);
         vec3 albedo = mix(field, track, inTrack);
 
         // Lane lines plus a tick every 10 m, which is what shows the speed.
@@ -94,7 +94,7 @@ export const createGround = () => {
           diffuse += cool * uLevels[i] * max(L.y, 0.0) * 620.0 / (d * d + 120.0);
           float side = dot(R.xz / max(length(R.xz), 1e-3), vec2(-L.z, L.x) / max(length(L.xz), 1e-3));
           float tall = R.y - L.y;
-          spec += cool * uLevels[i] * exp(-side * side * 420.0 - tall * tall * 7.0);
+          spec += cool * uLevels[i] * exp(-side * side * 900.0 - tall * tall * 11.0);
         }
 
         // The light runner spills amber onto their own lane.
@@ -106,8 +106,8 @@ export const createGround = () => {
         col += spec * fres * wet * 0.75;
         col += vec3(1.0, 0.60, 0.20) * spill * (0.22 + 0.25 * inTrack);
 
-        vec3 haze = vec3(0.020, 0.019, 0.040);
-        col = mix(col, haze, smoothstep(22.0, 82.0, dist));
+        vec3 haze = vec3(0.0016, 0.0013, 0.0034);
+        col = mix(col, haze, smoothstep(16.0, 70.0, dist));
         col = col / (col + 0.85) * 1.5;
         gl_FragColor = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), 1.0);
       }`,
@@ -139,7 +139,7 @@ export const createTowers = (glow: THREE.Texture) => {
   const mastMat = new THREE.MeshBasicMaterial({ color: "#0d0c16" });
   const towers = TOWERS.map(({ pos }) => {
     const mast = new THREE.Mesh(new THREE.BoxGeometry(0.4, pos.y, 0.4), mastMat);
-    mast.position.set(pos.x, pos.y / 2, pos.z);
+    mast.position.set(pos.x, pos.y / 2 - 1.2, pos.z - 0.6);
     group.add(mast);
 
     const bulbs = new Float32Array(5 * 3 * 3);
@@ -154,7 +154,7 @@ export const createTowers = (glow: THREE.Texture) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(bulbs, 3));
     const lampMat = new THREE.PointsMaterial({
-      map: glow, size: 2.1, color: "#f2f6ff", transparent: true, opacity: 0,
+      map: glow, size: 3.0, color: "#f2f6ff", transparent: true, opacity: 0,
       depthWrite: false, blending: THREE.AdditiveBlending,
     });
     group.add(new THREE.Points(geo, lampMat));

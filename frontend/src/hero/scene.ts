@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { createCrowd } from "./crowd";
+import { createRunner } from "./runner";
 import { TOWERS, createGround, createTowers, glowTexture, lampLevel } from "./track";
 
 /**
@@ -42,7 +43,9 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
   const ground = createGround();
   const towers = createTowers(glow);
   const crowd = createCrowd(compact ? 1800 : 4200);
-  scene.add(ground.mesh, crowd.points, towers.group);
+  const runner = createRunner(compact ? 3200 : 6000);
+  runner.points.position.x = 0.61; // centre of a lane
+  scene.add(ground.mesh, crowd.points, towers.group, runner.points);
 
   const look = new THREE.Vector3();
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -59,7 +62,9 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
   const resize = (w: number, h: number) => {
     if (!w || !h) return;
     renderer.setSize(w, h, false);
-    crowd.uniforms.uScale.value = (h / 900) * renderer.getPixelRatio();
+    const px = (h / 900) * renderer.getPixelRatio();
+    crowd.uniforms.uScale.value = px;
+    runner.uniforms.uScale.value = px;
     camera.aspect = w / h;
     portrait = camera.aspect < 0.85;
     camera.fov = portrait ? 46 : 38;
@@ -83,6 +88,10 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
     crowd.uniforms.uTime.value = t;
     crowd.uniforms.uWake.value = Math.min(1, Math.max(0, (t - 0.7) / 1.8));
 
+    const arrive = Math.min(1, Math.max(0, (t - 1.1) / 1.5));
+    runner.uniforms.uIn.value = arrive;
+    ground.uniforms.uRunner.value = arrive;
+
     let rush = 0;
     if (launchAt) {
       const p = Math.min((now - launchAt) / LAUNCH_MS, 1);
@@ -92,6 +101,8 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame }: Options)
         launchDone = null;
       }
     }
+    runner.uniforms.uRush.value = rush;
+    runner.update(t);
     ground.uniforms.uTravel.value += dt * (5.4 + rush * 26);
 
     const ease = 1 - Math.exp(-dt / 0.28);
