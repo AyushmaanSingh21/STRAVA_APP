@@ -16,6 +16,10 @@
 //	fake-strava-500 Strava 500 (backend must answer 502 on protected routes)
 //	fake-noid       200 with no athlete id (backend must answer 401)
 //
+// OAuth: POST /api/v3/oauth/token with client fake-client / fake-secret.
+// Codes: fake-code ok, fake-code-500 Strava down, others rejected. Refresh
+// tokens: fake-refresh ok, fake-refresh-500 Strava down, others rejected.
+//
 // The primary athlete comes from -dump (a real Strava export such as
 // backend-go/strava-data-dump.json) when the file exists, else synthetic
 // data. Synthetic activities are dated relative to "now" so recency stats
@@ -101,6 +105,31 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/v3/oauth/token", func(w http.ResponseWriter, r *http.Request) {
+		count("oauth")
+		_ = r.ParseForm()
+		reject := func(code int, resource string) {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.WriteHeader(code)
+			json.NewEncoder(w).Encode(map[string]any{"message": "Bad Request", "errors": []any{map[string]any{"resource": resource, "field": "", "code": "invalid"}}})
+		}
+		if r.PostForm.Get("client_id") != "fake-client" || r.PostForm.Get("client_secret") != "fake-secret" {
+			reject(http.StatusUnauthorized, "Application")
+			return
+		}
+		out := map[string]any{"token_type": "Bearer", "access_token": "fake-primary", "refresh_token": "fake-refresh", "expires_at": time.Now().Add(6 * time.Hour).Unix(), "expires_in": 21600}
+		switch r.PostForm.Get("grant_type") + " " + r.PostForm.Get("code") + r.PostForm.Get("refresh_token") {
+		case "authorization_code fake-code":
+			out["athlete"] = primary.Profile
+			writeJSON(w, out)
+		case "refresh_token fake-refresh":
+			writeJSON(w, out)
+		case "authorization_code fake-code-500", "refresh_token fake-refresh-500":
+			w.WriteHeader(http.StatusServiceUnavailable)
+		default:
+			reject(http.StatusBadRequest, "AuthorizationCode")
+		}
+	})
 	mux.HandleFunc("GET /api/v3/athlete", func(w http.ResponseWriter, r *http.Request) {
 		count("athlete")
 		if p := who(w, r); p != nil {

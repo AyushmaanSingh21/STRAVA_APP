@@ -185,6 +185,7 @@ func main() {
 		publicValidationChecks()
 		authBoundaryNoToken()
 		authBoundaryFake()
+		oauthChecks()
 		statsChecks("fake-primary", runID)
 		circlesChecks(runID)
 		roastChecks()
@@ -291,6 +292,10 @@ func usersChecks(writes bool, runID string) {
 		n, _ := num(c.JSON["count"])
 		return all(expect(r, 200, ""), cond(r.JSON["success"] == true, "no success"), cond(n == before+1, "count %v, want %v", n, before+1))
 	})
+	check("track with a NUMERIC stravaId (what the frontend sends) → 200", func() string {
+		return expect(call("POST", "/api/users/track", "", map[string]any{"stravaId": 900000001, "firstname": "Num"}), 200, "")
+	})
+	before = func() float64 { n, _ := num(call("GET", "/api/users/count", "", nil).JSON["count"]); return n - 1 }()
 	check("re-track same user, new name → 200, count unchanged (upsert, no dup)", func() string {
 		r := call("POST", "/api/users/track", "", map[string]any{"stravaId": id, "firstname": "Renamed", "lastname": "X", "profile": "https://example.com/p.jpg"})
 		c := call("GET", "/api/users/count", "", nil)
@@ -449,6 +454,41 @@ func athleteID(tok string) string {
 	var a map[string]any
 	json.NewDecoder(r.Body).Decode(&a)
 	return fmt.Sprintf("%.0f", a["id"])
+}
+
+func oauthChecks() {
+	group("Strava login: /api/auth/strava/exchange, /refresh")
+	ex, re := "/api/auth/strava/exchange", "/api/auth/strava/refresh"
+	check("exchange good code → 200 tokens + athlete, no-store", func() string {
+		r := call("POST", ex, "", map[string]any{"code": "fake-code"})
+		ath, _ := r.JSON["athlete"].(map[string]any)
+		_, idIsNumber := num(ath["id"])
+		exp, _ := num(r.JSON["expires_at"])
+		return all(expect(r, 200, ""),
+			cond(r.str("access_token") != "" && r.str("refresh_token") != "", "missing tokens"),
+			cond(exp > float64(time.Now().Unix()), "expires_at %v", exp),
+			cond(idIsNumber, "athlete.id missing"),
+			cond(r.Header.Get("Cache-Control") == "no-store", "tokens must not be cached"),
+			cond(!strings.Contains(string(r.Raw), "fake-secret"), "CLIENT SECRET LEAKED"))
+	})
+	check("refresh good token → 200", func() string {
+		r := call("POST", re, "", map[string]any{"refreshToken": "fake-refresh"})
+		return all(expect(r, 200, ""), cond(r.str("access_token") != "", "no access_token"))
+	})
+	check("exchange bad code → 401", func() string {
+		return expect(call("POST", ex, "", map[string]any{"code": "nope"}), 401, "Strava rejected this login")
+	})
+	check("refresh revoked token → 401", func() string {
+		return expect(call("POST", re, "", map[string]any{"refreshToken": "nope"}), 401, "Strava rejected this login")
+	})
+	check("exchange while Strava is down → 502", func() string {
+		return expect(call("POST", ex, "", map[string]any{"code": "fake-code-500"}), 502, "Could not reach Strava login")
+	})
+	check("refresh while Strava is down → 502 (not 401: keeps the session)", func() string {
+		return expect(call("POST", re, "", map[string]any{"refreshToken": "fake-refresh-500"}), 502, "Could not reach Strava login")
+	})
+	check("exchange {} → 400", func() string { return expect(call("POST", ex, "", map[string]any{}), 400, "Missing code") })
+	check("refresh {} → 400", func() string { return expect(call("POST", re, "", map[string]any{}), 400, "Missing refreshToken") })
 }
 
 func statsChecks(tok, runID string) {

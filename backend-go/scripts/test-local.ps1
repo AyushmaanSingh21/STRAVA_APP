@@ -85,6 +85,8 @@ $env:NODE_ENV = ""
 $env:MONGODB_URI = $testUri
 $env:ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:8080"
 $env:STRAVA_API_BASE = "http://localhost:$FakePort/api/v3"
+$env:STRAVA_CLIENT_ID = "fake-client"
+$env:STRAVA_CLIENT_SECRET = "fake-secret"
 if ($RealGemini) {
   $env:GEMINI_API_KEY = $vars["GEMINI_API_KEY"]
   $env:GEMINI_MODEL = $vars["GEMINI_MODEL"]
@@ -98,7 +100,7 @@ if ($RealGemini) {
 $app = Start-Process -FilePath (Join-Path $bin "app-test.exe") -WorkingDirectory $root `
   -RedirectStandardOutput (Join-Path $logDir "app.out.log") -RedirectStandardError (Join-Path $logDir "app.err.log") `
   -PassThru -WindowStyle Hidden
-foreach ($k in "MONGODB_URI","GEMINI_API_KEY","STRAVA_API_BASE","GEMINI_API_BASE") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+foreach ($k in "MONGODB_URI","GEMINI_API_KEY","STRAVA_API_BASE","GEMINI_API_BASE","STRAVA_CLIENT_ID","STRAVA_CLIENT_SECRET") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
 
 # ---- wait for health ----
 $ready = $false

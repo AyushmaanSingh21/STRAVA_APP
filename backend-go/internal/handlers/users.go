@@ -4,6 +4,8 @@
 package handlers
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
@@ -14,8 +16,30 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
+// FlexID accepts a JSON string or number. Strava athlete ids are numbers and
+// the frontend forwards them as-is; Mongoose used to cast them to strings.
+type FlexID string
+
+func (f *FlexID) UnmarshalJSON(b []byte) error {
+	if string(b) == "null" {
+		*f = ""
+		return nil
+	}
+	var s string
+	if json.Unmarshal(b, &s) == nil {
+		*f = FlexID(s)
+		return nil
+	}
+	var n json.Number
+	if json.Unmarshal(b, &n) == nil {
+		*f = FlexID(n.String())
+		return nil
+	}
+	return errors.New("id must be a string or a number")
+}
+
 type TrackRequest struct {
-	StravaID  string `json:"stravaId"`
+	StravaID  FlexID `json:"stravaId"`
 	Firstname string `json:"firstname"`
 	Lastname  string `json:"lastname"`
 	Profile   string `json:"profile"`
@@ -30,13 +54,14 @@ func TrackUser(st *store.Store) http.HandlerFunc {
 		if !httpx.DecodeBody(w, r, &body) {
 			return
 		}
-		if body.StravaID == "" {
+		stravaID := string(body.StravaID)
+		if stravaID == "" {
 			httpx.Error(w, http.StatusBadRequest, "Missing stravaId")
 			return
 		}
 
 		// Mongoose skips undefined fields in $set, so build it dynamically.
-		set := bson.M{"stravaId": body.StravaID, "lastLogin": time.Now()}
+		set := bson.M{"stravaId": stravaID, "lastLogin": time.Now()}
 		if body.Firstname != "" {
 			set["firstname"] = body.Firstname
 		}
@@ -50,7 +75,7 @@ func TrackUser(st *store.Store) http.HandlerFunc {
 		ctx, cancel := reqCtx()
 		defer cancel()
 		_, err := st.DB.Collection(store.ColUsers).UpdateOne(ctx,
-			bson.M{"stravaId": body.StravaID},
+			bson.M{"stravaId": stravaID},
 			bson.M{"$set": set, "$setOnInsert": bson.M{"joinedAt": time.Now()}},
 			options.UpdateOne().SetUpsert(true),
 		)

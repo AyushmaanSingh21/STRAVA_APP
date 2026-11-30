@@ -1,39 +1,33 @@
 /**
- * Strava OAuth 2.0 Authentication Utilities (Frontend MVP)
+ * Strava OAuth in the browser.
  *
- * SECURITY NOTE:
- * - This implementation performs the authorization code exchange in the frontend to simplify the MVP.
- * - Do NOT ship this to production as-is. Move the token exchange to a backend or use PKCE.
- *
- * Flow Overview:
- * 1) initiateStravaLogin() redirects the user to Strava's authorize URL to grant access
- * 2) Strava redirects back to our app at VITE_REDIRECT_URI with a temporary `code`
- * 3) handleStravaCallback(code) exchanges the `code` for access/refresh tokens and stores them
- * 4) isAuthenticated() checks token validity; if expired, tries to refresh automatically
+ * The client secret lives on the backend only. The browser gets a one-time
+ * `code` from Strava and asks our backend to swap it for tokens:
+ *   initiateStravaLogin() -> Strava -> /callback?code&state
+ *   handleStravaCallback() -> POST /api/auth/strava/exchange
+ *   expired token          -> POST /api/auth/strava/refresh
  */
 
-const CLIENT_ID = import.meta.env.VITE_STRAVA_CLIENT_ID;
-const CLIENT_SECRET = import.meta.env.VITE_STRAVA_CLIENT_SECRET; // Frontend-only for MVP; move to server for production
+const CLIENT_ID = import.meta.env.VITE_STRAVA_CLIENT_ID; // public by design
 const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI;
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
 
 const AUTH_URL = "https://www.strava.com/oauth/authorize";
-const TOKEN_URL = "https://www.strava.com/oauth/token";
 const SCOPES = "activity:read_all,profile:read_all";
 
 const STORAGE_KEY = "strava_auth";
+const STATE_KEY = "strava_oauth_state";
 
-/**
- * Persist auth tokens in localStorage
- * @param {{ access_token: string, refresh_token: string, expires_at: number, athlete?: any }} tokenData
- */
 const storeToken = (tokenData) => {
-  const payload = {
-    access_token: tokenData.access_token,
-    refresh_token: tokenData.refresh_token,
-    expires_at: tokenData.expires_at, // Unix timestamp (seconds)
-    athlete: tokenData.athlete ?? null,
-  };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      access_token: tokenData.access_token,
+      refresh_token: tokenData.refresh_token,
+      expires_at: tokenData.expires_at, // Unix timestamp (seconds)
+      athlete: tokenData.athlete ?? null,
+    })
+  );
 };
 
 /**
@@ -51,22 +45,30 @@ export const getStoredToken = () => {
   }
 };
 
-/**
- * Clear auth tokens from localStorage
- */
+/** Forget this athlete: token, nav name/photo and cached roast. */
 export const logout = () => {
   localStorage.removeItem(STORAGE_KEY);
-  // Everything else tied to this athlete, so a signed-out browser shows no
-  // leftover name/photo in the nav and no cached roast of the previous user.
   localStorage.removeItem("strava_profile");
   localStorage.removeItem("strava_roast_data");
 };
 
-/**
- * Redirect user to Strava authorization page to initiate OAuth flow
- */
+/** POST JSON to our backend. Throws on network failure; never throws on status. */
+const post = async (path, payload) => {
+  const response = await fetch(`${BACKEND_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, data };
+};
+
+/** Send the user to Strava, remembering a one-time state to check on return. */
 export const initiateStravaLogin = () => {
-  const state = crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
+  const state = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, "0")
+  ).join("");
+  sessionStorage.setItem(STATE_KEY, state);
   const params = new URLSearchParams({
     client_id: String(CLIENT_ID ?? ""),
     response_type: "code",
@@ -75,129 +77,87 @@ export const initiateStravaLogin = () => {
     approval_prompt: "auto",
     state,
   });
-  const url = `${AUTH_URL}?${params.toString()}`;
-  window.location.assign(url);
+  window.location.assign(`${AUTH_URL}?${params.toString()}`);
 };
 
-/**
- * Exchange authorization code for tokens and store them locally
- * @param {string} code
- * @returns {Promise<boolean>} true if successful
- */
-export const handleStravaCallback = async (code) => {
+const exchange = async (code, state) => {
+  const expected = sessionStorage.getItem(STATE_KEY);
+  sessionStorage.removeItem(STATE_KEY);
+  // A callback this tab didn't start could sign the user into someone else's
+  // account (login CSRF), so it is refused.
+  if (!expected || expected !== state) {
+    return { ok: false, error: "That login link expired. Please connect again." };
+  }
   try {
-    const body = new URLSearchParams({
-      client_id: String(CLIENT_ID ?? ""),
-      client_secret: String(CLIENT_SECRET ?? ""), // WARNING: frontend-only for MVP
-      code,
-      grant_type: "authorization_code",
-      redirect_uri: String(REDIRECT_URI ?? ""),
-    });
-
-    const response = await fetch(TOKEN_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      console.error("Strava token exchange failed", response.status, text);
-      return false;
+    const { ok, status, data } = await post("/api/auth/strava/exchange", { code });
+    if (!ok || !data.access_token) {
+      return {
+        ok: false,
+        error:
+          status === 401
+            ? "Strava didn't accept that login. Please connect again."
+            : "We couldn't reach Strava just now. Please try again in a minute.",
+      };
     }
-
-    const data = await response.json();
-    // data.expires_at is seconds-since-epoch
-    storeToken({
-      access_token: data.access_token,
-      refresh_token: data.refresh_token,
-      expires_at: data.expires_at,
-      athlete: data.athlete ?? null,
-    });
-
-    // --- NEW: Track User in Backend ---
+    storeToken(data);
     if (data.athlete) {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
-      fetch(`${backendUrl}/api/users/track`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          stravaId: data.athlete.id,
-          firstname: data.athlete.firstname,
-          lastname: data.athlete.lastname,
-          profile: data.athlete.profile
-        })
-      }).catch(err => console.error("Failed to track user:", err));
+      // The nav and Hub read the signed-in name and photo from here.
+      const { firstname, lastname, username, profile } = data.athlete;
+      localStorage.setItem("strava_profile", JSON.stringify({ firstname, lastname, username, profile }));
+      post("/api/users/track", {
+        stravaId: data.athlete.id,
+        firstname,
+        lastname,
+        profile,
+      }).catch((err) => console.error("Failed to track user:", err));
     }
-    // ----------------------------------
-
-    return true;
+    return { ok: true };
   } catch (error) {
-    console.error("Error during Strava callback handling", error);
-    return false;
+    console.error("Strava login failed", error);
+    return { ok: false, error: "We couldn't reach our server. Check your connection and try again." };
   }
 };
 
+let pendingLogin = null;
+
 /**
- * Refresh the access token if expired
- * @returns {Promise<string|null>} fresh access token or null on failure
+ * Finish the login. A code works once, so repeat calls for it share a result.
+ * @returns {Promise<{ ok: boolean, error?: string }>}
  */
-const refreshAccessToken = async () => {
+export const handleStravaCallback = (code, state) => {
+  if (pendingLogin?.code !== code) pendingLogin = { code, result: exchange(code, state) };
+  return pendingLogin.result;
+};
+
+const refresh = async () => {
   const token = getStoredToken();
   if (!token?.refresh_token) return null;
-
   try {
-    const body = new URLSearchParams({
-      client_id: String(CLIENT_ID ?? ""),
-      client_secret: String(CLIENT_SECRET ?? ""), // WARNING: frontend-only for MVP
-      grant_type: "refresh_token",
-      refresh_token: token.refresh_token,
+    const { ok, status, data } = await post("/api/auth/strava/refresh", {
+      refreshToken: token.refresh_token,
     });
-
-    const response = await fetch(TOKEN_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      console.error("Strava token refresh failed", response.status, text);
-      logout();
-      return null;
+    if (ok && data.access_token) {
+      storeToken({ ...data, refresh_token: data.refresh_token ?? token.refresh_token, athlete: token.athlete });
+      return data.access_token;
     }
-
-    const data = await response.json();
-    storeToken({
-      access_token: data.access_token,
-      refresh_token: data.refresh_token ?? token.refresh_token,
-      expires_at: data.expires_at,
-      athlete: token.athlete ?? null,
-    });
-    return data.access_token;
+    // Only Strava rejecting this session signs the user out. An outage doesn't.
+    if (status === 401) logout();
+    console.error("Strava token refresh failed", status);
+    return null;
   } catch (error) {
     console.error("Error refreshing Strava token", error);
-    logout();
     return null;
   }
 };
 
-/**
- * Determine whether the user is authenticated. If the token is expired, attempt refresh.
- * @returns {Promise<boolean>} true if valid token available
- */
-export const isAuthenticated = async () => {
-  const token = getStoredToken();
-  if (!token?.access_token || !token?.expires_at) return false;
+let refreshing = null;
 
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (token.expires_at > nowSec + 30) {
-    return true;
-  }
-
-  // Try to refresh
-  const refreshed = await refreshAccessToken();
-  return Boolean(refreshed);
+/** Strava rotates refresh tokens, so concurrent callers share one refresh. */
+const refreshAccessToken = () => {
+  refreshing ??= refresh().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
 };
 
 /**
@@ -206,13 +166,14 @@ export const isAuthenticated = async () => {
  */
 export const getValidAccessToken = async () => {
   const token = getStoredToken();
-  if (!token) return null;
+  if (!token?.access_token) return null;
   const nowSec = Math.floor(Date.now() / 1000);
-  if (token.expires_at > nowSec + 30) {
-    return token.access_token;
-  }
-  return await refreshAccessToken();
+  if (token.expires_at > nowSec + 30) return token.access_token;
+  return refreshAccessToken();
 };
+
+/** @returns {Promise<boolean>} true if a valid token is available */
+export const isAuthenticated = async () => Boolean(await getValidAccessToken());
 
 export default {
   initiateStravaLogin,
@@ -222,5 +183,3 @@ export default {
   logout,
   getValidAccessToken,
 };
-
-

@@ -137,6 +137,7 @@ const Navigation = ({ autoPlayMusic = false }: NavigationProps) => {
                 <img
                   src={userProfile.profile}
                   alt={userProfile.firstname}
+                  onError={(e) => (e.currentTarget.style.display = "none")}
                   className="w-9 h-9 rounded-full border-2 border-[#FFB84D] object-cover"
                 />
                 <span className="font-grotesk uppercase text-white text-sm tracking-wide leading-none">
