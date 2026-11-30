@@ -20,13 +20,22 @@ const buildCurve = (portrait: boolean) => {
   const o = portrait ? V(3.7, 1.9, -15) : V(7.6, 3.5, -15);
   const sx = portrait ? 0.58 : 0.8;
   const sy = portrait ? 0.56 : 0.72;
-  return new THREE.CatmullRomCurve3(
+  // A smooth sweep off the track, then crisp street corners in the sky.
+  const sweep = new THREE.CatmullRomCurve3(
     [
       V(0.61, 0.1, -0.35),
-      V(0.63, 0.06, -3),
-      V(1.2, 0.1, -6.5),
-      V(portrait ? 2.2 : 3.6, 0.45, -10.5),
-      V(portrait ? 3.1 : 6.2, portrait ? 1.1 : 1.9, -14),
+      V(0.62, 0.06, -3),
+      V(1.0, 0.1, -6),
+      V(portrait ? 1.9 : 2.5, 0.35, -9.5),
+      V(portrait ? 2.8 : 4.9, portrait ? 0.8 : 1.3, -13),
+      V(portrait ? 3.4 : 6.8, portrait ? 1.4 : 2.5, -14.8),
+    ],
+    false,
+    "centripetal",
+  );
+  return new THREE.CatmullRomCurve3(
+    [
+      ...sweep.getSpacedPoints(40),
       ...ROUTE.map(([x, y]) => V(o.x + x * sx, o.y + y * sy, o.z)),
     ],
     false,
@@ -51,7 +60,7 @@ export const createTrail = (glow: THREE.Texture) => {
         vU = uv.x;
         // Unit tube: thin it per distance so the line keeps an even weight.
         vec4 c = modelViewMatrix * vec4(position - normal, 1.0);
-        vec3 p = position - normal + normal * (0.009 + 0.0024 * -c.z);
+        vec3 p = position - normal + normal * (0.008 + 0.0019 * -c.z);
         vec3 n = normalize(normalMatrix * normal);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         vRim = abs(dot(n, normalize(mv.xyz)));
@@ -65,7 +74,7 @@ export const createTrail = (glow: THREE.Texture) => {
         float pulse = pow(0.5 + 0.5 * cos((vU * 5.0 - uTime * 0.45) * 6.2832), 14.0);
         float tip = exp(-(uDraw - vU) * 60.0);
         vec3 c = mix(vec3(1.0, 0.55, 0.14), vec3(1.0, 0.9, 0.7), clamp(pulse * 0.8 + tip, 0.0, 1.0));
-        float a = (0.5 + 0.5 * pulse + tip) * (0.35 + 0.65 * vRim) * smoothstep(0.0, 0.015, vU);
+        float a = (0.72 + 0.5 * pulse + tip) * (0.35 + 0.65 * vRim) * smoothstep(0.0, 0.015, vU);
         gl_FragColor = vec4(c, a * uFade);
       }`,
   });
