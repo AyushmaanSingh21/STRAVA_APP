@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { initiateStravaLogin } from "@/services/stravaAuth";
@@ -7,10 +7,28 @@ import { useHeroScene } from "@/hero/useHeroScene";
 const Hero = () => {
   const container = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const { mode } = useHeroScene(container, canvas);
+  const { mode, scene } = useHeroScene(container, canvas);
   const navigate = useNavigate();
   // Returning athletes go straight to their dashboard instead of re-connecting.
   const signedIn = typeof window !== "undefined" && !!localStorage.getItem("strava_auth");
+
+  const [call, setCall] = useState<"Set" | "Go" | null>(null);
+
+  // Returning athletes and anyone without the 3D go straight through. New
+  // ones get a starter's call: Set, Go, sprint, then Strava (under a second).
+  const begin = async () => {
+    if (call) return;
+    if (signedIn) return navigate("/dashboard");
+    const live = mode === "live" ? scene.current : null;
+    if (live) {
+      setCall("Set");
+      await new Promise((r) => setTimeout(r, 260));
+      setCall("Go");
+      // The timeout covers a paused tab: never hold the login hostage.
+      await Promise.race([live.launch(), new Promise((r) => setTimeout(r, 800))]);
+    }
+    initiateStravaLogin();
+  };
 
   useGSAP(
     () => {
@@ -38,7 +56,7 @@ const Hero = () => {
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(5,4,11,0.75),rgba(5,4,11,0.35)_45%,transparent_60%)] md:bg-[linear-gradient(to_right,rgba(5,4,11,0.8),rgba(5,4,11,0.35)_38%,transparent_58%)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-[#0B0910]" />
 
-      <div className="relative z-10 flex h-full flex-col items-start justify-start px-6 pt-[17svh] md:justify-center md:px-10 md:pt-16">
+      <div className="relative z-10 flex h-full flex-col items-start justify-start px-6 pt-[13svh] md:justify-center md:px-10 md:pt-16">
         <h1 className="text-left font-grotesk uppercase leading-[0.95] tracking-tight text-white">
           <span className="block overflow-hidden pb-1">
             <span className="nb-line-inner block text-[clamp(2.75rem,5.8vw,5.4rem)]">
@@ -58,10 +76,11 @@ const Hero = () => {
         </h1>
 
         <button
-          onClick={() => (signedIn ? navigate("/dashboard") : initiateStravaLogin())}
-          className="nb-cue mt-5 rounded-full bg-[#FC4C02] px-8 py-4 font-grotesk text-lg uppercase tracking-widest text-white transition-transform duration-150 active:scale-[0.97] md:mt-7"
+          onClick={begin}
+          aria-label={signedIn ? "Open dashboard" : "Connect Strava"}
+          className="nb-cue mt-5 min-w-[13.5rem] rounded-full bg-[#FC4C02] px-8 py-4 font-grotesk text-lg uppercase tracking-widest text-white transition-transform duration-150 active:scale-[0.97] md:mt-7"
         >
-          {signedIn ? "Open dashboard" : "Connect Strava"}
+          {call ?? (signedIn ? "Open dashboard" : "Connect Strava")}
         </button>
       </div>
     </section>
