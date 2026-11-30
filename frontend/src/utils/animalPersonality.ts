@@ -18,7 +18,7 @@ export const ANIMAL_TIERS: AnimalTier[] = [
     minPace: 5.0, // Faster than 5:00 min/km (was 4.5)
     minDist: 35, // More than 35km/week (was 50)
     desc: "You don't just run; you soar. High altitude, high speed, absolute dominance.",
-    image: "/animals/falcon.png",
+    image: "/animals/falcon.webp",
     color: "bg-sky-500"
   },
   {
@@ -28,7 +28,7 @@ export const ANIMAL_TIERS: AnimalTier[] = [
     minPace: 6.0, // Faster than 6:00 min/km (was 5.5)
     minDist: 20, // More than 20km/week (was 30)
     desc: "Explosive speed. Minimal wasted movement. You are built for the chase.",
-    image: "/animals/cheetah.png",
+    image: "/animals/cheetah.webp",
     color: "bg-yellow-500"
   },
   {
@@ -38,7 +38,7 @@ export const ANIMAL_TIERS: AnimalTier[] = [
     minPace: 7.5, // Faster than 7:30 min/km (was 6.5)
     minDist: 10, // More than 10km/week (was 20)
     desc: "Focused. Disciplined. You run your own path, and you never back down.",
-    image: "/animals/wolf.png",
+    image: "/animals/wolf.webp",
     color: "bg-slate-600"
   },
   {
@@ -48,7 +48,7 @@ export const ANIMAL_TIERS: AnimalTier[] = [
     minPace: 9.0, // Faster than 9:00 min/km (was 7.5)
     minDist: 5, // More than 5km/week (was 10)
     desc: "Energetic, loyal, and always down for a run. You bring the vibes.",
-    image: "/animals/dog.png",
+    image: "/animals/dog.webp",
     color: "bg-orange-500"
   },
   {
@@ -58,7 +58,7 @@ export const ANIMAL_TIERS: AnimalTier[] = [
     minPace: 999, // Catch-all
     minDist: 0,
     desc: "Slow, steady, and unstoppable. You know that the race is long, and it's only with yourself.",
-    image: "/animals/turtle.png",
+    image: "/animals/turtle.webp",
     color: "bg-green-600"
   }
 ];

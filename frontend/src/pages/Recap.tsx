@@ -14,6 +14,41 @@ import {
 import { assignAnimal } from "@/utils/animalPersonality";
 import { Card, StatBody, Script, pickDistanceAnalogy, fmtPace, ChinaLeaves } from "@/components/wrapCards";
 import Starfield from "@/components/Starfield";
+import { isRunActivity } from "@/utils/activityTypes";
+
+/**
+ * The month as a strip of days: lit for every day you ran. Real data in the
+ * intro card's lower half (it used to be empty space above a scroll cue).
+ */
+const MonthDays = ({ monthKey, activities }: { monthKey: string; activities: any[] }) => {
+  const [y, m] = monthKey.split("-").map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const today = new Date();
+  const isCurrent = today.getFullYear() === y && today.getMonth() + 1 === m;
+  const ran = new Set(
+    activities.filter(isRunActivity).map((a) => new Date(a.start_date_local || a.start_date).getDate()),
+  );
+  return (
+    <div>
+      <div className="grid grid-cols-[repeat(16,minmax(0,1fr))] gap-1.5">
+        {Array.from({ length: days }, (_, i) => {
+          const d = i + 1;
+          const future = isCurrent && d > today.getDate();
+          return (
+            <span
+              key={d}
+              title={`${d} ${ran.has(d) ? "· ran" : ""}`}
+              className={`aspect-square rounded-[3px] ${ran.has(d) ? "bg-[#FFB84D]" : future ? "bg-white/[0.04]" : "bg-white/[0.12]"}`}
+            />
+          );
+        })}
+      </div>
+      <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.3em] text-white/45">
+        <span className="text-[#FFB84D]">{ran.size}</span> of {isCurrent ? today.getDate() : days} days out
+      </p>
+    </div>
+  );
+};
 
 // ---------- counters (lightweight, IO-driven — fires as cards slide into view) ----------
 
@@ -378,7 +413,7 @@ const Recap = () => {
                 key={i}
                 onClick={() => goTo(i)}
                 aria-label={`Go to card ${i + 1}`}
-                className={`h-1 rounded-full transition-all duration-300 ${
+                className={`h-1 rounded-full transition-[width,background-color] duration-300 ${
                   i === active ? "w-7 bg-[#FFB84D]" : "w-1 bg-white/20 hover:bg-white/50"
                 }`}
               />
@@ -388,7 +423,7 @@ const Recap = () => {
             <Link
               to={`/recap/${prevKey}`}
               aria-label="Previous month"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition hover:border-[#FFB84D] hover:text-[#FFB84D] active:scale-[0.97]"
             >
               <ChevronLeft className="h-4 w-4" />
             </Link>
@@ -396,7 +431,7 @@ const Recap = () => {
             <Link
               to={`/recap/${nextKey}`}
               aria-label="Next month"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/70 backdrop-blur transition hover:border-[#FFB84D] hover:text-[#FFB84D] active:scale-[0.97]"
             >
               <ChevronRight className="h-4 w-4" />
             </Link>
@@ -418,13 +453,13 @@ const Recap = () => {
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to={`/recap/${prevKey}`}
-                className="rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black transition-transform hover:scale-105"
+                className="rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black transition-transform hover:scale-105 active:scale-[0.97]"
               >
                 ← {monthLabel(prevKey).split(" ")[0]}
               </Link>
               <Link
                 to="/dashboard"
-                className="rounded-full border border-white/15 px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white/70 transition-colors hover:border-white/40 hover:text-white"
+                className="rounded-full border border-white/15 px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-white/70 transition hover:border-white/40 hover:text-white active:scale-[0.97]"
               >
                 Hub
               </Link>
@@ -488,8 +523,9 @@ const Recap = () => {
                       </p>
                     )}
                   </div>
-                  <div className="mt-auto flex items-center gap-3 pt-7 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
-                    <span className="h-px w-8 bg-white/15" /> scroll for the story
+                  {/* the month at a glance; the page-level hint below is the one scroll cue */}
+                  <div className="mt-auto pt-7">
+                    <MonthDays monthKey={monthKey} activities={monthActivities} />
                   </div>
             </Card>
 
@@ -499,7 +535,7 @@ const Recap = () => {
               label="Distance"
               bold="china"
               fill
-              bgImage="/great-wall.png"
+              bgImage="/great-wall.webp"
               bgOpacity={0.45}
               washOpacity={0.45}
               className="w-[min(92vw,620px)]"
@@ -697,7 +733,7 @@ const Recap = () => {
                 index={5}
                 label="Fastest run"
                 bold="savanna"
-                bgImage="/Cheetah-Sprint.png"
+                bgImage="/Cheetah-Sprint.webp"
                 bgOpacity={0.55}
                 washOpacity={0.35}
                 className="w-[min(92vw,620px)]"
@@ -739,7 +775,7 @@ const Recap = () => {
                 index={6}
                 label="Running soul"
                 bold="jungle"
-                bgImage="/Rainy-Jungle.png"
+                bgImage="/Rainy-Jungle.webp"
                 bgOpacity={0.65}
                 washOpacity={0.4}
                 className="w-[min(92vw,520px)]"
@@ -794,7 +830,7 @@ const Recap = () => {
                       </Link>
                       <Link
                         to={`/recap/${prevKey}`}
-                        className="flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.25em] text-white/70 transition-colors hover:border-white hover:text-white"
+                        className="flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.25em] text-white/70 transition hover:border-white hover:text-white active:scale-[0.97]"
                       >
                         ← {prevKey.slice(0, 7)}
                       </Link>

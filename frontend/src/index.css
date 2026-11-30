@@ -107,6 +107,27 @@ All colors MUST be HSL.
   html {
     scrollbar-color: rgba(255, 255, 255, 0.18) #0B0910;
   }
+
+  /* Press feedback for every pill that does not define its own. */
+  :is(button, a).rounded-full:not([class*="active:scale"]):not(:disabled):active {
+    scale: 0.97;
+  }
+
+  /* Reduced motion = fewer, gentler animations, not zero: stop looping and
+     moving keyframe animations (confetti, marquees, pulses), keep the short
+     opacity/colour transitions that help comprehension. GSAP intros already
+     check this media query themselves. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
   
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);

@@ -120,7 +120,7 @@ const Navigation = ({ autoPlayMusic = false }: NavigationProps) => {
               >
                 {link.label}
                 <span
-                  className={`absolute -bottom-1.5 left-0 h-0.5 bg-[#FFB84D] transition-all duration-300 ${
+                  className={`absolute -bottom-1.5 left-0 h-0.5 bg-[#FFB84D] transition-[width,background-color] duration-300 ${
                     isActive(link.path) ? "w-full" : "w-0 group-hover:w-full"
                   }`}
                 />
@@ -152,7 +152,7 @@ const Navigation = ({ autoPlayMusic = false }: NavigationProps) => {
             ) : (
               <button
                 onClick={initiateStravaLogin}
-                className="hidden md:inline-flex items-center bg-[#FC4C02] hover:bg-[#E34402] text-white font-grotesk uppercase tracking-widest text-sm px-5 py-2.5 rounded-full transition-all hover:-translate-y-0.5"
+                className="hidden md:inline-flex items-center bg-[#FC4C02] hover:bg-[#E34402] text-white font-grotesk uppercase tracking-widest text-sm px-5 py-2.5 rounded-full transition hover:-translate-y-0.5"
               >
                 Connect Strava
               </button>
@@ -191,7 +191,7 @@ const Navigation = ({ autoPlayMusic = false }: NavigationProps) => {
         {userProfile ? (
           <button
             onClick={signOut}
-            className="overlay-link mt-4 rounded-full border border-white/20 px-8 py-4 font-mono text-sm uppercase tracking-[0.25em] text-white/70"
+            className="overlay-link mt-4 rounded-full border border-white/20 px-8 py-4 font-mono text-sm uppercase tracking-[0.25em] text-white/70 transition active:scale-[0.97]"
           >
             Log out {userProfile.firstname}
           </button>

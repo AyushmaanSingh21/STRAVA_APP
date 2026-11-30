@@ -37,7 +37,7 @@ const Footer = () => {
           <button
             data-reveal
             onClick={initiateStravaLogin}
-            className="mt-8 inline-flex items-center rounded-full bg-[#FC4C02] px-10 py-5 font-grotesk text-xl uppercase tracking-widest text-white transition-all hover:-translate-y-1 hover:bg-[#E34402]"
+            className="mt-8 inline-flex items-center rounded-full bg-[#FC4C02] px-10 py-5 font-grotesk text-xl uppercase tracking-widest text-white transition hover:-translate-y-1 hover:bg-[#E34402]"
           >
             Connect Strava
           </button>
@@ -62,7 +62,7 @@ const Footer = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={label}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/70 transition-all hover:border-[#FFB84D] hover:text-[#FFB84D]"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-[#FFB84D] hover:text-[#FFB84D] active:scale-[0.97]"
               >
                 <Icon className="h-5 w-5" strokeWidth={2.2} />
               </a>

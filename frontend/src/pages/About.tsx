@@ -77,7 +77,7 @@ const About = () => {
                 <img
                   src="https://github.com/shadcn.png"
                   alt="Ayushmaan Singh"
-                  className="h-full w-full object-cover grayscale transition-all duration-500 group-hover:grayscale-0"
+                  className="h-full w-full object-cover grayscale transition duration-500 group-hover:grayscale-0"
                 />
               </div>
             </div>
@@ -168,7 +168,7 @@ const About = () => {
                   href={href}
                   target="_blank"
                   rel="noreferrer"
-                  className="group flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 transition-all hover:-translate-y-0.5 hover:border-white/25"
+                  className="group flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.02] p-4 transition hover:-translate-y-0.5 hover:border-white/25"
                 >
                   <span
                     className="flex h-9 w-9 items-center justify-center rounded-lg text-black transition-transform group-hover:scale-110"
@@ -206,7 +206,7 @@ const About = () => {
                 href="https://buymeacoffee.com/YOUR_USERNAME"
                 target="_blank"
                 rel="noreferrer"
-                className="relative z-10 flex items-center justify-center gap-3 rounded-full bg-[#FFB84D] py-4 font-grotesk text-lg uppercase tracking-widest text-black transition-all hover:-translate-y-0.5"
+                className="relative z-10 flex items-center justify-center gap-3 rounded-full bg-[#FFB84D] py-4 font-grotesk text-lg uppercase tracking-widest text-black transition hover:-translate-y-0.5"
               >
                 <Coffee className="h-5 w-5" />
                 Buy Me A Coffee

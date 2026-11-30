@@ -13,10 +13,10 @@ import { Card, StatBody, Script, Label, pickDistanceAnalogy, fmtPace, ChinaLeave
 import Starfield from "@/components/Starfield";
 import maskImage from "@/assets/paoel.jpg";
 
-// The Great Wall backdrop — your shot in frontend/public/great-wall.png.
+// The Great Wall backdrop — your shot in frontend/public/great-wall.webp.
 // Landscape 1524×1032; if any future swap frames differently, tweak bgOpacity
 // or the card's bg position via `backgroundPosition` in Card's bgImage layer.
-const GREAT_WALL_BG = "/great-wall.png";
+const GREAT_WALL_BG = "/great-wall.webp";
 
 // Snowfall for the Hannibal Alps card — slow dots with tiny sway, every 3rd
 // flake blurred for depth; stays gentle so the copy keeps priority.
@@ -375,7 +375,7 @@ const Wrap = () => {
         <p className="font-mono text-xs uppercase tracking-[0.4em] text-white/40">/ empty</p>
         <p className="font-grotesk text-4xl uppercase">No {wrapYear} runs found</p>
         <p className="font-mono text-sm text-white/50">Log a run on Strava and come back.</p>
-        <Link to="/" className="mt-2 rounded-full bg-[#FFB84D] px-6 py-2 font-mono text-xs uppercase tracking-[0.2em] text-black">
+        <Link to="/" className="mt-2 rounded-full bg-[#FFB84D] px-6 py-2 font-mono text-xs uppercase tracking-[0.2em] text-black transition active:scale-[0.97]">
           Back home
         </Link>
       </div>
@@ -402,7 +402,7 @@ const Wrap = () => {
           <span className="text-[#FFB84D]">/ {wrapYear} wrapped</span>
           <Link
             to="/wrap/race"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB84D]/40 px-3 py-1.5 text-[#FFB84D] transition-colors hover:bg-[#FFB84D] hover:text-black"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB84D]/40 px-3 py-1.5 text-[#FFB84D] transition hover:bg-[#FFB84D] hover:text-black active:scale-[0.97]"
           >
             <Play className="h-3 w-3 fill-current" /> Race mode
           </Link>
@@ -413,7 +413,7 @@ const Wrap = () => {
               key={i}
               onClick={() => goTo(i)}
               aria-label={`Go to card ${i + 1}`}
-              className={`h-1 rounded-full transition-all duration-300 ${
+              className={`h-1 rounded-full transition-[width,background-color] duration-300 ${
                 i === active ? "w-7 bg-[#FFB84D]" : "w-1 bg-white/20 hover:bg-white/50"
               }`}
             />
@@ -454,11 +454,11 @@ const Wrap = () => {
               <div className="relative min-h-[180px] md:min-h-[300px]">
                 <div className="absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFB84D]/15 blur-[60px]" />
                 <img
-                  src="/oob-mascot-runner.png"
+                  src="/oob-mascot-runner.webp"
                   alt=""
                   aria-hidden
                   loading="eager"
-                  className="absolute -top-12 right-[-2.5rem] z-10 w-[300px] max-w-none rotate-2 select-none md:-top-16 md:w-[380px]"
+                  className="absolute -top-12 right-[-3rem] z-10 w-[280px] max-w-none rotate-2 select-none md:-top-16 md:right-[-3.5rem] md:w-[340px]"
                   style={{ ...OOB_FEATHER, filter: OOB_SHADOW }}
                 />
               </div>
@@ -531,7 +531,7 @@ const Wrap = () => {
             index={3}
             label="Time on feet"
             bold="grunge"
-            bgImage="/fight-club.png"
+            bgImage="/fight-club.webp"
             bgOpacity={0.55}
             washOpacity={0.3}
             className="w-[min(92vw,620px)]"
@@ -579,7 +579,7 @@ const Wrap = () => {
             index={4}
             label="Energy"
             bold="oven"
-            bgImage="/pizza-run.png"
+            bgImage="/pizza-run.webp"
             bgOpacity={0.55}
             washOpacity={0.35}
             className="w-[min(92vw,620px)]"
@@ -622,7 +622,7 @@ const Wrap = () => {
             index={5}
             label="Longest run"
             bold="alps"
-            bgImage="/hannibal-alpine.png"
+            bgImage="/hannibal-alpine.webp"
             bgOpacity={0.55}
             washOpacity={0.35}
             className="w-[min(92vw,620px)]"
@@ -658,7 +658,7 @@ const Wrap = () => {
             index={6}
             label="Fastest run"
             bold="savanna"
-            bgImage="/Cheetah-Sprint.png"
+            bgImage="/Cheetah-Sprint.webp"
             bgOpacity={0.55}
             washOpacity={0.35}
             className="w-[min(92vw,620px)]"
@@ -755,7 +755,7 @@ const Wrap = () => {
             index={8}
             label="The engine"
             bold="pulse"
-            bgImage="/Heart-Engine.png"
+            bgImage="/Heart-Engine.webp"
             bgOpacity={0.55}
             washOpacity={0.4}
             className="w-[min(92vw,620px)]"
@@ -790,7 +790,7 @@ const Wrap = () => {
             label="Hall of fame"
             bold="maroon"
             wide
-            bgImage="/hall-of-fame.png"
+            bgImage="/hall-of-fame.webp"
             bgOpacity={0.42}
             washOpacity={0.3}
           >
@@ -800,7 +800,7 @@ const Wrap = () => {
             </div>
             <div className="grid flex-1 grid-cols-3 items-center gap-x-4 gap-y-6 py-2 md:grid-cols-5">
               {badges.map((badge) => (
-                <div key={badge.id} className={`group flex flex-col items-center transition-all duration-300 ${badge.unlocked ? "" : "opacity-35 grayscale"}`}>
+                <div key={badge.id} className={`group flex flex-col items-center transition duration-300 ${badge.unlocked ? "" : "opacity-35 grayscale"}`}>
                   <div
                     className="relative mb-3 flex h-20 w-20 items-center justify-center rounded-2xl border border-white/[0.08] transition-transform duration-300 group-hover:scale-110 md:h-24 md:w-24"
                     style={{ background: badge.unlocked ? `radial-gradient(circle at 50% 30%, ${badge.glow}, rgba(255,255,255,0.02))` : "rgba(255,255,255,0.02)" }}
@@ -826,7 +826,7 @@ const Wrap = () => {
             label="The numbers"
             bold="emerald"
             wide
-            bgImage="/Misty-Mountain-Valley.png"
+            bgImage="/Misty-Mountain-Valley.webp"
             bgOpacity={0.7}
             washOpacity={0.5}
           >
@@ -858,7 +858,7 @@ const Wrap = () => {
             index={11}
             label="The family"
             bold="navy"
-            bgImage="/club-bg.png"
+            bgImage="/club-bg.webp"
             bgOpacity={0.65}
             washOpacity={0.5}
           >
@@ -876,7 +876,7 @@ const Wrap = () => {
                 <p className="font-mono text-xs uppercase tracking-[0.35em] text-white/40">No family yet</p>
                 <h2 className="mt-3 font-grotesk text-4xl uppercase text-white">Running alone is cool.</h2>
                 <p className="mt-2 font-mono text-sm text-white/60">But running with us is better.</p>
-                <Link to="/" className="mt-6 inline-block rounded-full border border-[#FFB84D]/50 px-6 py-2 font-mono text-xs uppercase tracking-[0.25em] text-[#FFB84D] transition-colors hover:bg-[#FFB84D] hover:text-black">
+                <Link to="/" className="mt-6 inline-block rounded-full border border-[#FFB84D]/50 px-6 py-2 font-mono text-xs uppercase tracking-[0.25em] text-[#FFB84D] transition hover:bg-[#FFB84D] hover:text-black active:scale-[0.97]">
                   Join ours
                 </Link>
               </div>
@@ -889,7 +889,7 @@ const Wrap = () => {
             index={12}
             label="Running soul"
             bold="jungle"
-            bgImage="/Rainy-Jungle.png"
+            bgImage="/Rainy-Jungle.webp"
             bgOpacity={0.65}
             washOpacity={0.4}
             className="w-[min(90vw,520px)] md:!h-[min(74vh,560px)]"
@@ -947,10 +947,10 @@ const Wrap = () => {
               <div className="relative min-h-[180px] md:min-h-[300px]">
                 <div className="absolute left-1/2 top-1/2 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FFB84D]/25 blur-[60px]" />
                 <img
-                  src="/oob-mascot-runner.png"
+                  src="/oob-mascot-runner.webp"
                   alt="Runner mascot charging into the new year"
                   loading="lazy"
-                  className="absolute -top-12 right-[-2.5rem] z-10 w-[300px] max-w-none rotate-2 select-none md:-top-16 md:w-[380px]"
+                  className="absolute -top-12 right-[-3rem] z-10 w-[280px] max-w-none rotate-2 select-none md:-top-16 md:right-[-3.5rem] md:w-[340px]"
                   style={{ ...OOB_FEATHER, filter: OOB_SHADOW }}
                 />
               </div>
@@ -970,7 +970,7 @@ const Wrap = () => {
             onClick={() => goTo(active - 1)}
             disabled={active === 0}
             aria-label="Previous card"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#141317]/80 backdrop-blur transition-all hover:border-[#FFB84D] hover:text-[#FFB84D] disabled:opacity-25"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#141317]/80 backdrop-blur transition hover:border-[#FFB84D] hover:text-[#FFB84D] disabled:opacity-25"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -978,7 +978,7 @@ const Wrap = () => {
             onClick={() => goTo(active + 1)}
             disabled={active === cardCount - 1}
             aria-label="Next card"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#141317]/80 backdrop-blur transition-all hover:border-[#FFB84D] hover:text-[#FFB84D] disabled:opacity-25"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#141317]/80 backdrop-blur transition hover:border-[#FFB84D] hover:text-[#FFB84D] disabled:opacity-25"
           >
             <ArrowRight className="h-4 w-4" />
           </button>
