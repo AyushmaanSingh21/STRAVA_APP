@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { HeroScene } from "./scene";
 
-/** How long we wait for the 3D before showing the still image instead. */
-const STILL_AFTER_MS = 2500;
-
 const canAnimate = () => {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
@@ -13,34 +10,19 @@ const canAnimate = () => {
   return !!gl;
 };
 
-/**
- * Loads the hero's 3D after first paint and runs it only while the hero is on
- * screen and the tab is visible. Reports what the hero should show:
- *   dark  – headline on the dark page, 3D still on its way
- *   still – the still image (reduced motion, no WebGL, data saver, slow load)
- *   live  – the 3D is drawing
- */
+/** Run the live scene while the hero and tab are visible. The poster covers startup and fallbacks. */
 export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<HTMLCanvasElement>) => {
   const scene = useRef<HeroScene | null>(null);
-  const [mode, setMode] = useState<"dark" | "still" | "live">("dark");
+  const [mode, setMode] = useState<"still" | "live">("still");
 
   useEffect(() => {
     const root = section.current;
     const cv = canvas.current;
-    if (!root || !cv) return;
-    if (!canAnimate()) {
-      setMode("still");
-      return;
-    }
+    if (!root || !cv || !canAnimate()) return;
 
     let alive = true;
-    let stillShown = false;
     let onScreen = true;
     const cleanups: (() => void)[] = [];
-    const stillTimer = window.setTimeout(() => {
-      stillShown = true;
-      setMode((m) => (m === "dark" ? "still" : m));
-    }, STILL_AFTER_MS);
 
     const boot = async () => {
       try {
@@ -49,10 +31,9 @@ export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<
         let failed = false;
         const s: HeroScene = createHeroScene({
           canvas: cv,
-          lit: stillShown, // the still is already lit: don't go dark again
+          lit: true,
           compact: window.innerWidth < 768,
           onFirstFrame: () => {
-            window.clearTimeout(stillTimer);
             if (alive) setMode("live");
           },
           onTooSlow: () => {
@@ -106,7 +87,6 @@ export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<
         run();
       } catch (err) {
         console.warn("Hero scene unavailable, showing the still image", err);
-        window.clearTimeout(stillTimer);
         if (alive) setMode("still");
       }
     };
@@ -117,7 +97,6 @@ export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<
     return () => {
       alive = false;
       cancelAnimationFrame(first);
-      window.clearTimeout(stillTimer);
       cleanups.forEach((fn) => fn());
       scene.current = null;
     };

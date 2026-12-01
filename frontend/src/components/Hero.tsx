@@ -57,16 +57,15 @@ const Hero = () => {
 
   return (
     <section ref={container} className="relative z-0 h-[100svh] min-h-[600px] w-full overflow-hidden bg-[#05040b]">
-      {mode === "still" && (
-        <picture>
-          <source media="(max-aspect-ratio: 17/20)" srcSet="/hero/track-portrait.webp" />
-          <img
-            src="/hero/track.webp"
-            alt="A runner made of light on a floodlit track, trailing a glowing GPS route"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        </picture>
-      )}
+      <picture>
+        <source media="(max-aspect-ratio: 17/20)" srcSet="/hero/track-portrait.webp" />
+        <img
+          src="/hero/track.webp"
+          fetchPriority="high"
+          alt="A runner made of light on a floodlit track, trailing a glowing GPS route"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      </picture>
       <canvas
         ref={canvas}
         aria-hidden
