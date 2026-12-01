@@ -8,7 +8,7 @@ const STEPS = [
     number: "01",
     title: "Connect Strava",
     description:
-      "Click the button. We grab your stats faster than you grab water at an aid station. Secure, safe, and judgment-free (until the roast starts).",
+      "Click the button. We grab your stats faster than you grab water at an aid station. Secure, safe, and mostly judgment-free.",
     accent: "#FFB84D",
   },
   {
@@ -22,7 +22,7 @@ const STEPS = [
   {
     icon: Download,
     number: "03",
-    title: "You Get Wrapped + Roasted",
+    title: "You Get Wrapped",
     description:
       "Your year in review, served with a side of sass. One beautiful card to rule them all. Share it before you change your mind.",
     accent: "#8E7BE8",

@@ -6,15 +6,12 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
 import Cards from "./pages/Cards";
-import Roast from "./pages/Roast";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 import Callback from "./pages/Callback";
 import DataTest from "./pages/DataTest";
 import Wrap from "./pages/Wrap";
 import Recap from "./pages/Recap";
-import Circles from "./pages/Circles";
-import CircleBoard from "./pages/CircleBoard";
 import Hub from "./pages/Hub";
 import { lazy, Suspense } from "react";
 // Race Mode pulls in three.js; load it only when someone opens it.
@@ -60,14 +57,6 @@ const App = () => (
             }
           />
           <Route
-            path="/roast"
-            element={
-              <ProtectedRoute>
-                <Roast />
-              </ProtectedRoute>
-            }
-          />
-          <Route
             path="/wrap/race"
             element={
               <ProtectedRoute>
@@ -91,22 +80,6 @@ const App = () => (
             element={
               <ProtectedRoute>
                 <Recap />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/circles"
-            element={
-              <ProtectedRoute>
-                <Circles />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/circle/:code"
-            element={
-              <ProtectedRoute>
-                <CircleBoard />
               </ProtectedRoute>
             }
           />

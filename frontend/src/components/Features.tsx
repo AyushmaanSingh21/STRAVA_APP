@@ -1,4 +1,4 @@
-import { Sparkles, CreditCard, Flame, Trophy, CalendarDays, Check } from "lucide-react";
+import { Sparkles, CreditCard, Footprints, CalendarDays, Check } from "lucide-react";
 import { useRef } from "react";
 import { useReveal } from "@/lib/gsap";
 
@@ -21,10 +21,10 @@ const FEATURES = [
   },
   {
     number: "03",
-    title: "Circles Leaderboard",
-    shortCopy: "Add your friends, then let the stats settle it.",
-    items: ["Create or join a circle", "Battle on km, pace, streaks", "Podium with live rankings", "Flex your rank all month"],
-    icon: Trophy,
+    title: "Race Mode",
+    shortCopy: "Run your whole year back, in 3D.",
+    items: ["A night track built from your year", "Every stat at its own gantry", "Your own race bib", "Scroll to run, all the way to the finish"],
+    icon: Footprints,
     accent: "#2EBD85",
   },
   {
@@ -34,14 +34,6 @@ const FEATURES = [
     items: ["One clean, shareable card", "Auto-generated", "Instagram/X ready"],
     icon: CreditCard,
     accent: "#8E7BE8",
-  },
-  {
-    number: "05",
-    title: "The Roast",
-    shortCopy: "We roast your runs. Respectfully.",
-    items: ["Playful, not toxic", "Based on your data only"],
-    icon: Flame,
-    accent: "#EF4444",
   },
 ];
 

@@ -16,7 +16,7 @@ const TIERS = [
       "Full Story Mode (7 Acts)",
       "Generate shareable cards",
       "All data analytics",
-      "Get Roasted (It's free now)",
+      "Race Mode (your year in 3D)",
       "Export to social media",
     ],
   },

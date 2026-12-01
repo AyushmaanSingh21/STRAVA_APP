@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Sparkles, Trophy, Flame, CreditCard, ArrowUpRight, Lock, Footprints } from "lucide-react";
+import { CalendarDays, Sparkles, CreditCard, ArrowUpRight, Lock, Footprints } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
 import { OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
@@ -35,7 +35,7 @@ const SECTIONS: Section[] = [
   },
   {
     title: "Yearly Wrap",
-    blurb: "The full story of your running year — 20 cards, start to finish.",
+    blurb: "The full story of your running year, start to finish.",
     to: "/wrap",
     Icon: Sparkles,
     bg: "#BEE1FF", ink: "#0E2338", sub: "#2C4E70", panel: "rgba(0,0,0,0.06)",
@@ -47,21 +47,6 @@ const SECTIONS: Section[] = [
     to: "/wrap/race",
     Icon: Footprints,
     bg: "#7A2A1F", ink: "#FFF1E8", sub: "#F2B9A3", panel: "rgba(255,255,255,0.10)",
-    wide: true,
-  },
-  {
-    title: "Leaderboard",
-    blurb: "Race your friends. Monthly standings inside your circle.",
-    to: "/circles",
-    Icon: Trophy,
-    bg: "#5E1B2E", ink: "#F6E3E9", sub: "#CE8FA3", panel: "rgba(255,255,255,0.10)",
-  },
-  {
-    title: "Roast Me",
-    blurb: "We read your data and say the quiet part out loud.",
-    to: "/roast",
-    Icon: Flame,
-    bg: "#FFD3B6", ink: "#3A1A0E", sub: "#7A3A22", panel: "rgba(0,0,0,0.06)",
   },
   {
     title: "My Card",
@@ -127,7 +112,7 @@ const Tile = ({ s }: { s: Section }) => {
 
   const wrapCls =
     `group relative ` +
-    (s.wide ? "md:col-span-2 lg:col-span-6 " : "lg:col-span-2 md:last:col-span-2 ") +
+    (s.wide ? "md:col-span-2 " : "") +
     (s.mascot ? "mt-14 md:mt-20 " : "");
 
   const style = { background: s.bg, borderColor: "rgba(255,255,255,0.10)" } as React.CSSProperties;
@@ -217,7 +202,7 @@ const Hub = () => {
           Every part of your running story, in one place.
         </p>
 
-        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
           {SECTIONS.map((s) => (
             <Tile key={s.title} s={s} />
           ))}

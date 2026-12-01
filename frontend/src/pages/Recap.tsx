@@ -3,8 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getActivitiesByRange } from "@/services/stravaAPI";
-import { syncMonthlyStat } from "@/services/circlesAPI";
-import StandingTeaser from "@/components/StandingTeaser";
 import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
 import { isDumpMode, getDumpData } from "@/services/dumpAPI";
 import {
@@ -106,14 +104,11 @@ const useRecapData = (monthKey: string) => {
   const [source, setSource] = useState<Source>("strava");
   const [resolvedMonth, setResolvedMonth] = useState(monthKey);
   const [profileName, setProfileName] = useState("ATHLETE");
-  // Circles sync state — visible so a failed sync can never be a mystery.
-  const [syncState, setSyncState] = useState<"idle" | "ok" | "fail">("idle");
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
-      setSyncState("idle");
       // Read-only dev sources first — never touch Strava in dump/mock mode.
       if (isDumpMode()) {
         const dump = await getDumpData();
@@ -163,22 +158,6 @@ const useRecapData = (monthKey: string) => {
       const acts = (await getActivitiesByRange(after, before)) || [];
       if (cancelled) return;
       setMonthActivities(acts);
-      // Keystone: cache this month's aggregate for Circles leaderboards.
-      // Real login only — dump/mock modes never write (read-only by design).
-      const ps = computePeriodStats(acts);
-      if (ps) {
-        syncMonthlyStat({
-          month: target,
-          distanceKm: +ps.totalKm.toFixed(1),
-          runs: ps.count,
-          timeMin: ps.totalMinutes,
-          elevationM: ps.elevation,
-          activeDays: ps.activeDays,
-          streak: ps.streak,
-        }).then((ok) => {
-          if (!cancelled) setSyncState(ok ? "ok" : "fail");
-        });
-      }
       setLoading(false);
     };
     load();
@@ -187,7 +166,7 @@ const useRecapData = (monthKey: string) => {
     };
   }, [monthKey]);
 
-  return { loading, profile, profileName, monthActivities, allActivities, source, resolvedMonth, syncState };
+  return { loading, profile, profileName, monthActivities, allActivities, source, resolvedMonth };
 };
 
 // ---------- page ----------
@@ -197,7 +176,7 @@ const Recap = () => {
   const navigate = useNavigate();
   // No param → resolve after load (latest active month in dump/mock, current month live).
   const monthParam = params.month ?? "__latest";
-  const { loading, profileName, monthActivities, allActivities, source, resolvedMonth, syncState } =
+  const { loading, profileName, monthActivities, allActivities, source, resolvedMonth } =
     useRecapData(monthParam);
 
   const stats = useMemo(
@@ -511,17 +490,6 @@ const Recap = () => {
                         vs last month
                       </p>
                     )}
-                    {source === "strava" && syncState !== "idle" && (
-                      <p
-                        className={`mt-3 font-mono text-[11px] uppercase tracking-[0.2em] ${
-                          syncState === "ok" ? "text-emerald-300/80" : "text-rose-300/90"
-                        }`}
-                      >
-                        {syncState === "ok"
-                          ? "✓ synced to your circles"
-                          : "⚠ circles sync failed — reload to retry"}
-                      </p>
-                    )}
                   </div>
                   {/* the month at a glance; the page-level hint below is the one scroll cue */}
                   <div className="mt-auto pt-7">
@@ -820,7 +788,6 @@ const Recap = () => {
                     <p className="mt-2 font-condiment text-3xl text-[#FFB84D] md:text-4xl">
                       {stats.count} runs. {stats.activeDays} days out. zero regrets.
                     </p>
-                    <StandingTeaser month={monthKey} />
                     <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                       <Link
                         to={`/cards/monthly/${monthKey}`}

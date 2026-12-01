@@ -21,10 +21,9 @@ const Index = () => {
           items={[
             "Unwrap Your Run",
             "Monthly Recaps",
-            "Circle Battles",
-            "Get Roasted",
+            "Race Mode",
             "Shareable Cards",
-            "Add Your Friends",
+            "Built For Runners",
             "100% Free",
           ]}
           className="text-2xl md:text-4xl"

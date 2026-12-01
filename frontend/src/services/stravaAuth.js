@@ -45,7 +45,7 @@ export const getStoredToken = () => {
   }
 };
 
-/** Forget this athlete: token, nav name/photo and cached roast. */
+/** Forget this athlete: token, nav name/photo and any roast cached by older versions. */
 export const logout = () => {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem("strava_profile");

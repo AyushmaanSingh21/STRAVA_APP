@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import MusicPlayer from "./MusicPlayer";
 
 interface DashboardNavProps {
-  currentPage: "dashboard" | "cards" | "roast";
+  currentPage: "dashboard" | "cards";
   sidebarOpen?: boolean;
   onToggleSidebar?: () => void;
   showSidebarToggle?: boolean;
@@ -66,14 +66,6 @@ const DashboardNav = ({ currentPage, sidebarOpen, onToggleSidebar, showSidebarTo
             }`}
           >
             Cards
-          </a>
-          <a 
-            href="/roast" 
-            className={`uppercase text-sm tracking-widest font-bold transition-colors duration-200 ${
-              currentPage === "roast" ? "text-[#2F71FF]" : "text-gray-600 hover:text-[#2F71FF]"
-            }`}
-          >
-            Roast
           </a>
         </div>
         

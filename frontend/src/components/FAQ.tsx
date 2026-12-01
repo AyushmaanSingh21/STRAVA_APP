@@ -26,7 +26,7 @@ const FAQS = [
   {
     question: "Do I need Strava?",
     answer:
-      "Yes. We can't roast your imaginary runs. We need real data to make fun of.",
+      "Yes. We can't wrap your imaginary runs. We need real data to make fun of.",
   },
   {
     question: "What if I'm actually fast?",
