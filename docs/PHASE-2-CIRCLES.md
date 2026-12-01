@@ -1,5 +1,9 @@
 # RunWrapped — Phase 2: Monthly Friend Leaderboards ("Circles")
 
+> **2026-12-01:** Roast, chat, Circles and stats sync were removed (see
+> [OPEN-ISSUES.md](OPEN-ISSUES.md) section 5). Ignore the parts about them and
+> Gemini here. `test-local.ps1` now runs 35 checks.
+
 > Goal: turn RunWrapped from an end-of-year novelty into a **monthly habit** — something
 > people open every month, not once a year. Keep it a small, fun side project.
 

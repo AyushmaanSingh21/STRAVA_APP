@@ -1,5 +1,9 @@
 # RunWrapped.me — Deployment Guide
 
+> **2026-12-01:** Roast, chat, Circles and stats sync were removed (see
+> [OPEN-ISSUES.md](OPEN-ISSUES.md) section 5). Ignore the parts about them and
+> Gemini here. `test-local.ps1` now runs 35 checks.
+
 Monorepo: `frontend/` (Vite + React + TS) and `backend/` (Express + Mongoose + Gemini).
 This doc covers the current verified state, deploy options (Vercel/Render and
 DigitalOcean), env vars, and the launch checklist.
