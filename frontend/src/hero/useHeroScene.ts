@@ -11,9 +11,17 @@ const canAnimate = () => {
 };
 
 /** Run the live scene while the hero and tab are visible. The poster covers startup and fallbacks. */
-export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<HTMLCanvasElement>) => {
+export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<HTMLCanvasElement>, paused = false) => {
   const scene = useRef<HeroScene | null>(null);
   const [mode, setMode] = useState<"still" | "live">("still");
+
+  const pausedRef = useRef(paused);
+  const syncPlayback = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+    syncPlayback.current?.();
+  }, [paused]);
 
   useEffect(() => {
     const root = section.current;
@@ -49,7 +57,8 @@ export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<
         const ro = new ResizeObserver(fit);
         ro.observe(root);
 
-        const run = () => (!failed && onScreen && !document.hidden ? s.start() : s.stop());
+        const run = () => (!failed && !pausedRef.current && onScreen && !document.hidden ? s.start() : s.stop());
+        syncPlayback.current = run;
         const io = new IntersectionObserver(([e]) => {
           onScreen = e.isIntersecting;
           run();
@@ -98,6 +107,7 @@ export const useHeroScene = (section: RefObject<HTMLElement>, canvas: RefObject<
       alive = false;
       cancelAnimationFrame(first);
       cleanups.forEach((fn) => fn());
+      syncPlayback.current = null;
       scene.current = null;
     };
   }, [section, canvas]);

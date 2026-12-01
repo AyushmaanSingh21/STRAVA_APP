@@ -12,6 +12,7 @@ import { TOWERS, createGround, createTowers, glowTexture, lampLevel } from "./tr
 export type HeroScene = {
   start(): void;
   stop(): void;
+  captureFrame(): HTMLCanvasElement;
   resize(width: number, height: number): void;
   /** 0 at the top of the page, 1 once the hero has scrolled away. */
   setScroll(progress: number): void;
@@ -168,6 +169,11 @@ export const createHeroScene = ({ canvas, lit, compact, onFirstFrame, onTooSlow 
     stop() {
       cancelAnimationFrame(raf);
       raf = 0;
+    },
+    captureFrame() {
+      // Copy from the drawing buffer in the same task as this render.
+      renderer.render(scene, camera);
+      return canvas;
     },
     resize,
     setScroll(p) {
