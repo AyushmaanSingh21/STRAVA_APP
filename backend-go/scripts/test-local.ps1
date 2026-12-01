@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Builds the backend + cmd/fakestrava + cmd/apismoke, starts the fake Strava
-  (and fake Gemini) on :5055, starts the backend on :5099 pointed at it, runs
+  on :5055, starts the backend on :5099 pointed at it, runs
   the full apismoke suite, then stops both processes.
 
   SAFETY: the Mongo URI from backend-go/.env is rewritten to the database
@@ -12,9 +12,6 @@
   whatever your URI names) is never touched; the script aborts if the
   rewritten URI does not resolve to the test database. Drop strava_test from
   Atlas any time.
-
-.PARAMETER RealGemini
-  Use your real GEMINI_API_KEY instead of the fake Gemini (spends quota).
 
 .PARAMETER NoDump
   Ignore strava-data-dump.json and use the fake's synthetic athlete (what a
@@ -29,7 +26,6 @@
 #>
 param(
   [string]$TestDb = "strava_test",
-  [switch]$RealGemini,
   [switch]$Keep,
   [switch]$NoDump,
   [int]$Port = 5099,
@@ -87,20 +83,11 @@ $env:ALLOWED_ORIGINS = "http://localhost:5173,http://localhost:8080"
 $env:STRAVA_API_BASE = "http://localhost:$FakePort/api/v3"
 $env:STRAVA_CLIENT_ID = "fake-client"
 $env:STRAVA_CLIENT_SECRET = "fake-secret"
-if ($RealGemini) {
-  $env:GEMINI_API_KEY = $vars["GEMINI_API_KEY"]
-  $env:GEMINI_MODEL = $vars["GEMINI_MODEL"]
-  $env:GEMINI_API_BASE = ""
-} else {
-  $env:GEMINI_API_KEY = "fake-key"
-  $env:GEMINI_MODEL = "gemini-2.5-flash"
-  $env:GEMINI_API_BASE = "http://localhost:$FakePort/gemini"
-}
 # Working dir = backend-go so /api/dev/dump finds strava-data-dump.json.
 $app = Start-Process -FilePath (Join-Path $bin "app-test.exe") -WorkingDirectory $root `
   -RedirectStandardOutput (Join-Path $logDir "app.out.log") -RedirectStandardError (Join-Path $logDir "app.err.log") `
   -PassThru -WindowStyle Hidden
-foreach ($k in "MONGODB_URI","GEMINI_API_KEY","STRAVA_API_BASE","GEMINI_API_BASE","STRAVA_CLIENT_ID","STRAVA_CLIENT_SECRET") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
+foreach ($k in "MONGODB_URI","STRAVA_API_BASE","STRAVA_CLIENT_ID","STRAVA_CLIENT_SECRET") { Remove-Item "Env:$k" -ErrorAction SilentlyContinue }
 
 # ---- wait for health ----
 $ready = $false
@@ -117,11 +104,10 @@ try {
   if ($boot -notmatch "Connected to MongoDB.*db=$TestDb") { throw "backend did not report db=$TestDb in its boot log - aborting before any writes. Log: $logDir" }
   if ($boot -match "index setup failed") { throw "backend failed to create Mongo indexes at boot (see $logDir\app.err.log)" }
   Write-Host "Indexes OK" -ForegroundColor Cyan
-  Write-Host "Backend up on :$Port (db=$TestDb, fake Strava :$FakePort, gemini=$(if ($RealGemini) {'REAL'} else {'fake'}))" -ForegroundColor Cyan
+  Write-Host "Backend up on :$Port (db=$TestDb, fake Strava :$FakePort)" -ForegroundColor Cyan
 
   $dumpMode = if ((-not $NoDump) -and (Test-Path (Join-Path $root "strava-data-dump.json"))) { "dev" } else { "skip" }
-  $smokeArgs = @("-dump", $dumpMode, "-mode", "fake", "-base", "http://localhost:$Port", "-fake", "http://localhost:$FakePort", "-origin", "http://localhost:5173")
-  if ($RealGemini) { $smokeArgs += "-fake-gemini=false" }
+  $smokeArgs = @("-dump", $dumpMode, "-mode", "fake", "-base", "http://localhost:$Port", "-origin", "http://localhost:5173")
   & (Join-Path $bin "apismoke.exe") @smokeArgs
   $exit = $LASTEXITCODE
 } finally {

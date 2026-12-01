@@ -1,9 +1,7 @@
-// Command fakestrava is a LOCAL-ONLY stand-in for the Strava REST API (and
-// Gemini) so every backend endpoint can be exercised without a paid Strava
-// API plan or Gemini quota. Point the backend at it with:
+// Command fakestrava is a LOCAL-ONLY stand-in for the Strava REST API, so the
+// backend can be exercised without a paid Strava API plan:
 //
 //	STRAVA_API_BASE=http://localhost:5055/api/v3
-//	GEMINI_API_BASE=http://localhost:5055/gemini   (optional)
 //
 // Both overrides are ignored by the backend when APP_ENV=production.
 //
@@ -25,9 +23,7 @@
 // data. Synthetic activities are dated relative to "now" so recency stats
 // are non-zero.
 //
-// Fake Gemini: POST /gemini/{model}:generateContent returns a canned text;
-// API key "fail" returns a 429. Inspection: GET /_fake/last-prompt,
-// GET /_fake/calls.
+// Inspection: GET /_fake/calls.
 package main
 
 import (
@@ -50,9 +46,8 @@ type persona struct {
 }
 
 var (
-	mu         sync.Mutex
-	lastPrompt string
-	calls      = map[string]int{}
+	mu    sync.Mutex
+	calls = map[string]int{}
 )
 
 func count(key string) {
@@ -166,51 +161,13 @@ func main() {
 		writeJSON(w, acts)
 	})
 
-	mux.HandleFunc("POST /gemini/{rest}", func(w http.ResponseWriter, r *http.Request) {
-		count("gemini")
-		if !strings.HasSuffix(r.PathValue("rest"), ":generateContent") {
-			http.NotFound(w, r)
-			return
-		}
-		var req struct {
-			Contents []struct {
-				Parts []struct {
-					Text string `json:"text"`
-				} `json:"parts"`
-			} `json:"contents"`
-		}
-		_ = json.NewDecoder(r.Body).Decode(&req)
-		prompt := ""
-		if len(req.Contents) > 0 && len(req.Contents[0].Parts) > 0 {
-			prompt = req.Contents[0].Parts[0].Text
-		}
-		mu.Lock()
-		lastPrompt = prompt
-		mu.Unlock()
-		if r.URL.Query().Get("key") == "fail" {
-			w.WriteHeader(http.StatusTooManyRequests)
-			writeJSON(w, map[string]any{"error": map[string]any{"code": 429, "message": "fake quota exceeded", "status": "RESOURCE_EXHAUSTED"}})
-			return
-		}
-		writeJSON(w, map[string]any{"candidates": []any{map[string]any{
-			"content":      map[string]any{"parts": []any{map[string]any{"text": fmt.Sprintf("[fake-gemini] reply to a %d-char prompt 🏃", len(prompt))}}},
-			"finishReason": "STOP",
-		}}})
-	})
-
-	mux.HandleFunc("GET /_fake/last-prompt", func(w http.ResponseWriter, _ *http.Request) {
-		mu.Lock()
-		defer mu.Unlock()
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Write([]byte(lastPrompt))
-	})
 	mux.HandleFunc("GET /_fake/calls", func(w http.ResponseWriter, _ *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
 		writeJSON(w, calls)
 	})
 
-	log.Printf("fake Strava on %s  (STRAVA_API_BASE=http://localhost%s/api/v3, GEMINI_API_BASE=http://localhost%s/gemini)", *addr, *addr, *addr)
+	log.Printf("fake Strava on %s  (STRAVA_API_BASE=http://localhost%s/api/v3)", *addr, *addr)
 	log.Fatal(http.ListenAndServe(*addr, mux))
 }
 
