@@ -7,7 +7,7 @@ const FEATURES = [
     number: "01",
     title: "Run Wrapped",
     shortCopy: "Your running year, boiled down to what matters.",
-    items: ["Total distance", "Pace highlights", "Your running personality", "Year-in-review summary"],
+    items: ["Total distance", "Pace highlights", "Your running personality", "Every card on one floating board"],
     icon: Sparkles,
     accent: "#FFB84D",
   },

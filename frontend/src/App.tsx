@@ -4,12 +4,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
-import Dashboard from "./pages/Dashboard";
 import Cards from "./pages/Cards";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 import Callback from "./pages/Callback";
-import DataTest from "./pages/DataTest";
 import Wrap from "./pages/Wrap";
 import Recap from "./pages/Recap";
 import Hub from "./pages/Hub";
@@ -30,15 +28,6 @@ const App = () => (
           <Route path="/" element={<Index />} />
           {/* Hub is just navigation — no Strava data, so it needs no auth guard */}
           <Route path="/dashboard" element={<Hub />} />
-          {/* Previous dashboard, kept reachable while the hub takes over /dashboard */}
-          <Route
-            path="/dashboard-old"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
           <Route
             path="/cards"
             element={
@@ -84,14 +73,6 @@ const App = () => (
             }
           />
           <Route path="/callback" element={<Callback />} />
-          <Route
-            path="/data-test"
-            element={
-              <ProtectedRoute>
-                <DataTest />
-              </ProtectedRoute>
-            }
-          />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

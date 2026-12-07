@@ -29,6 +29,11 @@ const FAQS = [
       "Yes. We can't wrap your imaginary runs. We need real data to make fun of.",
   },
   {
+    question: "What do you do with my data?",
+    answer:
+      "Only your runs, only to draw your cards. Rides, walks, swims, routes and messages are ignored. Nothing about your runs is saved on our servers; we keep your Strava id so we can count runners. Log out and it's gone from your browser too.",
+  },
+  {
     question: "What if I'm actually fast?",
     answer: "Then we'll make fun of you for trying too hard. You can't win.",
   },

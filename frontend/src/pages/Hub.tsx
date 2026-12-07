@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Sparkles, CreditCard, ArrowUpRight, Lock, Footprints } from "lucide-react";
+import { CalendarDays, ArrowUpRight, Lock, Footprints } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
 import { OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
@@ -34,26 +34,12 @@ const SECTIONS: Section[] = [
     mascotAlt: "Golden retriever runner mascot bursting out of the card",
   },
   {
-    title: "Yearly Wrap",
-    blurb: "The full story of your running year, start to finish.",
-    to: "/wrap",
-    Icon: Sparkles,
-    bg: "#BEE1FF", ink: "#0E2338", sub: "#2C4E70", panel: "rgba(0,0,0,0.06)",
-    wide: true,
-  },
-  {
-    title: "Race Mode",
-    blurb: "Run your year back in 3D. Scroll down the track, every stat at its own gantry.",
+    title: "Your Year",
+    blurb: "Run your whole year back in 3D. Cross the line and every card is waiting for you.",
     to: "/wrap/race",
     Icon: Footprints,
     bg: "#7A2A1F", ink: "#FFF1E8", sub: "#F2B9A3", panel: "rgba(255,255,255,0.10)",
-  },
-  {
-    title: "My Card",
-    blurb: "One clean, shareable card. Built for your feed.",
-    to: "/cards",
-    Icon: CreditCard,
-    bg: "#B8EAD6", ink: "#0E2A22", sub: "#2C5E4E", panel: "rgba(0,0,0,0.06)",
+    wide: true,
   },
 ];
 
@@ -206,6 +192,12 @@ const Hub = () => {
           {SECTIONS.map((s) => (
             <Tile key={s.title} s={s} />
           ))}
+        </div>
+        <div className="hub-head mt-8 flex flex-col gap-4 font-mono text-xs leading-relaxed text-white/50 md:flex-row md:items-center md:justify-between">
+          <Link to="/wrap" className="text-[#FFB84D] underline decoration-[#FFB84D]/40 underline-offset-4 hover:decoration-[#FFB84D]">
+            Already raced? Jump straight to your cards →
+          </Link>
+          <p className="max-w-md">Runs only. We read your runs and nothing else: no rides, walks, swims, routes or messages. Your runs are never saved on our servers.</p>
         </div>
       </div>
     </main>
