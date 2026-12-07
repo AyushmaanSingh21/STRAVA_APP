@@ -1,3 +1,4 @@
+import type React from "react";
 import { Link } from "react-router-dom";
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
@@ -6,7 +7,13 @@ const ACCENT = "#FFB84D";
 
 type Props = {
   name: string;
-  year: number;
+  /** "2025" or "June 2025" */
+  label: string;
+  /** "season" for the year, "month" for a month */
+  noun: string;
+  skipTo: string;
+  /** optional row under the start button, e.g. month switcher */
+  extra?: React.ReactNode;
   runs: number;
   km: number;
   hours: number;
@@ -30,7 +37,7 @@ const Barcode = ({ seed }: { seed: number }) => {
  * Pre-race: the runner's bib, generated from their season, and the start
  * button. After start the bib lifts away and a "scroll to run" hint shows.
  */
-const Intro = ({ name, year, runs, km, hours, days, wave, started, onStart }: Props) => {
+const Intro = ({ name, label, noun, skipTo, extra, runs, km, hours, days, wave, started, onStart }: Props) => {
   const root = useRef<HTMLDivElement>(null);
   const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
@@ -63,7 +70,7 @@ const Intro = ({ name, year, runs, km, hours, days, wave, started, onStart }: Pr
             ))}
             <p className="text-center font-grotesk text-3xl uppercase leading-none tracking-tight md:text-4xl">{name}</p>
             <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.35em] md:text-[11px]">
-              RunWrapped {year} · season finisher
+              RunWrapped {label} · {noun} finisher
             </p>
           </div>
           <div className="px-7 pb-6 pt-5">
@@ -74,7 +81,7 @@ const Intro = ({ name, year, runs, km, hours, days, wave, started, onStart }: Pr
               <Barcode seed={runs || 1} />
             </div>
             <p className="mt-2 text-center font-grotesk text-[clamp(5.5rem,22vw,9rem)] leading-[0.85] tracking-tight">{bibNo}</p>
-            <p className="mt-2 text-center font-mono text-[11px] uppercase tracking-[0.45em]">runs this season</p>
+            <p className="mt-2 text-center font-mono text-[11px] uppercase tracking-[0.45em]">runs this {noun}</p>
             <div className="mt-5 flex items-center justify-between border-t-2 border-dashed border-[#0B0910]/25 pt-4 font-mono text-[11px] uppercase tracking-[0.15em]">
               <span><b className="font-grotesk text-xl tracking-tight">{Math.round(km)}</b> km</span>
               <span><b className="font-grotesk text-xl tracking-tight">{hours}</b> hours</span>
@@ -91,8 +98,9 @@ const Intro = ({ name, year, runs, km, hours, days, wave, started, onStart }: Pr
           >
             Start the run
           </button>
-          <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-white/55">Your {year}, one lap of the course</p>
-          <Link to="/wrap" className="font-mono text-[11px] uppercase tracking-[0.25em] text-white/45 underline underline-offset-4 hover:text-white">
+          <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-white/55">Your {label}, one lap of the course</p>
+          {extra}
+          <Link to={skipTo} className="font-mono text-[11px] uppercase tracking-[0.25em] text-white/45 underline underline-offset-4 hover:text-white">
             Skip to the cards
           </Link>
         </div>

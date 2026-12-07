@@ -5,10 +5,16 @@ import { race } from "./progress";
 const ACCENT = "#FFB84D";
 const COLORS = ["#FFB84D", "#8E7BE8", "#F4F1EA", "#E4572E", "#2FB67C", "#3D7DD8"];
 
-type Props = { name: string; year: number; totalKm: number; hours: number; runs: number };
+type Props = {
+  name: string; label: string; noun: string; totalKm: number; hours: number; runs: number;
+  /** main button, e.g. the card board */
+  primary: { to: string; text: string };
+  /** extra quiet links under it */
+  links?: { to: string; text: string }[];
+};
 
 /** Shown once the runner crosses the finish line (end of the scroll). */
-const Finish = ({ name, year, totalKm, hours, runs }: Props) => {
+const Finish = ({ name, label, noun, totalKm, hours, runs, primary, links = [] }: Props) => {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -55,11 +61,11 @@ const Finish = ({ name, year, totalKm, hours, runs }: Props) => {
         className="pointer-events-auto w-full max-w-lg rounded-[28px] border border-white/10 bg-[#141317] p-8 text-center md:p-10"
         style={{ animation: "rw-pop .7s cubic-bezier(.16,1,.3,1) both" }}
       >
-        <p className="font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: ACCENT }}>{year} · official finisher</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: ACCENT }}>{label} · official finisher</p>
         <h2 className="mt-3 font-grotesk text-6xl uppercase leading-[0.9] tracking-tight text-white md:text-7xl">
           {name}<span style={{ color: ACCENT }}>.</span>
         </h2>
-        <p className="mt-2 font-condiment text-4xl" style={{ color: ACCENT }}>you ran the whole year.</p>
+        <p className="mt-2 font-condiment text-4xl" style={{ color: ACCENT }}>you ran the whole {noun}.</p>
 
         <div className="mt-7 grid grid-cols-3 divide-x divide-white/10 rounded-2xl border border-white/10 py-4">
           {[[totalKm.toFixed(0), "km"], [String(hours), "hours"], [String(runs), "runs"]].map(([v, l]) => (
@@ -72,11 +78,11 @@ const Finish = ({ name, year, totalKm, hours, runs }: Props) => {
 
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link
-            to="/wrap"
+            to={primary.to}
             className="rounded-full whitespace-nowrap px-5 py-3.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#0B0910] transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
             style={{ background: ACCENT }}
           >
-            See all your cards →
+            {primary.text}
           </Link>
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
@@ -85,6 +91,15 @@ const Finish = ({ name, year, totalKm, hours, runs }: Props) => {
             Run it again
           </button>
         </div>
+        {links.length > 0 && (
+          <div className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2">
+            {links.map((l) => (
+              <Link key={l.to + l.text} to={l.to} className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/55 underline underline-offset-4 transition-colors hover:text-[#FFB84D]">
+                {l.text}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
