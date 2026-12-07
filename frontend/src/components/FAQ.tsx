@@ -26,7 +26,12 @@ const FAQS = [
   {
     question: "Do I need Strava?",
     answer:
-      "Yes. We can't roast your imaginary runs. We need real data to make fun of.",
+      "Yes. We can't wrap your imaginary runs. We need real data to make fun of.",
+  },
+  {
+    question: "What do you do with my data?",
+    answer:
+      "Only your runs, only to draw your cards. Rides, walks, swims, routes and messages are ignored. Nothing about your runs is saved on our servers; we keep your Strava id so we can count runners. Log out and it's gone from your browser too.",
   },
   {
     question: "What if I'm actually fast?",

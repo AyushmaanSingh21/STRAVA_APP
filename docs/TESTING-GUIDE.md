@@ -1,5 +1,9 @@
 # Testing Guide — Backend Self-Test Checklist
 
+> **2026-12-01:** Roast, chat, Circles and stats sync were removed (see
+> [OPEN-ISSUES.md](OPEN-ISSUES.md) section 5). Ignore the parts about them and
+> Gemini here. `test-local.ps1` now runs 35 checks.
+
 *How to verify every API endpoint of the Go backend in real life. Works with
 a FREE Strava account — Strava Pro never affects our endpoints. If Strava
 returns 403 "app inactive" during login, the backend is fine; that's the

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import html2canvas from "html2canvas";
@@ -37,7 +37,14 @@ const useCountUp = (end: number, on: boolean, duration = 900) => {
   return val;
 };
 
-const Cards = ({ monthly = false }: { monthly?: boolean }) => {
+type Embedded = { profile: any; activities: any[] };
+
+/**
+ * The share card. As a page: /cards/monthly/:month. With `embedded`, just the
+ * card + buttons for the middle of the year board, built from runs the board
+ * already loaded (no extra Strava requests).
+ */
+const Cards = ({ monthly = false, embedded }: { monthly?: boolean; embedded?: Embedded }) => {
   const { month: monthParam } = useParams();
   const navigate = useNavigate();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -210,6 +217,24 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
 
         // ----- YEARLY CARD: the wrap year's story (same year + data as /wrap) -----
         const wrapYear = currentWrapYear();
+        if (embedded) {
+          const acts = embedded.activities;
+          const p = embedded.profile || {};
+          const dates = acts.map((a: any) => new Date(a.start_date).getTime());
+          const weeks = dates.length ? Math.max(1, Math.ceil((Math.max(...dates) - Math.min(...dates)) / (7 * 86400000))) : 1;
+          setCardData(buildStats(
+            acts,
+            {
+              name: `${p.firstname ?? ""} ${p.lastname ?? ""}`.trim() || "Runner",
+              username: p.username || (p.firstname ? String(p.firstname).toLowerCase() : "athlete"),
+              photo: p.profile || p.profile_medium,
+            },
+            acts.reduce((s: number, a: any) => s + (a.distance || 0), 0) / 1000 / weeks,
+            `#${wrapYear}`,
+            String(wrapYear),
+          ));
+          return;
+        }
         if (isMockMode()) {
           const mp = getMockProfile();
           const mockActs = getMockActivities();
@@ -253,7 +278,7 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
       }
     };
     load();
-  }, [monthly, monthParam]);
+  }, [monthly, monthParam, embedded]);
 
   function formatPace(paceMinPerKm: number) {
     const minutes = Math.floor(paceMinPerKm);
@@ -334,6 +359,14 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
     }
   };
 
+  if (embedded && (loading || error || !cardData)) {
+    return (
+      <div className="flex aspect-[9/16] w-[360px] items-center justify-center rounded-[32px] bg-[#171B36] p-8 text-center font-mono text-xs uppercase tracking-[0.3em] text-white/60">
+        {loading ? "printing your card…" : error || "No card yet"}
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#05040a]">
@@ -358,34 +391,8 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
     );
   }
 
-  return (
-    <div className="relative min-h-screen overflow-hidden bg-[#05040a]">
-      {/* Deep-space backdrop, same system as Wrap / Recap */}
-      <Starfield className="pointer-events-none absolute inset-0 h-full w-full" density={2.4} />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(142,123,232,0.12),transparent_60%)]" />
-
-      {/* Navbar */}
-      <Navigation />
-
-      {/* Main Content */}
-      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-sm flex-col items-center justify-center px-4 pb-10 pt-24">
-
-        {/* Header */}
-        <div className="mb-6 max-w-2xl text-center">
-          <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">{monthly ? "/ monthly card" : "/ my card"}</p>
-          <h1 className="mt-3 font-grotesk text-4xl uppercase leading-[0.9] text-white md:text-5xl">
-            Your <span className="ml-[0.12em] mr-[0.4em] font-condiment normal-case tracking-normal text-[#FFB84D]">wrapped</span> card
-          </h1>
-        </div>
-
-        {/* Card Container — sized by viewport height so the whole card is
-            always on screen; width follows the 9/16 ratio. */}
-        <div
-          className={`flex flex-col items-center gap-6 transition duration-700 ease-out ${
-            on ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
-          }`}
-          style={{ width: "min(100%, max(320px, calc(min(72vh, 620px) * 9 / 16)))" }}
-        >
+  const cardBlock = (
+    <>
 
             {/* The Card — wallet-card look, dark theme: deep navy shell, solid
                 colour stat cards. NOTE for html2canvas: solid hexes + simple
@@ -548,27 +555,79 @@ const Cards = ({ monthly = false }: { monthly?: boolean }) => {
 
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex w-full gap-4">
-              <Button
-                onClick={handleDownload}
-                className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#FFB84D] py-6 font-grotesk text-xl uppercase tracking-wide text-black transition-transform hover:scale-[1.02]"
+            {/* Action Buttons: on the board the card is scaled, so saving
+                happens on the full-size card page instead */}
+            {embedded ? (
+              <Link
+                to="/cards"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#FFB84D] py-4 font-grotesk text-xl uppercase tracking-wide text-black transition-transform hover:scale-[1.02] active:scale-[0.97]"
               >
-                <Download className="h-5 w-5" /> Download
-              </Button>
-              <Button
-                onClick={handleShare}
-                className="flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.05] py-6 font-grotesk text-xl uppercase tracking-wide text-white transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
-              >
-                <Share2 className="h-5 w-5" /> Share
-              </Button>
-            </div>
+                <Download className="h-5 w-5" /> Save &amp; share
+              </Link>
+            ) : (
+              <div className="flex w-full gap-4">
+                <Button
+                  onClick={handleDownload}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#FFB84D] py-6 font-grotesk text-xl uppercase tracking-wide text-black transition-transform hover:scale-[1.02]"
+                >
+                  <Download className="h-5 w-5" /> Download
+                </Button>
+                <Button
+                  onClick={handleShare}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/[0.05] py-6 font-grotesk text-xl uppercase tracking-wide text-white transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
+                >
+                  <Share2 className="h-5 w-5" /> Share
+                </Button>
+              </div>
+            )}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div
+        className={`flex w-[360px] flex-col items-center gap-5 transition duration-700 ease-out ${on ? "opacity-100" : "opacity-0"}`}
+      >
+        {cardBlock}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-[#05040a]">
+      {/* Deep-space backdrop, same system as Wrap / Recap */}
+      <Starfield className="pointer-events-none absolute inset-0 h-full w-full" density={2.4} />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_-10%,rgba(142,123,232,0.12),transparent_60%)]" />
+
+      {/* Navbar */}
+      <Navigation />
+
+      {/* Main Content */}
+      <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-sm flex-col items-center justify-center px-4 pb-10 pt-24">
+
+        {/* Header */}
+        <div className="mb-6 max-w-2xl text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-[#FFB84D]">{monthly ? "/ monthly card" : "/ my card"}</p>
+          <h1 className="mt-3 font-grotesk text-4xl uppercase leading-[0.9] text-white md:text-5xl">
+            Your <span className="ml-[0.12em] mr-[0.4em] font-condiment normal-case tracking-normal text-[#FFB84D]">wrapped</span> card
+          </h1>
+        </div>
+
+        {/* Card Container — sized by viewport height so the whole card is
+            always on screen; width follows the 9/16 ratio. */}
+        <div
+          className={`flex flex-col items-center gap-6 transition duration-700 ease-out ${
+            on ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
+          }`}
+          style={{ width: "min(100%, max(320px, calc(min(72vh, 620px) * 9 / 16)))" }}
+        >
+          {cardBlock}
 
             {/* Navigation Links - Minimal */}
             <div className="flex gap-6 pt-4">
-              <a href="/dashboard" className="font-mono text-xs uppercase tracking-[0.25em] text-white/60 transition-colors hover:text-white">
-                ← Back to Hub
-              </a>
+              <Link to={monthly ? "/recap" : "/wrap"} className="font-mono text-xs uppercase tracking-[0.25em] text-white/60 transition-colors hover:text-white">
+                ← Back to {monthly ? "your recap" : "your cards"}
+              </Link>
             </div>
         </div>
       </div>

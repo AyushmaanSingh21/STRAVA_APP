@@ -50,14 +50,6 @@ func main() {
 	mux.HandleFunc("POST /api/users/track", handlers.TrackUser(st))
 	mux.HandleFunc("GET /api/users/count", handlers.CountUsers(st))
 	mux.HandleFunc("GET /api/proxy/image", handlers.ProxyImage)
-	mux.HandleFunc("POST /stats/sync", handlers.SyncStats(st))
-	mux.HandleFunc("POST /circles", handlers.CreateCircle(st))
-	mux.HandleFunc("POST /circles/{code}/join", handlers.JoinCircle(st))
-	mux.HandleFunc("GET /circles/mine", handlers.MyCircles(st))
-	mux.HandleFunc("GET /circles/{code}/leaderboard", handlers.Leaderboard(st))
-	mux.HandleFunc("PATCH /circles/{code}/me", handlers.UpdateMe(st))
-	mux.HandleFunc("POST /api/roast/generate", handlers.GenerateRoast)
-	mux.HandleFunc("POST /api/roast/chat", handlers.ChatWithAI)
 
 	// DEV DUMP (local dev only): real Strava-shaped data from
 	// strava-data-dump.json for the frontend's `?dump` mode.

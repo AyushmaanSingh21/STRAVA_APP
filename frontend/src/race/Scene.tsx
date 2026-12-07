@@ -9,7 +9,6 @@ import { boardPosition, boardU, sampleRace } from "./timeline";
 import Environment from "./Environment";
 import Stages from "./Stages";
 import Stadium, { EndStand } from "./Stadium";
-import { currentWrapYear } from "@/utils/wrapYear";
 import type { Chapter } from "./chapters";
 
 const TRACK_COLOR = "#A9452E";   // classic synthetic red track
@@ -112,7 +111,8 @@ const initialFx = (): "high" | "low" => {
 };
 const fxForced = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("fx");
 
-const Scene = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) => {
+/** title: what the finish scoreboard calls this race, e.g. "2025" or "JUN 2025". */
+const Scene = ({ chapters, totalKm, title }: { chapters: Chapter[]; totalKm: number; title: string }) => {
   const [fx, setFx] = useState<"high" | "low">(initialFx);
   const keepout = useMemo(() => chapters.map((c) => ({ u: boardU(c), side: c.side })), [chapters]);
   return (
@@ -149,7 +149,7 @@ const Scene = ({ chapters, totalKm }: { chapters: Chapter[]; totalKm: number }) 
       <Environment keepout={keepout} />
       <Stages chapters={chapters} totalKm={totalKm} />
       <Stadium />
-      <EndStand year={currentWrapYear()} totalKm={totalKm} />
+      <EndStand title={title} totalKm={totalKm} />
       <CameraRig chapters={chapters} />
 
       {/* Only colours brighter than white (lamps, pace line, accents) glow. */}

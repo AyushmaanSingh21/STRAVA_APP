@@ -45,8 +45,8 @@ type TrackRequest struct {
 	Profile   string `json:"profile"`
 }
 
-// TrackUser is POST /api/users/track: upsert stravaId with profile fields +
-// lastLogin; joinedAt is set only on first insert, mirroring the Mongoose
+// TrackUser is POST /api/users/track: upsert stravaId + lastLogin (names and
+// photos are dropped, see below); joinedAt is set only on first insert, mirroring the Mongoose
 // document with joinedAt/lastLogin defaults and findOneAndUpdate(upsert).
 func TrackUser(st *store.Store) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -60,23 +60,17 @@ func TrackUser(st *store.Store) http.HandlerFunc {
 			return
 		}
 
-		// Mongoose skips undefined fields in $set, so build it dynamically.
+		// Only the id and login dates are kept. Names and photos are Strava
+		// data we don't need, so they are ignored and any stored by older
+		// versions are erased on the next login.
 		set := bson.M{"stravaId": stravaID, "lastLogin": time.Now()}
-		if body.Firstname != "" {
-			set["firstname"] = body.Firstname
-		}
-		if body.Lastname != "" {
-			set["lastname"] = body.Lastname
-		}
-		if body.Profile != "" {
-			set["profile"] = body.Profile
-		}
+		unset := bson.M{"firstname": "", "lastname": "", "profile": ""}
 
 		ctx, cancel := reqCtx()
 		defer cancel()
 		_, err := st.DB.Collection(store.ColUsers).UpdateOne(ctx,
 			bson.M{"stravaId": stravaID},
-			bson.M{"$set": set, "$setOnInsert": bson.M{"joinedAt": time.Now()}},
+			bson.M{"$set": set, "$unset": unset, "$setOnInsert": bson.M{"joinedAt": time.Now()}},
 			options.UpdateOne().SetUpsert(true),
 		)
 		if err != nil {

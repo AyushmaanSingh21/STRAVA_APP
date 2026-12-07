@@ -40,12 +40,12 @@ export const jumpToStop = (index: number) => {
   window.scrollTo({ top: stopProgress(index) * max, behavior: "smooth" });
 };
 
-type Props = { chapters: Chapter[]; totalKm: number; totalMinutes: number; handle: string; year: number };
+type Props = { chapters: Chapter[]; totalKm: number; totalMinutes: number; handle: string; label: string };
 
 const iconBtn =
   "flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#141317]/80 text-white/70 transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]";
 
-const HUD = ({ chapters, totalKm, totalMinutes, handle, year }: Props) => {
+const HUD = ({ chapters, totalKm, totalMinutes, handle, label }: Props) => {
   const kmRef = useRef<HTMLSpanElement>(null);
   const clockRef = useRef<HTMLSpanElement>(null);
   const paceRef = useRef<HTMLSpanElement>(null);
@@ -85,7 +85,7 @@ const HUD = ({ chapters, totalKm, totalMinutes, handle, year }: Props) => {
       <header className="pointer-events-auto flex items-center justify-between px-5 py-4 font-mono text-[11px] uppercase tracking-[0.3em] md:px-10">
         <div className="flex min-w-0 items-center gap-4">
           <span className="truncate text-white/70">{handle}</span>
-          <span className="hidden shrink-0 sm:inline" style={{ color: ACCENT }}>/ {year} race</span>
+          <span className="hidden shrink-0 sm:inline" style={{ color: ACCENT }}>/ {label} race</span>
         </div>
         <div className="flex items-center gap-4">
           <nav className="hidden items-center gap-2 md:flex" aria-label="Pit stops">

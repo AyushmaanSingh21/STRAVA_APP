@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getActivitiesByRange } from "@/services/stravaAPI";
-import { syncMonthlyStat } from "@/services/circlesAPI";
-import StandingTeaser from "@/components/StandingTeaser";
 import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
 import { isDumpMode, getDumpData } from "@/services/dumpAPI";
 import {
@@ -106,14 +104,14 @@ const useRecapData = (monthKey: string) => {
   const [source, setSource] = useState<Source>("strava");
   const [resolvedMonth, setResolvedMonth] = useState(monthKey);
   const [profileName, setProfileName] = useState("ATHLETE");
-  // Circles sync state — visible so a failed sync can never be a mystery.
-  const [syncState, setSyncState] = useState<"idle" | "ok" | "fail">("idle");
+  // Strava errored: say so instead of pretending it was a rest month.
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
-      setSyncState("idle");
+      setFailed(false);
       // Read-only dev sources first — never touch Strava in dump/mock mode.
       if (isDumpMode()) {
         const dump = await getDumpData();
@@ -154,31 +152,18 @@ const useRecapData = (monthKey: string) => {
       const prof = await getAthleteProfile();
       if (cancelled) return;
       if (!prof) {
+        setFailed(true);
         setLoading(false);
         return;
       }
       setProfile(prof);
       setProfileName(prof?.firstname ? String(prof.firstname).toUpperCase() : "ATHLETE");
       const { after, before } = monthBounds(target);
-      const acts = (await getActivitiesByRange(after, before)) || [];
+      const got = await getActivitiesByRange(after, before);
       if (cancelled) return;
+      if (!got) setFailed(true);
+      const acts = got || [];
       setMonthActivities(acts);
-      // Keystone: cache this month's aggregate for Circles leaderboards.
-      // Real login only — dump/mock modes never write (read-only by design).
-      const ps = computePeriodStats(acts);
-      if (ps) {
-        syncMonthlyStat({
-          month: target,
-          distanceKm: +ps.totalKm.toFixed(1),
-          runs: ps.count,
-          timeMin: ps.totalMinutes,
-          elevationM: ps.elevation,
-          activeDays: ps.activeDays,
-          streak: ps.streak,
-        }).then((ok) => {
-          if (!cancelled) setSyncState(ok ? "ok" : "fail");
-        });
-      }
       setLoading(false);
     };
     load();
@@ -187,7 +172,7 @@ const useRecapData = (monthKey: string) => {
     };
   }, [monthKey]);
 
-  return { loading, profile, profileName, monthActivities, allActivities, source, resolvedMonth, syncState };
+  return { loading, failed, profile, profileName, monthActivities, allActivities, source, resolvedMonth };
 };
 
 // ---------- page ----------
@@ -197,7 +182,7 @@ const Recap = () => {
   const navigate = useNavigate();
   // No param → resolve after load (latest active month in dump/mock, current month live).
   const monthParam = params.month ?? "__latest";
-  const { loading, profileName, monthActivities, allActivities, source, resolvedMonth, syncState } =
+  const { loading, failed, profileName, monthActivities, allActivities, source, resolvedMonth } =
     useRecapData(monthParam);
 
   const stats = useMemo(
@@ -406,6 +391,12 @@ const Recap = () => {
           </span>
         </div>
         <div className="flex items-center gap-3">
+          <Link
+            to={`/recap/race/${monthKey}`}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#FFB84D]/40 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.25em] text-[#FFB84D] transition hover:bg-[#FFB84D] hover:text-black active:scale-[0.97]"
+          >
+            <Play className="h-3 w-3 fill-current" /> Race it
+          </Link>
           {/* card progress dots — same as the yearly deck */}
           <nav className="hidden items-center gap-2 md:flex">
             {Array.from({ length: deckLen }).map((_, i) => (
@@ -445,10 +436,12 @@ const Recap = () => {
             <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/40">
               {monthLabel(monthKey)}
             </p>
-            <p className="mt-4 font-grotesk text-5xl uppercase leading-none">Rest month?</p>
-            <p className="mt-3 font-condiment text-3xl text-[#FFB84D]">no runs on record.</p>
+            <p className="mt-4 font-grotesk text-5xl uppercase leading-none">{failed ? "No signal" : "Rest month?"}</p>
+            <p className="mt-3 font-condiment text-3xl text-[#FFB84D]">{failed ? "Strava didn't answer." : "no runs on record."}</p>
             <p className="mt-5 font-mono text-sm leading-relaxed text-white/55">
-              Log a run on Strava and it will show up here — or hop to a month with miles.
+              {failed
+                ? "Probably a hiccup on their side. Reload in a moment."
+                : "Walks and rides don't count here. Log a run on Strava, or hop to a month with miles."}
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link
@@ -509,17 +502,6 @@ const Recap = () => {
                           {Math.abs(prevDeltaKm).toFixed(1)} km
                         </span>{" "}
                         vs last month
-                      </p>
-                    )}
-                    {source === "strava" && syncState !== "idle" && (
-                      <p
-                        className={`mt-3 font-mono text-[11px] uppercase tracking-[0.2em] ${
-                          syncState === "ok" ? "text-emerald-300/80" : "text-rose-300/90"
-                        }`}
-                      >
-                        {syncState === "ok"
-                          ? "✓ synced to your circles"
-                          : "⚠ circles sync failed — reload to retry"}
                       </p>
                     )}
                   </div>
@@ -820,7 +802,6 @@ const Recap = () => {
                     <p className="mt-2 font-condiment text-3xl text-[#FFB84D] md:text-4xl">
                       {stats.count} runs. {stats.activeDays} days out. zero regrets.
                     </p>
-                    <StandingTeaser month={monthKey} />
                     <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                       <Link
                         to={`/cards/monthly/${monthKey}`}

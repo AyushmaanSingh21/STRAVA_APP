@@ -41,10 +41,8 @@ const TECH = [
   "TypeScript",
   "Vite",
   "Tailwind",
-  "Node.js",
-  "Express",
+  "Go",
   "MongoDB",
-  "Gemini AI",
   "Strava API",
 ];
 

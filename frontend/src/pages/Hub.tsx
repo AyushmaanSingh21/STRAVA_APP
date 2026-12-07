@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Sparkles, Trophy, Flame, CreditCard, ArrowUpRight, Lock, Footprints } from "lucide-react";
+import { CalendarDays, ArrowUpRight, Lock, Footprints } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
 import { OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
@@ -25,8 +25,8 @@ type Section = {
 const SECTIONS: Section[] = [
   {
     title: "Monthly Recap",
-    blurb: "Your last 30 days, wrapped. Distance, streaks and the month's best run.",
-    to: "/recap",
+    blurb: "Race through your month in 3D: distance, streaks and the month's best run.",
+    to: "/recap/race",
     Icon: CalendarDays,
     bg: "#1C2A72", ink: "#EAF0FF", sub: "#A9B6E8", panel: "rgba(255,255,255,0.10)",
     wide: true,
@@ -34,41 +34,12 @@ const SECTIONS: Section[] = [
     mascotAlt: "Golden retriever runner mascot bursting out of the card",
   },
   {
-    title: "Yearly Wrap",
-    blurb: "The full story of your running year — 20 cards, start to finish.",
-    to: "/wrap",
-    Icon: Sparkles,
-    bg: "#BEE1FF", ink: "#0E2338", sub: "#2C4E70", panel: "rgba(0,0,0,0.06)",
-    wide: true,
-  },
-  {
-    title: "Race Mode",
-    blurb: "Run your year back in 3D. Scroll down the track, every stat at its own gantry.",
+    title: "Your Year",
+    blurb: "Run your whole year back in 3D. Cross the line and every card is waiting for you.",
     to: "/wrap/race",
     Icon: Footprints,
     bg: "#7A2A1F", ink: "#FFF1E8", sub: "#F2B9A3", panel: "rgba(255,255,255,0.10)",
     wide: true,
-  },
-  {
-    title: "Leaderboard",
-    blurb: "Race your friends. Monthly standings inside your circle.",
-    to: "/circles",
-    Icon: Trophy,
-    bg: "#5E1B2E", ink: "#F6E3E9", sub: "#CE8FA3", panel: "rgba(255,255,255,0.10)",
-  },
-  {
-    title: "Roast Me",
-    blurb: "We read your data and say the quiet part out loud.",
-    to: "/roast",
-    Icon: Flame,
-    bg: "#FFD3B6", ink: "#3A1A0E", sub: "#7A3A22", panel: "rgba(0,0,0,0.06)",
-  },
-  {
-    title: "My Card",
-    blurb: "One clean, shareable card. Built for your feed.",
-    to: "/cards",
-    Icon: CreditCard,
-    bg: "#B8EAD6", ink: "#0E2A22", sub: "#2C5E4E", panel: "rgba(0,0,0,0.06)",
   },
 ];
 
@@ -127,7 +98,7 @@ const Tile = ({ s }: { s: Section }) => {
 
   const wrapCls =
     `group relative ` +
-    (s.wide ? "md:col-span-2 lg:col-span-6 " : "lg:col-span-2 md:last:col-span-2 ") +
+    (s.wide ? "md:col-span-2 " : "") +
     (s.mascot ? "mt-14 md:mt-20 " : "");
 
   const style = { background: s.bg, borderColor: "rgba(255,255,255,0.10)" } as React.CSSProperties;
@@ -217,10 +188,16 @@ const Hub = () => {
           Every part of your running story, in one place.
         </p>
 
-        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-6">
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
           {SECTIONS.map((s) => (
             <Tile key={s.title} s={s} />
           ))}
+        </div>
+        <div className="hub-head mt-8 flex flex-col gap-4 font-mono text-xs leading-relaxed text-white/50 md:flex-row md:items-center md:justify-between">
+          <Link to="/wrap" className="text-[#FFB84D] underline decoration-[#FFB84D]/40 underline-offset-4 hover:decoration-[#FFB84D]">
+            Already raced? Jump straight to your cards →
+          </Link>
+          <p className="max-w-md">Runs only. We read your runs and nothing else: no rides, walks, swims, routes or messages. Your runs are never saved on our servers.</p>
         </div>
       </div>
     </main>

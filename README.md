@@ -7,7 +7,7 @@ Strava Wrapped-style app for runners. Phase 1 is live from old repos. This repo 
 ```
 STRAVA_APP/
   frontend/    Vite + React 18 + TS + Tailwind + GSAP + shadcn
-  backend-go/  Go 1.27 (net/http + mongo-driver v2) + Strava API + Gemini   (branch backend-migration-go)
+  backend-go/  Go 1.27 (net/http + mongo-driver v2) + Strava API   (branch backend-migration-go)
   docs/        migration, cutover, testing guides
   CONTEXT.md   session handoff for new workspace
 ```
@@ -26,7 +26,7 @@ npm run dev
 ```
 
 Backend (Go) — env vars must be exported (the binary does not read `.env` itself):
-`MONGODB_URI`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `APP_ENV`, `ALLOWED_ORIGINS`, `PORT` (default 5000).
+`MONGODB_URI`, `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `APP_ENV`, `ALLOWED_ORIGINS`, `PORT` (default 5000).
 ```
 powershell -ExecutionPolicy Bypass -File backend-go\scripts\run-local.ps1   # loads backend-go/.env
 ```
@@ -38,13 +38,13 @@ Frontend talks to backend via `VITE_BACKEND_URL` / `VITE_API_URL` (local: `http:
 ```
 powershell -ExecutionPolicy Bypass -File backend-go\scripts\test-local.ps1
 ```
-Runs 125 endpoint checks against a local fake Strava, writing only to the
+Runs 35 endpoint checks against a local fake Strava, writing only to the
 `strava_test` database. Details: `docs/TESTING-GUIDE.md` §0.
 
 ## Branches
 
 * `main` — clean base, initialized from old `strava-frontend@ff2adb7` + `strava-backend@ea17dc0` (2026-09-08)
-* `ui-redesign` — Phase 2 UI work (circles, recap) continues here
+* `ui-redesign` — Phase 2 UI work (merged)
 * `backend-migration-go` — Go backend port
 
 ## Deploy (on hold for Phase 2)

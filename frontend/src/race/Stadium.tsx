@@ -120,7 +120,7 @@ const Stadium = () => {
  * End grandstand beyond the finish line, facing the runner, with a scoreboard
  * on top — so the run ends inside a stadium instead of at the edge of the world.
  */
-export const EndStand = ({ year, totalKm }: { year: number; totalKm: number }) => {
+export const EndStand = ({ title, totalKm }: { title: string; totalKm: number }) => {
   const end = pointAt(1);
   const t = new THREE.Vector3();
   curve.getTangentAt(1, t);
@@ -151,7 +151,7 @@ export const EndStand = ({ year, totalKm }: { year: number; totalKm: number }) =
     return { steps, bodies, heads, boardPos: at(0, 9 * TIER_DEPTH + 1).setY(9 * TIER_RISE + 6.5) };
   }, [center.x, center.z]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const label = `${year} · ${Math.round(totalKm)} KM`;
+  const label = `${title} · ${Math.round(totalKm)} KM`;
   const tex = useTextTexture(2048, 640, (ctx, w, h) => {
     ctx.fillStyle = "#0B0910";
     ctx.fillRect(0, 0, w, h);

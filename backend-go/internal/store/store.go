@@ -1,7 +1,5 @@
 // Package store owns the MongoDB connection, collections and indexes.
-// Collection names MUST match Mongoose's defaults because production data
-// was written by the Node app: "users", "circles", "circlemembers",
-// "monthlystats" (Mongoose lowercase-pluralizes the model names).
+// Collection names match what Mongoose wrote in production.
 package store
 
 import (
@@ -18,10 +16,7 @@ import (
 
 // Collections, named exactly like Mongoose produced them.
 var (
-	ColUsers        = "users"
-	ColCircles      = "circles"
-	ColMembers      = "circlemembers"
-	ColMonthlyStats = "monthlystats"
+	ColUsers = "users"
 )
 
 type Store struct {
@@ -96,22 +91,8 @@ func (s *Store) EnsureIndexes(ctx context.Context) error {
 	unique := func() *options.IndexOptionsBuilder { return options.Index().SetUnique(true) }
 	specs := map[string][]mongo.IndexModel{
 		ColUsers: {{Keys: k("stravaId"), Options: unique()}},
-		ColCircles: {
-			{Keys: k("code"), Options: unique()},
-			{Keys: k("ownerStravaId")},
-		},
-		ColMembers: {
-			{Keys: k("circleCode", "stravaId"), Options: unique()},
-			{Keys: k("circleCode")},
-			{Keys: k("stravaId")},
-		},
-		ColMonthlyStats: {
-			{Keys: k("stravaId", "month"), Options: unique()},
-			{Keys: k("stravaId")},
-			{Keys: k("month")},
-		},
 	}
-	for _, col := range []string{ColUsers, ColCircles, ColMembers, ColMonthlyStats} {
+	for _, col := range []string{ColUsers} {
 		if _, err := s.DB.Collection(col).Indexes().CreateMany(ctx, specs[col]); err != nil {
 			return fmt.Errorf("indexes on %s: %w", col, err)
 		}

@@ -1,6 +1,6 @@
 /**
  * Canonical run-type predicate. The product targets running — every stat card,
- * monthly aggregate and leaderboard row must exclude Walk/Ride/Hike/Swim/etc.
+ * and monthly aggregate must exclude Walk/Ride/Hike/Swim/etc.
  * Trail and virtual runs count; everything else doesn't.
  */
 export const RUN_TYPES = ["Run", "TrailRun", "VirtualRun"] as const;
