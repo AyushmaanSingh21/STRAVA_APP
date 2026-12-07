@@ -12,7 +12,7 @@ import { buildChapters } from "./chapters";
 import { useWrapData, useWrapStats } from "@/hooks/useWrapData";
 import { currentWrapYear } from "@/utils/wrapYear";
 
-/** Race Mode needs motion and WebGL2; everyone else gets the card Wrap. */
+/** Race Mode needs motion and WebGL2; everyone else goes straight to the card board. */
 const canRace = () => {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   const gl = document.createElement("canvas").getContext("webgl2");
@@ -31,7 +31,7 @@ const RacePage = () => {
 };
 
 const Race = () => {
-  const { loading, profile, activities } = useWrapData();
+  const { loading, failed, retry, profile, activities } = useWrapData();
   const stats = useWrapStats(activities, profile);
   const year = currentWrapYear();
   const chapters = useMemo(() => {
@@ -62,11 +62,23 @@ const Race = () => {
     );
   }
 
+  if (failed) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#07060D] px-6 text-center text-white">
+        <p className="font-grotesk text-4xl uppercase">Strava didn't answer</p>
+        <p className="font-mono text-sm text-white/55">Probably a hiccup on their side. Give it a second.</p>
+        <button onClick={retry} className="mt-2 rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   if (!stats) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#07060D] px-6 text-center text-white">
         <p className="font-grotesk text-4xl uppercase">No {year} runs to race</p>
-        <p className="font-mono text-sm text-white/55">Log a run on Strava and the course builds itself.</p>
+        <p className="font-mono text-sm text-white/55">Walks and rides don't count here. Log a run on Strava and the course builds itself.</p>
         <Link to="/dashboard" className="mt-2 rounded-full bg-[#FFB84D] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.2em] text-black">
           Back to dashboard
         </Link>

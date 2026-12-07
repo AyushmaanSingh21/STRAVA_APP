@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 
@@ -91,6 +92,9 @@ const Intro = ({ name, year, runs, km, hours, days, wave, started, onStart }: Pr
             Start the run
           </button>
           <p className="font-mono text-[11px] uppercase tracking-[0.3em] text-white/55">Your {year}, one lap of the course</p>
+          <Link to="/wrap" className="font-mono text-[11px] uppercase tracking-[0.25em] text-white/45 underline underline-offset-4 hover:text-white">
+            Skip to the cards
+          </Link>
         </div>
       </div>
 

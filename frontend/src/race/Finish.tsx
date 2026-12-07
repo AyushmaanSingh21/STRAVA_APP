@@ -72,11 +72,11 @@ const Finish = ({ name, year, totalKm, hours, runs }: Props) => {
 
         <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <Link
-            to="/cards"
+            to="/wrap"
             className="rounded-full whitespace-nowrap px-5 py-3.5 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-[#0B0910] transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97]"
             style={{ background: ACCENT }}
           >
-            Get finisher card
+            See all your cards →
           </Link>
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
@@ -84,12 +84,6 @@ const Finish = ({ name, year, totalKm, hours, runs }: Props) => {
           >
             Run it again
           </button>
-          <Link
-            to="/wrap"
-            className="whitespace-nowrap rounded-full border border-white/15 px-5 py-3.5 font-mono text-[11px] uppercase tracking-[0.18em] text-white/80 transition-colors hover:border-[#FFB84D] hover:text-[#FFB84D]"
-          >
-            Card view
-          </Link>
         </div>
       </div>
     </div>
