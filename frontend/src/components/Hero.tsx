@@ -142,10 +142,10 @@ const Hero = () => {
               <ArrowUpRight size={16} aria-hidden />
             </button>
           </div>
+          <p className="nb-cue mt-4 max-w-sm text-xs leading-relaxed text-white/60">
+            Runs only. We read your runs and nothing else, and never save them.
+          </p>
         </div>
-        <p className="nb-cue mt-4 max-w-md text-xs leading-relaxed text-white/55">
-          Runs only. We read your runs and nothing else, and never save them.
-        </p>
         <div id="sample-wrap" hidden={!previewOpen}>
           {previewOpen && <SampleWrap scene={mode === "live" ? scene.current : null} poster={poster} onClose={closePreview} />}
         </div>

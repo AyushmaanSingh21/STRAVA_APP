@@ -60,14 +60,12 @@ right after launch. **Later** = fine to wait.
   slow-device fallback has never run on a slow device.
 - [ ] **Soon: social preview image.** No `og:image` in `frontend/index.html`,
   so shared links show no picture. Needs 1200 x 630.
-- [ ] **Soon: developer pages are still routed.** `/data-test` and
-  `/dashboard-old` in `frontend/src/App.tsx`. Remove both.
+- [x] Developer pages removed (2026-12-07).
 - [ ] **Soon: Race Mode speed.** The start-line stadium ran at about 30 fps on
   an Intel UHD 620 even with glow off.
-- [ ] **Soon: a Strava API error looks like "No runs found".** Errors become
-  empty data in `frontend/src/services/stravaAPI.js`. Show a retry message.
-- [ ] **Soon: cache Strava data per visit** (never over 7 days). Limits are per
-  app: 1,000 reads a day, or 2,000 once upgraded.
+- [x] Strava errors now show "Strava didn't answer" with a retry (2026-12-07).
+- [x] Strava responses cached 30 min per browser session (2026-12-07).
+  Limits are per app: 1,000 reads a day, 2,000 once upgraded.
 - [ ] **Soon: no security headers** in `frontend/vercel.json`, and login tokens
   sit in browser storage.
 - [ ] **Soon: outdated packages.** Review `npm audit`.
@@ -88,8 +86,8 @@ and keeping it over 7 days. The code is in git history before that date.
   support contact.
 - [ ] **Blocker: data deletion.** Delete a user's data when they disconnect or
   ask (within 30 days), and confirm it to them. Log out only clears the browser.
-- [ ] **Blocker: the `users` collection** keeps names and photos forever. Store
-  only what is needed, or expire it.
+- [x] **`users` collection** now keeps only the Strava id and login dates
+  (2026-12-07); old names and photos are erased on each user's next login.
 - [ ] **Blocker: old data in Atlas.** `circles`, `circlemembers` and
   `monthlystats` may still hold Strava data. Nothing reads them now.
 - [ ] **Soon: ask Strava about the Wrap.** Apps may not replicate Strava
