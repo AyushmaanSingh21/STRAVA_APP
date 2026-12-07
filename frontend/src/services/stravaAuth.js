@@ -13,7 +13,9 @@ const REDIRECT_URI = import.meta.env.VITE_REDIRECT_URI;
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
 
 const AUTH_URL = "https://www.strava.com/oauth/authorize";
-const SCOPES = "activity:read_all,profile:read_all";
+// Least we need: basic profile + your activities (incl. private runs, so
+// totals are right). No profile:read_all (weight, zones), no write access.
+const SCOPES = "read,activity:read_all";
 
 const STORAGE_KEY = "strava_auth";
 const STATE_KEY = "strava_oauth_state";
@@ -45,11 +47,18 @@ export const getStoredToken = () => {
   }
 };
 
-/** Forget this athlete: token, nav name/photo and any roast cached by older versions. */
+/** Forget this athlete: token, nav name/photo, cached runs, old roast cache. */
 export const logout = () => {
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem("strava_profile");
   localStorage.removeItem("strava_roast_data");
+  try {
+    Object.keys(sessionStorage)
+      .filter((k) => k.startsWith("rw_cache:"))
+      .forEach((k) => sessionStorage.removeItem(k));
+  } catch {
+    /* ignore */
+  }
 };
 
 /** POST JSON to our backend. Throws on network failure; never throws on status. */
@@ -104,12 +113,8 @@ const exchange = async (code, state) => {
       // The nav and Hub read the signed-in name and photo from here.
       const { firstname, lastname, username, profile } = data.athlete;
       localStorage.setItem("strava_profile", JSON.stringify({ firstname, lastname, username, profile }));
-      post("/api/users/track", {
-        stravaId: data.athlete.id,
-        firstname,
-        lastname,
-        profile,
-      }).catch((err) => console.error("Failed to track user:", err));
+      // Our server keeps only your Strava id and login dates.
+      post("/api/users/track", { stravaId: data.athlete.id }).catch((err) => console.error("Failed to track user:", err));
     }
     return { ok: true };
   } catch (error) {

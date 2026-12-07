@@ -104,11 +104,14 @@ const useRecapData = (monthKey: string) => {
   const [source, setSource] = useState<Source>("strava");
   const [resolvedMonth, setResolvedMonth] = useState(monthKey);
   const [profileName, setProfileName] = useState("ATHLETE");
+  // Strava errored: say so instead of pretending it was a rest month.
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setFailed(false);
       // Read-only dev sources first — never touch Strava in dump/mock mode.
       if (isDumpMode()) {
         const dump = await getDumpData();
@@ -149,14 +152,17 @@ const useRecapData = (monthKey: string) => {
       const prof = await getAthleteProfile();
       if (cancelled) return;
       if (!prof) {
+        setFailed(true);
         setLoading(false);
         return;
       }
       setProfile(prof);
       setProfileName(prof?.firstname ? String(prof.firstname).toUpperCase() : "ATHLETE");
       const { after, before } = monthBounds(target);
-      const acts = (await getActivitiesByRange(after, before)) || [];
+      const got = await getActivitiesByRange(after, before);
       if (cancelled) return;
+      if (!got) setFailed(true);
+      const acts = got || [];
       setMonthActivities(acts);
       setLoading(false);
     };
@@ -166,7 +172,7 @@ const useRecapData = (monthKey: string) => {
     };
   }, [monthKey]);
 
-  return { loading, profile, profileName, monthActivities, allActivities, source, resolvedMonth };
+  return { loading, failed, profile, profileName, monthActivities, allActivities, source, resolvedMonth };
 };
 
 // ---------- page ----------
@@ -176,7 +182,7 @@ const Recap = () => {
   const navigate = useNavigate();
   // No param → resolve after load (latest active month in dump/mock, current month live).
   const monthParam = params.month ?? "__latest";
-  const { loading, profileName, monthActivities, allActivities, source, resolvedMonth } =
+  const { loading, failed, profileName, monthActivities, allActivities, source, resolvedMonth } =
     useRecapData(monthParam);
 
   const stats = useMemo(
@@ -424,10 +430,12 @@ const Recap = () => {
             <p className="font-mono text-[11px] uppercase tracking-[0.35em] text-white/40">
               {monthLabel(monthKey)}
             </p>
-            <p className="mt-4 font-grotesk text-5xl uppercase leading-none">Rest month?</p>
-            <p className="mt-3 font-condiment text-3xl text-[#FFB84D]">no runs on record.</p>
+            <p className="mt-4 font-grotesk text-5xl uppercase leading-none">{failed ? "No signal" : "Rest month?"}</p>
+            <p className="mt-3 font-condiment text-3xl text-[#FFB84D]">{failed ? "Strava didn't answer." : "no runs on record."}</p>
             <p className="mt-5 font-mono text-sm leading-relaxed text-white/55">
-              Log a run on Strava and it will show up here — or hop to a month with miles.
+              {failed
+                ? "Probably a hiccup on their side. Reload in a moment."
+                : "Walks and rides don't count here. Log a run on Strava, or hop to a month with miles."}
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <Link

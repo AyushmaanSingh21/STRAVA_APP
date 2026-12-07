@@ -194,13 +194,4 @@ export const getMockProfile = () => ({
   weight: 70,
 });
 
-export const getMockClubs = () => [
-  {
-    id: 98765,
-    name: "Delhi Runners Collective",
-    member_count: 1240,
-    sport_type: "running",
-  },
-];
-
 export const getMockActivities = (): MockActivity[] => buildActivities();
