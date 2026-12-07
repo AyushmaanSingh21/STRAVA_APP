@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
 import { getAthleteProfile, getActivitiesByRange } from "@/services/stravaAPI";
 import { isMockMode, getMockProfile, getMockActivities } from "@/utils/mockData";
@@ -391,6 +391,12 @@ const Recap = () => {
           </span>
         </div>
         <div className="flex items-center gap-3">
+          <Link
+            to={`/recap/race/${monthKey}`}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#FFB84D]/40 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.25em] text-[#FFB84D] transition hover:bg-[#FFB84D] hover:text-black active:scale-[0.97]"
+          >
+            <Play className="h-3 w-3 fill-current" /> Race it
+          </Link>
           {/* card progress dots — same as the yearly deck */}
           <nav className="hidden items-center gap-2 md:flex">
             {Array.from({ length: deckLen }).map((_, i) => (

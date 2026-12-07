@@ -14,6 +14,7 @@ import Hub from "./pages/Hub";
 import { lazy, Suspense } from "react";
 // Race Mode pulls in three.js; load it only when someone opens it.
 const RacePage = lazy(() => import("./race/RacePage"));
+const MonthRacePage = lazy(() => import("./race/MonthRacePage"));
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
@@ -51,6 +52,16 @@ const App = () => (
               <ProtectedRoute>
                 <Suspense fallback={<div className="min-h-screen bg-[#07060D]" />}>
                   <RacePage />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/recap/race/:month?"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={<div className="min-h-screen bg-[#07060D]" />}>
+                  <MonthRacePage />
                 </Suspense>
               </ProtectedRoute>
             }
