@@ -2,33 +2,60 @@ import { useEffect, useState } from "react";
 import { LINKS } from "@/config/links";
 
 const CACHE_KEY = "rw_gh_stars";
+/** GitHub caches this endpoint for 60 s, so asking more often gains nothing. */
+const FRESH_MS = 60_000;
+/** Poll while the tab is visible: 20 calls/hour, well inside GitHub's 60/hour per IP. */
+const POLL_MS = 3 * 60_000;
 
 /** 1234 → "1.2k" */
-const short = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "")}k` : String(n));
+const short = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/.0$/, "")}k` : String(n));
 
-/** Star count from GitHub's public API, cached for the tab (60 unauthenticated calls/hour per IP). */
+type Cached = { n: number; t: number };
+const readCache = (): Cached | null => {
+  try {
+    const v = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    return typeof v?.n === "number" && typeof v?.t === "number" ? v : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Live star count from GitHub's public API. Shows the last known number at
+ * once, then refreshes it: on load, whenever the tab comes back into view
+ * (e.g. right after starring the repo on GitHub), and every few minutes.
+ */
 const useStars = () => {
-  const [stars, setStars] = useState<number | null>(() => {
-    try {
-      const v = sessionStorage.getItem(CACHE_KEY);
-      return v ? Number(v) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [stars, setStars] = useState<number | null>(() => readCache()?.n ?? null);
   useEffect(() => {
-    if (stars != null || !LINKS.githubRepo) return;
-    const ctrl = new AbortController();
-    fetch(`https://api.github.com/repos/${LINKS.githubRepo}`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (typeof d?.stargazers_count !== "number") return;
-        setStars(d.stargazers_count);
-        try { sessionStorage.setItem(CACHE_KEY, String(d.stargazers_count)); } catch { /* ignore */ }
-      })
-      .catch(() => {});
-    return () => ctrl.abort();
-  }, [stars]);
+    if (!LINKS.githubRepo) return;
+    let ctrl: AbortController | null = null;
+    const refresh = () => {
+      if (document.hidden) return;
+      const cached = readCache();
+      if (cached && Date.now() - cached.t < FRESH_MS) return setStars(cached.n);
+      ctrl?.abort();
+      ctrl = new AbortController();
+      fetch(`https://api.github.com/repos/${LINKS.githubRepo}`, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (typeof d?.stargazers_count !== "number") return;
+          setStars(d.stargazers_count);
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify({ n: d.stargazers_count, t: Date.now() })); } catch { /* ignore */ }
+        })
+        .catch(() => {});
+    };
+    refresh();
+    const poll = setInterval(refresh, POLL_MS);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      ctrl?.abort();
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
   return stars;
 };
 
@@ -55,7 +82,7 @@ const GitHubStar = ({ className = "" }: { className?: string }) => {
         <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-[#FFB84D] transition-transform duration-300 group-hover:rotate-[72deg] group-hover:scale-110" fill="currentColor" aria-hidden>
           <path d="M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.75.75 0 01-1.088.791L8 12.347l-3.766 1.98a.75.75 0 01-1.088-.79l.72-4.194L.818 6.374a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z" />
         </svg>
-        {stars != null && short(stars)}
+        {stars != null && stars > 0 && short(stars)}
       </span>
     </a>
   );
