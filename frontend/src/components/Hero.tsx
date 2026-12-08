@@ -4,6 +4,7 @@ import { gsap, useGSAP } from "@/lib/gsap";
 import { initiateStravaLogin } from "@/services/stravaAuth";
 import { useHeroScene } from "@/hero/useHeroScene";
 import RunnerCount from "./RunnerCount";
+import { LINKS } from "@/config/links";
 
 const Hero = () => {
   const container = useRef<HTMLElement>(null);
@@ -83,7 +84,6 @@ const Hero = () => {
 
       <div className="relative z-10 grid min-h-[max(600px,100svh)] content-start gap-7 px-6 pb-8 pt-[max(6rem,13svh)] md:grid-cols-[1.1fr_1fr] md:content-center md:items-center md:px-10 md:pt-20">
         <div>
-          <RunnerCount className="mb-5 md:mb-7" />
           <h1 className="text-left font-grotesk uppercase leading-[0.95] tracking-tight text-white">
             <span className="block overflow-hidden pb-1">
               <span className="nb-line-inner block text-[clamp(2.75rem,5.8vw,5.4rem)]">
@@ -114,8 +114,26 @@ const Hero = () => {
           <p className="nb-cue mt-4 max-w-sm text-xs leading-relaxed text-white/60">
             Runs only. We read your runs and nothing else, and never save them.
           </p>
+          <div className="nb-cue mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <RunnerCount />
+            <a
+              href="#watch"
+              className="text-sm font-medium text-white/80 underline decoration-white/25 underline-offset-4 transition-colors hover:text-[#FFB84D] hover:decoration-[#FFB84D]/60"
+            >
+              watch the 50-second video ↓
+            </a>
+          </div>
         </div>
       </div>
+
+      {LINKS.author.handle && (
+        <p className="nb-cue absolute bottom-6 left-6 z-10 font-mono text-[11px] text-white/45 md:inset-x-0 md:bottom-7 md:text-center md:text-[12px]">
+          Built by{" "}
+          <a href={LINKS.author.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-white/85 transition-colors hover:text-[#FFB84D]">
+            {LINKS.author.handle}
+          </a>
+        </p>
+      )}
     </section>
   );
 };

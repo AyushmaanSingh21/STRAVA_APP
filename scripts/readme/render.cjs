@@ -1,6 +1,7 @@
 // Renders each <section class="art"> in docs/readme/diagrams.html to
 // docs/readme/img/<id>.png (2x). GitHub strips CSS from READMEs, so the
-// diagrams ship as images.
+// diagrams ship as images. The #og section becomes the site's link preview,
+// frontend/public/og-image.png, at exactly 1200x630.
 //
 //   npm i -D playwright-core   (any folder)   then:
 //   node scripts/readme/render.cjs            (uses installed Edge or Chrome)
@@ -22,6 +23,11 @@ const out = path.join(root, "docs/readme/img");
   await page.waitForTimeout(800);
   for (const el of await page.$$("section.art")) {
     const id = await el.getAttribute("id");
+    if (id === "og") {
+      await el.screenshot({ path: path.join(root, "frontend/public/og-image.png"), scale: "css" });
+      console.log("wrote frontend/public/og-image.png");
+      continue;
+    }
     await el.screenshot({ path: path.join(out, `${id}.png`), omitBackground: true });
     console.log("wrote", `docs/readme/img/${id}.png`);
   }

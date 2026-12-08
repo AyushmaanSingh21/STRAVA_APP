@@ -22,19 +22,23 @@
   .note { color: var(--dim); font-size: 13px; line-height: 1.6; }
 
   /* ---------- banner ---------- */
-  #banner { height: 560px; padding: 0; }
-  #banner .bg { position: absolute; inset: 0; background: url(../../frontend/public/hero/track.webp) center/cover; opacity: .55; }
-  #banner .fade { position: absolute; inset: 0; background: linear-gradient(90deg, #0B0910 8%, rgba(11,9,16,.75) 50%, rgba(11,9,16,.1) 100%), linear-gradient(0deg, #0B0910 0%, transparent 40%); }
-  #banner .copy { position: absolute; left: 72px; top: 92px; }
-  #banner h1 { font-family: Anton, sans-serif; font-weight: 400; font-size: 150px; line-height: .86; text-transform: uppercase; letter-spacing: -.005em; }
-  #banner h1 span { color: var(--amber); }
-  #banner .script { font-size: 46px; margin-top: 14px; }
-  #banner .pills { display: flex; gap: 10px; margin-top: 30px; }
+  .bn { height: 560px; padding: 0; }
+  #og { height: 630px; border-radius: 0; }
+  #og .copy { top: 118px; }
+  #og .mascot { bottom: 56px; }
+  #og .url { bottom: 58px; }
+  .bn .bg { position: absolute; inset: 0; background: url(../../frontend/public/hero/track.webp) center/cover; opacity: .55; }
+  .bn .fade { position: absolute; inset: 0; background: linear-gradient(90deg, #0B0910 8%, rgba(11,9,16,.75) 50%, rgba(11,9,16,.1) 100%), linear-gradient(0deg, #0B0910 0%, transparent 40%); }
+  .bn .copy { position: absolute; left: 72px; top: 92px; }
+  .bn h1 { font-family: Anton, sans-serif; font-weight: 400; font-size: 150px; line-height: .86; text-transform: uppercase; letter-spacing: -.005em; }
+  .bn h1 span { color: var(--amber); }
+  .bn .script { font-size: 46px; margin-top: 14px; }
+  .bn .pills { display: flex; gap: 10px; margin-top: 30px; }
   .pill { border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 999px; padding: 9px 16px; font-size: 13px; letter-spacing: .08em; color: var(--ink); }
   .pill b { color: var(--amber); font-weight: 700; }
-  #banner .mascot { position: absolute; right: 70px; bottom: 36px; width: 330px; filter: drop-shadow(0 24px 40px rgba(0,0,0,.6)); transform: rotate(-3deg); }
-  #banner .url { position: absolute; left: 72px; bottom: 44px; font-size: 14px; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
-  #banner .url b { color: var(--ink); font-weight: 500; }
+  .bn .mascot { position: absolute; right: 70px; bottom: 36px; width: 330px; filter: drop-shadow(0 24px 40px rgba(0,0,0,.6)); transform: rotate(-3deg); }
+  .bn .url { position: absolute; left: 72px; bottom: 44px; font-size: 14px; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
+  .bn .url b { color: var(--ink); font-weight: 500; }
 
   /* ---------- journey ---------- */
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 46px 34px; margin-top: 44px; }
@@ -108,7 +112,25 @@
 <body>
 
 <!-- ============================== BANNER ============================== -->
-<section class="art" id="banner">
+<section class="art bn" id="banner">
+  <div class="bg"></div><div class="fade"></div>
+  <div class="copy">
+    <p class="kicker">/ your strava year, wrapped</p>
+    <h1 style="margin-top:18px">Run<span>Wrapped</span></h1>
+    <p class="script">Spotify has one. YouTube has one. Now your runs do.</p>
+    <div class="pills">
+      <span class="pill"><b>Race</b> your year</span>
+      <span class="pill"><b>Card</b> board</span>
+      <span class="pill"><b>Monthly</b> recaps</span>
+      <span class="pill"><b>Free</b>, forever</span>
+    </div>
+  </div>
+  <img class="mascot" src="../../frontend/public/oob-mascot-runner.webp" alt="" />
+  <p class="url">play it at <b>www.runwrapped.me</b></p>
+</section>
+
+<!-- link preview (og:image), 1200x630; copied to frontend/public/og-image.png -->
+<section class="art bn" id="og">
   <div class="bg"></div><div class="fade"></div>
   <div class="copy">
     <p class="kicker">/ your strava year, wrapped</p>

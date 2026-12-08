@@ -39,9 +39,9 @@ const useCountUp = (end: number | null, ms = 1400) => {
 };
 
 /**
- * A live "runners wrapped" pill for the hero: pulsing dot and a count that
- * runs up. Renders nothing until the number
- * arrives, so a sleeping or unreachable backend never shows a zero.
+ * Live "runners wrapped" stat for the hero: pulsing dot, a count that runs up
+ * and a hand-drawn amber underline that scribbles in under it. Renders nothing
+ * until the number arrives, so a sleeping or unreachable backend never shows a zero.
  */
 const RunnerCount = ({ className = "" }: { className?: string }) => {
   const count = useRunnerCount();
@@ -50,22 +50,36 @@ const RunnerCount = ({ className = "" }: { className?: string }) => {
 
   return (
     <div
-      className={`inline-flex items-center gap-3 rounded-full border border-white/10 bg-black/40 py-2 pl-3 pr-4 backdrop-blur-md ${className}`}
+      className={`inline-flex items-center gap-2.5 ${className}`}
       style={{ animation: "rc-in .6s cubic-bezier(.16,1,.3,1) both" }}
       aria-live="polite"
     >
       <style>{`@keyframes rc-in{from{opacity:0;transform:translateY(8px)}}
 @keyframes rc-ping{0%{transform:scale(1);opacity:.7}80%,100%{transform:scale(2.6);opacity:0}}
-@media (prefers-reduced-motion: reduce){.rc-ping{animation:none!important}}`}</style>
+@keyframes rc-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion: reduce){.rc-m{animation:none!important;stroke-dashoffset:0!important}}`}</style>
       <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
-        <span className="rc-ping absolute inset-0 rounded-full bg-[#2FB67C]" style={{ animation: "rc-ping 1.8s cubic-bezier(0,0,.2,1) infinite" }} />
+        <span className="rc-m absolute inset-0 rounded-full bg-[#2FB67C]" style={{ animation: "rc-ping 1.8s cubic-bezier(0,0,.2,1) infinite" }} />
         <span className="relative h-2.5 w-2.5 rounded-full bg-[#2FB67C]" />
       </span>
-      <span className="font-grotesk text-xl leading-none tabular-nums text-white">{n.toLocaleString()}</span>
-      <span className="font-mono text-[10.5px] uppercase leading-tight tracking-[0.22em] text-white/60">
-        runners
-        <br className="sm:hidden" /> <span className="text-[#FFB84D]">wrapped</span> so far
+      <span className="relative">
+        <span className="font-grotesk text-[28px] leading-none tabular-nums text-white">{n.toLocaleString()}</span>
+        {/* scribbled marker underline */}
+        <svg viewBox="0 0 120 14" preserveAspectRatio="none" className="absolute -bottom-2.5 -left-1 h-3 w-[calc(100%+8px)]" aria-hidden>
+          <path
+            className="rc-m"
+            d="M3 8.5C22 5 44 4.2 66 5.2s34 1.6 50-.6M10 11.2c20-2.4 46-3 74-2.2"
+            fill="none"
+            stroke="#FFB84D"
+            strokeWidth="3"
+            strokeLinecap="round"
+            pathLength={1}
+            strokeDasharray="1"
+            style={{ strokeDashoffset: 1, animation: "rc-draw .9s .5s cubic-bezier(.65,0,.35,1) forwards" }}
+          />
+        </svg>
       </span>
+      <span className="text-sm text-white/60">runners wrapped</span>
     </div>
   );
 };

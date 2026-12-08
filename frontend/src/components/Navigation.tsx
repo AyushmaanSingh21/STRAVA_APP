@@ -3,6 +3,7 @@ import { Menu, X } from "lucide-react";
 import { initiateStravaLogin, logout } from "@/services/stravaAuth";
 import { useEffect, useRef, useState } from "react";
 import MusicPlayer from "./MusicPlayer";
+import GitHubStar from "./GitHubStar";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 
 interface NavigationProps {
@@ -130,6 +131,7 @@ const Navigation = ({ autoPlayMusic = false }: NavigationProps) => {
 
           {/* Right cluster */}
           <div className="flex items-center gap-3 md:gap-4">
+            <GitHubStar className="hidden lg:inline-flex" />
             <MusicPlayer autoPlay={autoPlayMusic} />
 
             {userProfile ? (
@@ -207,6 +209,7 @@ const Navigation = ({ autoPlayMusic = false }: NavigationProps) => {
             Connect Strava
           </button>
         )}
+        <GitHubStar className="overlay-link relative mt-2 inline-flex" />
       </div>
     </>
   );
