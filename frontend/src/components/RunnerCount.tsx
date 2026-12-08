@@ -1,35 +1,64 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
 
-/** How many athletes have connected (GET /api/users/count, cached 60 s on the server). */
+/** The server caches the count for 60 s, so polling faster gains nothing. */
+const POLL_MS = 60_000;
+
+/**
+ * How many athletes have connected (GET /api/users/count). Refreshes every
+ * minute while the tab is visible and when the tab comes back into view, so a
+ * page left open still ticks up as new runners join.
+ */
 const useRunnerCount = () => {
   const [count, setCount] = useState<number | null>(null);
   useEffect(() => {
-    const ctrl = new AbortController();
-    // The free Render dyno can take a while to wake; give up quietly after 20 s.
-    const timer = setTimeout(() => ctrl.abort(), 20000);
-    fetch(`${BACKEND_URL}/api/users/count`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => typeof d?.count === "number" && d.count > 0 && setCount(d.count))
-      .catch(() => {})
-      .finally(() => clearTimeout(timer));
-    return () => { clearTimeout(timer); ctrl.abort(); };
+    let ctrl: AbortController | null = null;
+    let last = 0;
+    const load = () => {
+      if (document.hidden || Date.now() - last < POLL_MS / 2) return;
+      last = Date.now();
+      ctrl?.abort();
+      const c = (ctrl = new AbortController());
+      // The free Render dyno can take a while to wake; give up quietly after 20 s.
+      const timer = setTimeout(() => c.abort(), 20000);
+      fetch(`${BACKEND_URL}/api/users/count`, { signal: c.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => typeof d?.count === "number" && d.count > 0 && setCount(d.count))
+        .catch(() => {})
+        .finally(() => clearTimeout(timer));
+    };
+    load();
+    const poll = setInterval(load, POLL_MS);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      ctrl?.abort();
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", load);
+    };
   }, []);
   return count;
 };
 
-/** Counts from 0 to `end` with an ease-out; jumps straight there for reduced motion. */
+/** Counts up to `end` with an ease-out, from 0 the first time and from the
+ *  current value on later updates; jumps straight there for reduced motion. */
 const useCountUp = (end: number | null, ms = 1400) => {
   const [n, setN] = useState(0);
+  const from = useRef(0);
   useEffect(() => {
     if (end == null) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setN(end);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      from.current = end;
+      return setN(end);
+    }
+    const start = from.current;
     let raf = 0;
     const t0 = performance.now();
     const tick = (t: number) => {
       const p = Math.min(1, (t - t0) / ms);
-      setN(Math.round(end * (1 - Math.pow(1 - p, 3))));
+      const v = Math.round(start + (end - start) * (1 - Math.pow(1 - p, 3)));
+      from.current = v;
+      setN(v);
       if (p < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
