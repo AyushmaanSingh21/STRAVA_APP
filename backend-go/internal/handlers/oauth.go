@@ -8,11 +8,14 @@ import (
 	"strings"
 
 	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/httpx"
+	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/store"
 	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/strava"
 )
 
-// ExchangeToken is POST /api/auth/strava/exchange {code}.
-func ExchangeToken(o strava.OAuth) http.HandlerFunc {
+// ExchangeToken is POST /api/auth/strava/exchange {code}. On success the
+// athlete Strava returned is recorded (id + login date only); a database
+// hiccup never blocks the login itself.
+func ExchangeToken(o strava.OAuth, st *store.Store) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Code string `json:"code"`
@@ -30,6 +33,11 @@ func ExchangeToken(o strava.OAuth) http.HandlerFunc {
 			return
 		}
 		t, err := o.Exchange(r.Context(), code)
+		if err == nil {
+			if rerr := RecordLogin(r.Context(), st, t.Athlete); rerr != nil {
+				logger.Error("[OAUTH] could not record login", "err", rerr)
+			}
+		}
 		writeToken(w, t, err)
 	}
 }

@@ -154,3 +154,46 @@ the caveat of backend cold starts.
 5. WebP the remaining 2–3 MB images (card-bg, Rainy-Jungle, hannibal-alpine, fight-club, …)
 6. `compression` middleware on Express
 7. Vercel static asset caching headers (immutable for `/assets/*`)
+
+---
+
+## Security hardening (2026-12-08)
+
+What the backend does now:
+
+- **Logins are recorded by the server.** `POST /api/auth/strava/exchange`
+  upserts the athlete id that Strava returns; the old public
+  `POST /api/users/track` (anyone could add any id) is gone.
+- **Rate limits per IP**: 20/min on `/api/auth/*`, 240/min elsewhere,
+  `/health` exempt. 429 + `Retry-After` when exceeded.
+- **Image proxy** serves `image/*` only (no SVG, no HTML).
+- **Security headers** on every API response (`nosniff`, `DENY` framing,
+  `no-referrer`, `default-src 'none'`). The website gets its own set from
+  `frontend/vercel.json`.
+- `/api/users/count` is cached for a minute.
+
+### Strava deauthorize webhook (one-time setup)
+
+When an athlete revokes access on Strava, the backend deletes their row.
+Needs the Strava subscription to be active.
+
+1. Render → the Go service → Environment → add
+   `STRAVA_WEBHOOK_VERIFY_TOKEN` = any long random string. Save (redeploys).
+2. Wake the service (`curl https://runwrapped.onrender.com/health`), then
+   create the subscription once (fill in the secret and the token):
+
+   ```sh
+   curl -X POST https://www.strava.com/api/v3/push_subscriptions \
+     -F client_id=183991 \
+     -F client_secret=YOUR_CLIENT_SECRET \
+     -F callback_url=https://runwrapped.onrender.com/api/strava/webhook \
+     -F verify_token=YOUR_VERIFY_TOKEN
+   ```
+
+   Strava answers `{"id": 12345}`.
+3. Add `STRAVA_WEBHOOK_SUBSCRIPTION_ID` = that id on Render (events from any
+   other subscription are then ignored).
+
+Free Render instances sleep; Strava retries an event up to three times, but
+an event that arrives while the service is waking can still be missed. A paid
+instance (or a periodic `/health` ping) removes that gap.

@@ -221,22 +221,28 @@ func infraChecks() {
 	check("unknown route → 404", func() string {
 		return expect(call("GET", "/nope-"+fmt.Sprint(time.Now().Unix()), "", nil), 404, "")
 	})
-	check("wrong method on known route (GET /api/users/track) → 405", func() string {
-		return expect(call("GET", "/api/users/track", "", nil), 405, "")
+	check("wrong method on known route (GET /api/auth/strava/exchange) → 405", func() string {
+		return expect(call("GET", "/api/auth/strava/exchange", "", nil), 405, "")
 	})
 	check("malformed JSON → 400 invalid JSON body", func() string {
-		return expect(call("POST", "/api/users/track", "", "{not json"), 400, "invalid JSON body")
+		return expect(call("POST", "/api/auth/strava/exchange", "", "{not json"), 400, "invalid JSON body")
 	})
 	check("body > 1MB → 400 (cap enforced)", func() string {
-		big := `{"stravaId":"x","firstname":"` + strings.Repeat("a", (1<<20)+10) + `"}`
-		return expect(call("POST", "/api/users/track", "", big), 400, "invalid JSON body")
+		big := `{"code":"` + strings.Repeat("a", (1<<20)+10) + `"}`
+		return expect(call("POST", "/api/auth/strava/exchange", "", big), 400, "invalid JSON body")
 	})
 	for _, p := range []struct{ m, path string }{
 		{"POST", "/api/roast/generate"}, {"POST", "/api/roast/chat"}, {"POST", "/stats/sync"},
 		{"POST", "/circles"}, {"GET", "/circles/mine"}, {"GET", "/circles/RUN-0000/leaderboard"},
+		{"POST", "/api/users/track"}, // users are recorded from the token exchange now
 	} {
 		check("removed: "+p.m+" "+p.path+" → 404", func() string { return expect(call(p.m, p.path, "", nil), 404, "") })
 	}
+	check("security headers (nosniff, no framing)", func() string {
+		r := call("GET", "/api/users/count", "", nil)
+		return all(cond(r.Header.Get("X-Content-Type-Options") == "nosniff", "missing nosniff"),
+			cond(r.Header.Get("X-Frame-Options") == "DENY", "missing X-Frame-Options"))
+	})
 	switch *wantDump {
 	case "dev":
 		check("GET /api/dev/dump → 200 Strava-shaped JSON (dev mode)", func() string {
@@ -255,10 +261,7 @@ func infraChecks() {
 // ---------------------------------------------------------------- users
 
 func usersChecks(writes bool, runID string) {
-	group("Users: /api/users/track, /api/users/count")
-	check("track {} → 400 Missing stravaId", func() string {
-		return expect(call("POST", "/api/users/track", "", map[string]any{}), 400, "Missing stravaId")
-	})
+	group("Users: /api/users/count (+ login recording)")
 	var before float64
 	check("count → 200 {count:number}", func() string {
 		r := call("GET", "/api/users/count", "", nil)
@@ -269,22 +272,14 @@ func usersChecks(writes bool, runID string) {
 	if !writes {
 		return
 	}
-	id := "smoke-user-" + runID
-	check("track new user → 200 {success:true}, count +1", func() string {
-		r := call("POST", "/api/users/track", "", map[string]any{"stravaId": id, "firstname": "Smoke"})
+	_ = runID
+	check("a login (token exchange) records the athlete once, from Strava's id", func() string {
+		r := call("POST", "/api/auth/strava/exchange", "", map[string]any{"code": "fake-code"})
+		r2 := call("POST", "/api/auth/strava/exchange", "", map[string]any{"code": "fake-code"})
 		c := call("GET", "/api/users/count", "", nil)
 		n, _ := num(c.JSON["count"])
-		return all(expect(r, 200, ""), cond(r.JSON["success"] == true, "no success"), cond(n == before+1, "count %v, want %v", n, before+1))
-	})
-	check("track with a NUMERIC stravaId (what the frontend sends) → 200", func() string {
-		return expect(call("POST", "/api/users/track", "", map[string]any{"stravaId": 900000001, "firstname": "Num"}), 200, "")
-	})
-	before = func() float64 { n, _ := num(call("GET", "/api/users/count", "", nil).JSON["count"]); return n - 1 }()
-	check("re-track same user, new name → 200, count unchanged (upsert, no dup)", func() string {
-		r := call("POST", "/api/users/track", "", map[string]any{"stravaId": id, "firstname": "Renamed", "lastname": "X", "profile": "https://example.com/p.jpg"})
-		c := call("GET", "/api/users/count", "", nil)
-		n, _ := num(c.JSON["count"])
-		return all(expect(r, 200, ""), cond(n == before+1, "count %v, want %v", n, before+1))
+		// the fake primary athlete may already exist from an earlier run
+		return all(expect(r, 200, ""), expect(r2, 200, ""), cond(n == before || n == before+1, "count %v, want %v or %v", n, before, before+1))
 	})
 }
 

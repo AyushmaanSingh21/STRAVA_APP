@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -16,6 +17,9 @@ type Config struct {
 	// StravaClientSecret is server-only: never log it or send it to a client.
 	StravaClientSecret string
 	AppEnv             string // production keeps the dev dump disabled, like NODE_ENV in Node
+	// Strava webhook (deauthorize → delete). Empty token = webhook routes off.
+	WebhookVerifyToken    string
+	WebhookSubscriptionID int64
 }
 
 func Load() *Config {
@@ -25,6 +29,10 @@ func Load() *Config {
 		StravaClientID:     getenv("STRAVA_CLIENT_ID", ""),
 		StravaClientSecret: getenv("STRAVA_CLIENT_SECRET", ""),
 		AppEnv:             getenv("APP_ENV", getenv("NODE_ENV", "development")),
+		WebhookVerifyToken: getenv("STRAVA_WEBHOOK_VERIFY_TOKEN", ""),
+	}
+	if n, err := strconv.ParseInt(getenv("STRAVA_WEBHOOK_SUBSCRIPTION_ID", "0"), 10, 64); err == nil {
+		cfg.WebhookSubscriptionID = n
 	}
 
 	// Comma-separated allowlist, e.g. https://runwrapped.me,http://localhost:8080

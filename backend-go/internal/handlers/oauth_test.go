@@ -39,7 +39,7 @@ func TestExchangeSendsServerSideCredentials(t *testing.T) {
 		}
 		_, _ = w.Write([]byte(`{"access_token":"a","refresh_token":"r","expires_at":123,"athlete":{"id":168504644,"firstname":"Ayu"}}`))
 	})
-	rec := post(ExchangeToken(app), `{"code":" abc "}`)
+	rec := post(ExchangeToken(app, nil), `{"code":" abc "}`)
 	if rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("code %d, cache %q", rec.Code, rec.Header().Get("Cache-Control"))
 	}
@@ -75,7 +75,7 @@ func TestTokenErrorMapping(t *testing.T) {
 				_, _ = w.Write([]byte(c.body))
 			})
 			for _, rec := range []*httptest.ResponseRecorder{
-				post(ExchangeToken(app), `{"code":"x"}`),
+				post(ExchangeToken(app, nil), `{"code":"x"}`),
 				post(RefreshToken(app), `{"refreshToken":"x"}`),
 			} {
 				if rec.Code != c.want {
@@ -96,10 +96,10 @@ func TestOAuthInputAndConfig(t *testing.T) {
 		body string
 		want int
 	}{
-		{ExchangeToken(app), `{}`, 400},
-		{ExchangeToken(app), `{bad`, 400},
+		{ExchangeToken(app, nil), `{}`, 400},
+		{ExchangeToken(app, nil), `{bad`, 400},
 		{RefreshToken(app), `{"refreshToken":"  "}`, 400},
-		{ExchangeToken(strava.OAuth{ClientID: "42"}), `{"code":"x"}`, 503},
+		{ExchangeToken(strava.OAuth{ClientID: "42"}, nil), `{"code":"x"}`, 503},
 		{RefreshToken(strava.OAuth{}), `{"refreshToken":"x"}`, 503},
 	} {
 		if rec := post(c.h, c.body); rec.Code != c.want {
@@ -108,21 +108,13 @@ func TestOAuthInputAndConfig(t *testing.T) {
 	}
 }
 
-func TestFlexIDAcceptsNumbersAndStrings(t *testing.T) {
-	for in, want := range map[string]string{
-		`{"stravaId":168504644}`:         "168504644",
-		`{"stravaId":"168504644"}`:       "168504644",
-		`{"stravaId":12345678901234567}`: "12345678901234567",
-		`{"stravaId":null}`:              "",
-		`{}`:                             "",
-	} {
-		var b TrackRequest
-		if err := json.Unmarshal([]byte(in), &b); err != nil || string(b.StravaID) != want {
-			t.Errorf("%s: got %q (%v), want %q", in, b.StravaID, err, want)
-		}
+func TestAthleteIDFromStrava(t *testing.T) {
+	// Strava ids are JSON numbers; big ones must survive without float rounding.
+	got, err := athleteID(json.RawMessage(`{"id":12345678901234567}`))
+	if err != nil || got != "12345678901234567" {
+		t.Fatalf("got %q %v", got, err)
 	}
-	var b TrackRequest
-	if json.Unmarshal([]byte(`{"stravaId":{"$ne":""}}`), &b) == nil {
+	if _, err := athleteID(json.RawMessage(`{"id":{"$ne":""}}`)); err == nil {
 		t.Error("objects must be rejected")
 	}
 }

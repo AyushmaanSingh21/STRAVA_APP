@@ -88,7 +88,14 @@ func ProxyImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
+	// Images only: never let an allowed host's HTML/JS be served from our origin.
+	ct := resp.Header.Get("Content-Type")
+	if !strings.HasPrefix(strings.ToLower(ct), "image/") || strings.Contains(strings.ToLower(ct), "svg") {
+		io.Copy(io.Discard, io.LimitReader(resp.Body, maxProxyBytes))
+		httpx.Error(w, http.StatusUnsupportedMediaType, "Not an image")
+		return
+	}
+	w.Header().Set("Content-Type", ct)
 	w.Header().Set("Cache-Control", "public, max-age=86400")
 	w.WriteHeader(http.StatusOK)
 	io.Copy(w, io.LimitReader(resp.Body, maxProxyBytes))

@@ -9,7 +9,9 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -115,11 +117,94 @@ func (s *statusWriter) WriteHeader(code int) {
 	s.ResponseWriter.WriteHeader(code)
 }
 
-// WantHostIP is reserved for future per-IP rate limiting on roast/circles.
-func WantHostIP(r *http.Request) string {
+// SecurityHeaders: this is a JSON API, so nothing it serves should be
+// sniffed, framed or leak a referrer.
+func SecurityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// clientIP: behind Render's proxy the caller is the first X-Forwarded-For hop.
+// A client can forge that header, which only lets it dodge its own limit;
+// it can't use it to throttle anyone else.
+func clientIP(r *http.Request) string {
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		if i := strings.IndexByte(xff, ','); i >= 0 {
+			xff = xff[:i]
+		}
+		if ip := strings.TrimSpace(xff); ip != "" {
+			return ip
+		}
+	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+// Per-IP limits per minute. Login routes forward to Strava, so they are
+// tight; everything else is generous (a whole office on one IP stays fine).
+const (
+	authPerMinute  = 20
+	otherPerMinute = 240
+	maxTrackedIPs  = 50000
+)
+
+type window struct {
+	start time.Time
+	auth  int
+	other int
+}
+
+// RateLimit is a fixed one-minute window per IP, in memory (one instance).
+// /health is exempt so Render's health checks never trip it.
+func RateLimit(next http.Handler) http.Handler {
+	var mu sync.Mutex
+	seen := map[string]*window{}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/health" || r.Method == http.MethodOptions {
+			next.ServeHTTP(w, r)
+			return
+		}
+		ip, now := clientIP(r), time.Now()
+		isAuth := strings.HasPrefix(r.URL.Path, "/api/auth/")
+
+		mu.Lock()
+		if len(seen) > maxTrackedIPs {
+			for k, v := range seen {
+				if now.Sub(v.start) > time.Minute {
+					delete(seen, k)
+				}
+			}
+		}
+		win := seen[ip]
+		if win == nil || now.Sub(win.start) > time.Minute {
+			win = &window{start: now}
+			seen[ip] = win
+		}
+		over := false
+		if isAuth {
+			win.auth++
+			over = win.auth > authPerMinute
+		} else {
+			win.other++
+			over = win.other > otherPerMinute
+		}
+		retry := int(time.Minute.Seconds() - now.Sub(win.start).Seconds())
+		mu.Unlock()
+
+		if over {
+			w.Header().Set("Retry-After", strconv.Itoa(max(retry, 1)))
+			Error(w, http.StatusTooManyRequests, "Too many requests, slow down a little")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

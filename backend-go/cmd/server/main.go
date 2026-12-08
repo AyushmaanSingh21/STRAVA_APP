@@ -45,11 +45,16 @@ func main() {
 	if !oauth.Configured() {
 		logger.Error("STRAVA_CLIENT_ID / STRAVA_CLIENT_SECRET not set: Strava login will not work")
 	}
-	mux.HandleFunc("POST /api/auth/strava/exchange", handlers.ExchangeToken(oauth))
+	mux.HandleFunc("POST /api/auth/strava/exchange", handlers.ExchangeToken(oauth, st))
 	mux.HandleFunc("POST /api/auth/strava/refresh", handlers.RefreshToken(oauth))
-	mux.HandleFunc("POST /api/users/track", handlers.TrackUser(st))
 	mux.HandleFunc("GET /api/users/count", handlers.CountUsers(st))
 	mux.HandleFunc("GET /api/proxy/image", handlers.ProxyImage)
+	if cfg.WebhookVerifyToken != "" {
+		mux.HandleFunc("GET /api/strava/webhook", handlers.WebhookVerify(cfg.WebhookVerifyToken))
+		mux.HandleFunc("POST /api/strava/webhook", handlers.WebhookEvent(st, cfg.WebhookSubscriptionID))
+	} else {
+		logger.Warn("STRAVA_WEBHOOK_VERIFY_TOKEN not set: deauthorize webhook is off")
+	}
 
 	// DEV DUMP (local dev only): real Strava-shaped data from
 	// strava-data-dump.json for the frontend's `?dump` mode.
@@ -68,7 +73,9 @@ func main() {
 	}
 
 	var root http.Handler = mux
+	root = httpx.RateLimit(root)
 	root = httpx.CORS(cfg.AllowedOrigins, root)
+	root = httpx.SecurityHeaders(root)
 	root = httpx.RequestLogger(logger, root)
 	root = httpx.Recover(logger, root)
 

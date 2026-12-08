@@ -1,4 +1,5 @@
 import { Twitter, Users, MessageSquare } from "lucide-react";
+import PoweredByStrava from "@/components/PoweredByStrava";
 import { useRef } from "react";
 import { initiateStravaLogin } from "@/services/stravaAuth";
 import { useReveal } from "@/lib/gsap";
@@ -52,6 +53,7 @@ const Footer = () => {
             <p className="mt-1 font-mono text-xs uppercase tracking-widest text-white/50">
               You ran. We kept receipts.
             </p>
+            <PoweredByStrava className="mt-4" />
           </div>
 
           <div className="flex gap-4">

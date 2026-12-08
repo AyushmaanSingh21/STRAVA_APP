@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import PoweredByStrava from "@/components/PoweredByStrava";
 import { Link } from "react-router-dom";
 import { CalendarDays, ArrowUpRight, Lock, Footprints, Play } from "lucide-react";
 import { currentWrapYear } from "@/utils/wrapYear";
@@ -210,6 +211,7 @@ const Hub = () => {
           <Link to="/wrap" className="text-[#FFB84D] underline decoration-[#FFB84D]/40 underline-offset-4 hover:decoration-[#FFB84D]">
             Already raced? Jump straight to your cards →
           </Link>
+          <PoweredByStrava />
           <p className="max-w-md">Runs only. We read your runs and nothing else: no rides, walks, swims, routes or messages. Your runs are never saved on our servers.</p>
         </div>
       </div>
