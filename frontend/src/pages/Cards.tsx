@@ -95,23 +95,32 @@ const Cards = ({ monthly = false, embedded }: { monthly?: boolean; embedded?: Em
   // Helper function to get proxied image URL
   const getProxiedImageUrl = (url: string): string => {
     const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
-    return `${backendUrl}/api/proxy/image?url=${encodeURIComponent(url)}`;
+    // v=2: skip copies browsers cached before the proxy sent Vary: Origin (those
+    // lacked CORS headers, so the crossOrigin <img> below refused them).
+    return `${backendUrl}/api/proxy/image?url=${encodeURIComponent(url)}&v=2`;
   };
 
   // Effect to attempt upgrading to proxy image for better download quality
   useEffect(() => {
-    if (!cardData?.originalProfilePhoto) return;
-
-    const originalUrl = cardData.originalProfilePhoto;
+    const originalUrl = cardData?.originalProfilePhoto;
+    // Athletes without a photo get Strava's relative placeholder path
+    // ("avatar/athlete/large.png"): show their initial instead.
+    if (!originalUrl || !/^https?:\/\//.test(originalUrl)) {
+      setDisplayImage(undefined);
+      return;
+    }
     const proxyUrl = getProxiedImageUrl(originalUrl);
 
     // Initially set to original to ensure immediate display
     setDisplayImage(originalUrl);
 
-    // Try to load the proxy version in the background
+    // Try to load the proxy version in the background, in the same CORS mode
+    // as the <img> that will show it, so the cached copy is usable there.
+    let live = true;
     const img = new Image();
-    img.src = proxyUrl;
+    img.crossOrigin = "anonymous";
     img.onload = () => {
+      if (!live) return;
       // If proxy loads successfully, switch to it (enables CORS-free download)
       setDisplayImage(proxyUrl);
     };
@@ -120,6 +129,8 @@ const Cards = ({ monthly = false, embedded }: { monthly?: boolean; embedded?: Em
       // This prevents the broken image UI, though console might still show a network error
       console.warn("Backend proxy unreachable, using original profile image");
     };
+    img.src = proxyUrl;
+    return () => { live = false; };
   }, [cardData?.originalProfilePhoto]);
 
   useEffect(() => {
@@ -435,6 +446,12 @@ const Cards = ({ monthly = false, embedded }: { monthly?: boolean; embedded?: Em
                         alt={cardData.name}
                         className="h-full w-full object-cover"
                         crossOrigin={displayImage.includes('/api/proxy') ? "anonymous" : undefined}
+                        onError={() =>
+                          // proxy copy failed → original photo; original failed → initial
+                          setDisplayImage((cur) =>
+                            cur?.includes("/api/proxy") ? cardData.originalProfilePhoto : undefined
+                          )
+                        }
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center font-grotesk text-3xl text-[#F2EFE4]">
