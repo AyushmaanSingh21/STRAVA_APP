@@ -10,7 +10,7 @@ import (
 
 func TestAthleteID(t *testing.T) {
 	for raw, want := range map[string]string{
-		`{"id":168504644,"firstname":"A"}`: "168504644",
+		`{"id":12345678,"firstname":"A"}`: "12345678",
 		`{"id":"77"}`:                      "",
 		`{}`:                               "",
 		``:                                 "",

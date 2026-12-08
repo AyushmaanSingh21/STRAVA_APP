@@ -1,5 +1,5 @@
-// Renders each <section class="art"> in docs/readme/diagrams.html to
-// docs/readme/img/<id>.png (2x). GitHub strips CSS from READMEs, so the
+// Renders each <section class="art"> in .github/readme/diagrams.html to
+// .github/readme/img/<id>.png (2x). GitHub strips CSS from READMEs, so the
 // diagrams ship as images. The #og section becomes the site's link preview,
 // frontend/public/og-image.png, at exactly 1200x630.
 //
@@ -10,8 +10,8 @@ const fs = require("fs");
 const { chromium } = require("playwright-core");
 
 const root = path.resolve(__dirname, "../..");
-const src = path.join(root, "docs/readme/diagrams.html");
-const out = path.join(root, "docs/readme/img");
+const src = path.join(root, ".github/readme/diagrams.html");
+const out = path.join(root, ".github/readme/img");
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
@@ -29,7 +29,7 @@ const out = path.join(root, "docs/readme/img");
       continue;
     }
     await el.screenshot({ path: path.join(out, `${id}.png`), omitBackground: true });
-    console.log("wrote", `docs/readme/img/${id}.png`);
+    console.log("wrote", `.github/readme/img/${id}.png`);
   }
   await browser.close();
 })();

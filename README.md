@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://www.runwrapped.me">
-    <img src="docs/readme/img/banner.png" alt="RunWrapped: your Strava year, wrapped" width="100%" />
+    <img src=".github/readme/img/banner.png" alt="RunWrapped: your Strava year, wrapped" width="100%" />
   </a>
 </p>
 
@@ -33,7 +33,7 @@
 
 <p align="center">
   <a href="https://www.runwrapped.me/launch/runwrapped-launch.mp4">
-    <img src="docs/readme/img/launch-preview.gif" alt="RunWrapped launch video preview" width="760" />
+    <img src=".github/readme/img/launch-preview.gif" alt="RunWrapped launch video preview" width="760" />
   </a>
   <br/>
   <sub>A silent preview. <a href="https://www.runwrapped.me/launch/runwrapped-launch.mp4"><b>Watch the full video with sound (53 s)</b></a> · or see it on <a href="https://www.runwrapped.me/#watch">the landing page</a></sub>
@@ -45,16 +45,16 @@
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/img/shot-13.jpg" alt="Race mode start: your race bib" /></td>
-    <td width="50%"><img src="docs/readme/img/shot-17.jpg" alt="Every stat is a pit stop" /></td>
+    <td width="50%"><img src=".github/readme/img/shot-13.jpg" alt="Race mode start: your race bib" /></td>
+    <td width="50%"><img src=".github/readme/img/shot-17.jpg" alt="Every stat is a pit stop" /></td>
   </tr>
   <tr>
     <td><b>🏁 Race mode.</b> Your year (or a single month) becomes a 3D race through a stadium. You scroll, your runner runs.</td>
     <td><b>⛽ Every stat is a pit stop.</b> Total distance, longest run, fastest pace and more, each with a comparison that puts it in perspective.</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/img/shot-33.jpg" alt="The infinite card board" /></td>
-    <td><img src="docs/readme/img/shot-41.jpg" alt="Opening a single card" /></td>
+    <td><img src=".github/readme/img/shot-33.jpg" alt="The infinite card board" /></td>
+    <td><img src=".github/readme/img/shot-41.jpg" alt="Opening a single card" /></td>
   </tr>
   <tr>
     <td><b>🃏 One endless board.</b> All your cards on an infinite canvas. Drag around, pinch or press <kbd>−</kbd> to zoom out and see the whole year.</td>
@@ -72,11 +72,11 @@ Also in the box:
 
 ## The user journey
 
-<p align="center"><img src="docs/readme/img/journey.png" alt="User journey: land, watch the video, connect Strava, hub, race mode, finish, card board, share" width="100%" /></p>
+<p align="center"><img src=".github/readme/img/journey.png" alt="User journey: land, watch the video, connect Strava, hub, race mode, finish, card board, share" width="100%" /></p>
 
 ## Architecture
 
-<p align="center"><img src="docs/readme/img/architecture.png" alt="Architecture: the React app on Vercel talks to Strava directly for runs and to a Go API on Render for login; the Go API stores only ids and login dates in MongoDB" width="100%" /></p>
+<p align="center"><img src=".github/readme/img/architecture.png" alt="Architecture: the React app on Vercel talks to Strava directly for runs and to a Go API on Render for login; the Go API stores only ids and login dates in MongoDB" width="100%" /></p>
 
 Your runs travel **straight from Strava to your browser**, and every card is computed there. The Go API exists for two reasons: to keep the Strava client secret off the client, and to count how many runners have joined.
 
@@ -102,11 +102,11 @@ Your runs travel **straight from Strava to your browser**, and every card is com
 
 ## Signing in with Strava
 
-<p align="center"><img src="docs/readme/img/login.png" alt="Login sequence: browser authorizes with Strava, gets a code, the Go API exchanges it using the client secret, records the athlete id, and returns tokens" width="100%" /></p>
+<p align="center"><img src=".github/readme/img/login.png" alt="Login sequence: browser authorizes with Strava, gets a code, the Go API exchanges it using the client secret, records the athlete id, and returns tokens" width="100%" /></p>
 
 ## Privacy & security
 
-<p align="center"><img src="docs/readme/img/privacy.png" alt="What we keep (athlete id and login dates), what stays in your browser, what is never stored, and the security measures" width="100%" /></p>
+<p align="center"><img src=".github/readme/img/privacy.png" alt="What we keep (athlete id and login dates), what stays in your browser, what is never stored, and the security measures" width="100%" /></p>
 
 - **The athlete id comes from Strava's own token response**, never from the client, so nobody can add or edit another runner's row.
 - **Revoking access deletes your data.** When you disconnect RunWrapped on Strava, the webhook removes your row.
@@ -160,7 +160,6 @@ cd backend-go && go test ./...      # unit tests: OAuth, webhook, rate limiter, 
 powershell -ExecutionPolicy Bypass -File backend-go\scripts\test-local.ps1
 ```
 
-More in [docs/TESTING-GUIDE.md](docs/TESTING-GUIDE.md).
 
 ## Deploy
 
@@ -170,7 +169,16 @@ More in [docs/TESTING-GUIDE.md](docs/TESTING-GUIDE.md).
 | Build | `vite build` → `dist` | `go build -o app ./cmd/server` |
 | Start | static | `./app` |
 
-Both redeploy on every push to `main`. Step-by-step setup, including the Strava webhook, is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Both redeploy on every push to `main`.
+
+**Strava webhook** (deletes a runner's row when they revoke access):
+
+1. Set `STRAVA_WEBHOOK_VERIFY_TOKEN` on the API to a long random string and redeploy.
+2. Register the subscription (the API must be awake: Strava expects a reply within 2 s):
+   ```bash
+   curl -X POST https://www.strava.com/api/v3/push_subscriptions \n     -F client_id=YOUR_CLIENT_ID -F client_secret=YOUR_CLIENT_SECRET \n     -F callback_url=https://YOUR_API/api/strava/webhook \n     -F verify_token=YOUR_VERIFY_TOKEN
+   ```
+3. Set `STRAVA_WEBHOOK_SUBSCRIPTION_ID` to the returned `id`, so events from any other subscription are ignored.
 
 ## Repo layout
 
@@ -189,7 +197,7 @@ STRAVA_APP/
 │  └─ internal/              handlers, httpx (CORS, rate limit, headers), store, strava
 ├─ scripts/launch-video/     how the launch video was recorded, frame by frame
 ├─ scripts/readme/           renders the diagrams in this README
-└─ docs/                     deployment, testing, design notes
+└─ .github/readme/           diagram sources and README images
 ```
 
 ## Strava
@@ -197,8 +205,8 @@ STRAVA_APP/
 RunWrapped uses the [Strava API](https://developers.strava.com) under its API agreement: read-only access, **runs only**, nothing sold, and data deleted when an athlete revokes access. It is free and will stay free; Strava data is never put behind a paywall.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/img/powered-by-strava-white.svg" />
-  <img src="docs/readme/img/powered-by-strava-black.svg" alt="Powered by Strava" height="18" />
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/img/powered-by-strava-white.svg" />
+  <img src=".github/readme/img/powered-by-strava-black.svg" alt="Powered by Strava" height="18" />
 </picture>
 
 RunWrapped is an independent project and is not affiliated with or endorsed by Strava.

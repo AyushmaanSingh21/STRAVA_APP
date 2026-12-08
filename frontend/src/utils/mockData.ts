@@ -179,9 +179,9 @@ const buildActivities = (): MockActivity[] => {
 
 export const getMockProfile = () => ({
   id: 12345678,
-  username: "mock_runner",
-  firstname: "Ayushmaan",
-  lastname: "Singh",
+  username: "alex.runs",
+  firstname: "Alex",
+  lastname: "Runner",
   city: "New Delhi",
   state: "Delhi",
   country: "India",

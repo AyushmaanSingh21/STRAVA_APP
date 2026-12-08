@@ -45,3 +45,10 @@ backend-go/.bin/
 
 # Real Strava export (GPS + personal data) - local dev only, never commit
 strava-data-dump.json
+
+# Private notes and data (kept locally, never published)
+/docs/
+/CONTEXT.md
+/frontend/PLAN.md
+*strava-data-dump*.json
+*.exe
