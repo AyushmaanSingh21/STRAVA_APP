@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { race } from "./progress";
+import { openTipJar } from "@/components/TipJar";
 
 const ACCENT = "#FFB84D";
 const COLORS = ["#FFB84D", "#8E7BE8", "#F4F1EA", "#E4572E", "#2FB67C", "#3D7DD8"];
@@ -100,6 +101,12 @@ const Finish = ({ name, label, noun, totalKm, hours, runs, primary, links = [] }
             ))}
           </div>
         )}
+        <button
+          onClick={openTipJar}
+          className="mt-6 font-mono text-[11px] text-white/45 transition-colors hover:text-[#FFB84D]"
+        >
+          Enjoyed the race? <span className="underline decoration-white/25 underline-offset-4">Buy the race crew a coffee ☕</span>
+        </button>
       </div>
     </div>
   );
