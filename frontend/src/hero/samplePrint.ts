@@ -1,5 +1,5 @@
 export const sampleDescription =
-  "Sample RunWrapped finish-line photo. A golden runner trails a glowing route. 47 Sunday runs. Your longest commitment was to the long run.";
+  "Sample RunWrapped finish-line photo. A golden runner under the floodlights. 47 Sunday runs. Your longest commitment was to the long run.";
 
 export function makeSamplePrint(frame: HTMLCanvasElement | HTMLImageElement) {
   const print = document.createElement("canvas");
