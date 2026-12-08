@@ -65,14 +65,14 @@
 Also in the box:
 
 - **Monthly recaps**: every month gets its own mini race and set of cards.
-- **Try before you connect**: a full sample wrap with made-up runs, no login needed.
+- **See it before you connect**: the launch video on the landing page shows the whole thing, no login needed.
 - **Runs only**: rides, swims and walks are left out, so your numbers are actually about running.
 
 <br/>
 
 ## The user journey
 
-<p align="center"><img src="docs/readme/img/journey.png" alt="User journey: land, try the demo, connect Strava, hub, race mode, finish, card board, share" width="100%" /></p>
+<p align="center"><img src="docs/readme/img/journey.png" alt="User journey: land, watch the video, connect Strava, hub, race mode, finish, card board, share" width="100%" /></p>
 
 ## Architecture
 

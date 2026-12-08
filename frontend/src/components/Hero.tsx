@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
-import SampleWrap from "./SampleWrap";
 import { useNavigate } from "react-router-dom";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { initiateStravaLogin } from "@/services/stravaAuth";
@@ -10,24 +8,8 @@ const Hero = () => {
   const container = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stadium = useRef<HTMLDivElement>(null);
-  const poster = useRef<HTMLImageElement>(null);
-  const previewButton = useRef<HTMLButtonElement>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const { mode, scene } = useHeroScene(stadium, canvas, previewOpen);
+  const { mode, scene } = useHeroScene(stadium, canvas);
 
-  const closePreview = () => {
-    setPreviewOpen(false);
-    previewButton.current?.focus();
-  };
-
-  useEffect(() => {
-    if (!previewOpen) return;
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closePreview();
-    };
-    window.addEventListener("keydown", escape);
-    return () => window.removeEventListener("keydown", escape);
-  }, [previewOpen]);
   const navigate = useNavigate();
   // Returning athletes go straight to their dashboard instead of re-connecting.
   const signedIn = typeof window !== "undefined" && !!localStorage.getItem("strava_auth");
@@ -38,7 +20,6 @@ const Hero = () => {
   // ones get a starter's call: Set, Go, sprint, then Strava (under a second).
   const begin = async () => {
     if (call) return;
-    setPreviewOpen(false);
     if (signedIn) return navigate("/dashboard");
     const live = mode === "live" ? scene.current : null;
     if (live) {
@@ -82,7 +63,6 @@ const Hero = () => {
         <picture>
           <source media="(max-aspect-ratio: 17/20)" srcSet="/hero/track-portrait.webp" />
           <img
-            ref={poster}
             src="/hero/track.webp"
             fetchPriority="high"
             alt="A runner made of light on a floodlit track"
@@ -100,7 +80,6 @@ const Hero = () => {
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(5,4,11,0.75),rgba(5,4,11,0.35)_45%,transparent_60%)] md:bg-[linear-gradient(to_right,rgba(5,4,11,0.8),rgba(5,4,11,0.35)_38%,transparent_58%)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-[#0B0910]" />
 
-      <div aria-hidden className={`pointer-events-none absolute inset-0 bg-[#09080e] transition-opacity duration-300 ${previewOpen ? "opacity-80" : "opacity-0"}`} />
       <div className="relative z-10 grid min-h-[max(600px,100svh)] content-start gap-7 px-6 pb-8 pt-[max(6rem,13svh)] md:grid-cols-[1.1fr_1fr] md:content-center md:items-center md:px-10 md:pt-20">
         <div>
           <h1 className="text-left font-grotesk uppercase leading-[0.95] tracking-tight text-white">
@@ -129,25 +108,10 @@ const Hero = () => {
             >
               {call ?? (signedIn ? "Open dashboard" : "Connect Strava")}
             </button>
-            <button
-              type="button"
-              ref={previewButton}
-              aria-expanded={previewOpen}
-              aria-controls="sample-wrap"
-              disabled={!!call}
-              onClick={() => setPreviewOpen(!previewOpen)}
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[#fff3da] underline decoration-[#ffb84d]/65 underline-offset-4 hover:text-[#ffb84d]"
-            >
-              {previewOpen ? "Hide sample wrap" : "See a sample wrap"}
-              <ArrowUpRight size={16} aria-hidden />
-            </button>
           </div>
           <p className="nb-cue mt-4 max-w-sm text-xs leading-relaxed text-white/60">
             Runs only. We read your runs and nothing else, and never save them.
           </p>
-        </div>
-        <div id="sample-wrap" hidden={!previewOpen}>
-          {previewOpen && <SampleWrap scene={mode === "live" ? scene.current : null} poster={poster} onClose={closePreview} />}
         </div>
       </div>
     </section>
