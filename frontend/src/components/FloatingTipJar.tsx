@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { X } from "lucide-react";
 import { openTipJar } from "./TipJar";
+import { LINKS } from "@/config/links";
 
 const HINT_KEY = "rw_tip_hint";
 
@@ -40,7 +41,7 @@ const FloatingTipJar = () => {
   const lift = pathname === "/wrap" ? "bottom-[76px] md:bottom-[92px]" : "bottom-4 md:bottom-6";
 
   return (
-    <div className={`fixed right-4 z-[60] md:right-6 ${lift}`}>
+    <div className={`fixed right-4 z-[60] flex flex-col items-end gap-3 md:right-6 ${lift}`}>
       <style>{`
         @keyframes tj-wobble{0%,82%,100%{transform:rotate(0)}85%{transform:rotate(-9deg)}89%{transform:rotate(7deg)}93%{transform:rotate(-4deg)}97%{transform:rotate(2deg)}}
         @keyframes tj-coin{0%,55%{transform:translateY(-16px);opacity:0}62%{opacity:1}80%{transform:translateY(13px);opacity:1}86%,100%{transform:translateY(13px);opacity:0}}
@@ -49,6 +50,19 @@ const FloatingTipJar = () => {
         @media (prefers-reduced-motion: reduce){.tj-m{animation:none!important}}
       `}</style>
 
+      {LINKS.productHunt && (
+        <a
+          href={LINKS.productHunt}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-2 rounded-full border border-white/15 bg-[#141317]/90 py-2 pl-2.5 pr-4 text-[13px] font-medium text-white/85 backdrop-blur transition hover:-translate-y-0.5 hover:border-[#DA552F]/70 hover:text-white"
+        >
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#DA552F] font-grotesk text-sm leading-none text-white">P</span>
+          Upvote on Product Hunt
+        </a>
+      )}
+
+      <div className="relative">
       {hint && (
         <div
           className="tj-m absolute bottom-[calc(100%+10px)] right-0 flex w-max max-w-[220px] items-center gap-2 rounded-2xl rounded-br-md bg-white px-3.5 py-2.5 font-mono text-[11px] leading-snug text-[#0B0910] shadow-[0_10px_30px_-10px_rgba(0,0,0,.6)]"
@@ -63,13 +77,9 @@ const FloatingTipJar = () => {
 
       <button
         onClick={() => { setHint(false); openTipJar(); }}
-        aria-label="Open the tip jar"
-        className="group relative flex items-center"
+        aria-label="Support the builder: open the tip jar"
+        className="group relative flex flex-col items-center"
       >
-        {/* label slides out on hover */}
-        <span className="pointer-events-none absolute right-[calc(100%-8px)] whitespace-nowrap rounded-l-full bg-[#141317] py-2 pl-4 pr-5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#FFB84D] opacity-0 transition-all duration-300 group-hover:right-[calc(100%-4px)] group-hover:opacity-100">
-          Tip jar ♥
-        </span>
         <span
           className="tj-m relative flex h-16 w-16 items-center justify-center transition-transform duration-200 group-hover:-translate-y-1 group-hover:scale-110 group-active:scale-95 md:h-[72px] md:w-[72px]"
           style={{ animation: "tj-glow 2.8s ease-in-out infinite" }}
@@ -93,7 +103,11 @@ const FloatingTipJar = () => {
             <path d="M15.5 20v12" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" opacity="0.9" />
           </svg>
         </span>
+        <span className="-mt-0.5 whitespace-nowrap rounded-full bg-[#141317]/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#FFB84D] ring-1 ring-white/10 backdrop-blur transition-colors group-hover:text-white">
+          support the builder
+        </span>
       </button>
+      </div>
     </div>
   );
 };
