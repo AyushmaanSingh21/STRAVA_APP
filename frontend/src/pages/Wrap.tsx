@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
-  MapPin, Globe, Rocket, Flame, Zap, Trophy, Crown, Star, Medal, Move, Play, LocateFixed, X, ZoomIn, ZoomOut, Coffee,
+  MapPin, Globe, Rocket, Flame, Zap, Trophy, Crown, Star, Medal, Move, Play, LocateFixed, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import { gsap } from "@/lib/gsap";
-import { openTipJar } from "@/components/TipJar";
 import { currentWrapYear } from "@/utils/wrapYear";
 import { useWrapData, useWrapStats } from "@/hooks/useWrapData";
 import { isRunActivity } from "@/utils/activityTypes";
@@ -983,21 +982,12 @@ const Wrap = () => {
           <span className="hidden text-white/60 sm:inline">{handle}</span>
           <span className="hidden text-[#FFB84D] sm:inline">/ {wrapYear} wrapped</span>
         </div>
-        <div className="pointer-events-auto flex items-center gap-2">
-        <button
-          onClick={openTipJar}
-          aria-label="Tip jar"
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#141317]/80 px-3 py-2 text-white/70 backdrop-blur transition hover:border-[#FFB84D] hover:text-[#FFB84D] active:scale-[0.97]"
-        >
-          <Coffee className="h-3.5 w-3.5" /><span className="hidden md:inline">Tip jar</span>
-        </button>
         <Link
           to="/wrap/race"
           className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#FFB84D]/40 bg-[#141317]/80 px-3 py-2 text-[#FFB84D] backdrop-blur transition hover:bg-[#FFB84D] hover:text-black active:scale-[0.97]"
         >
           <Play className="h-3 w-3 fill-current" /> Run it again
         </Link>
-        </div>
       </header>
 
       {/* bottom */}
