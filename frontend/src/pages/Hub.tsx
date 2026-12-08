@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, ArrowUpRight, Lock, Footprints } from "lucide-react";
+import { CalendarDays, ArrowUpRight, Lock, Footprints, Play } from "lucide-react";
+import { currentWrapYear } from "@/utils/wrapYear";
 import Navigation from "@/components/Navigation";
 import Starfield from "@/components/Starfield";
 import { OOB_FEATHER, OOB_SHADOW } from "@/components/wrapCards";
@@ -187,6 +188,18 @@ const Hub = () => {
         <p className="hub-head mt-5 max-w-xl font-mono text-sm leading-relaxed text-white/60">
           Every part of your running story, in one place.
         </p>
+        <div className="hub-head mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <Link
+            to="/wrap/race"
+            className="group inline-flex items-center gap-3 rounded-full bg-[#FFB84D] py-2 pl-2 pr-7 font-mono text-sm font-bold uppercase tracking-[0.2em] text-black shadow-[0_10px_40px_-10px_rgba(255,184,77,0.6)] transition hover:bg-[#ffc76e] active:scale-[0.97]"
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black text-[#FFB84D] transition-transform duration-300 group-hover:scale-110">
+              <Play className="h-4 w-4 translate-x-[1px] fill-current" />
+            </span>
+            Start your {currentWrapYear()} race
+          </Link>
+          <span className="font-mono text-xs text-white/45">3D, about a minute. Your cards wait at the finish.</span>
+        </div>
 
         <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
           {SECTIONS.map((s) => (

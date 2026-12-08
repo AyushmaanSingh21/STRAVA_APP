@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
-  MapPin, Globe, Rocket, Flame, Zap, Trophy, Crown, Star, Medal, Move, Play, LocateFixed, X,
+  MapPin, Globe, Rocket, Flame, Zap, Trophy, Crown, Star, Medal, Move, Play, LocateFixed, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import { gsap } from "@/lib/gsap";
 import { currentWrapYear } from "@/utils/wrapYear";
@@ -684,11 +684,32 @@ const Wrap = () => {
     let raf = 0;
     let dirty = true;
 
+    const cols = 4, rows = 3;
+    const maxW = Math.max(...items.map((i) => i.w * (i.boost ?? 1))), maxH = Math.max(...items.map((i) => i.h * (i.boost ?? 1)));
+    // User zoom on top of the base scale. Zooming out needs no copies: cells are
+    // sized from the viewport, so cards shrink and spread across the screen
+    // until the whole board is in view.
+    const zoom = { v: 1, t: 1, min: 0.4, max: 1.8 };
+    const baseZ = () => {
+      const vw = view.clientWidth;
+      return vw < 640 ? 0.42 : Math.min(0.6, Math.max(0.45, vw / 2600));
+    };
+    const setRange = () => {
+      const b = baseZ();
+      // smallest zoom: every card fits its cell with room to spare
+      const fitZ = Math.min((0.85 * view.clientWidth) / (cols * maxW), (0.85 * view.clientHeight) / ((rows + 0.5) * maxH));
+      zoom.min = Math.min(1, Math.max(0.45, fitZ / b));
+      zoom.t = Math.min(zoom.max, Math.max(zoom.min, zoom.t));
+    };
+    setRange();
+    const zoomTo = (t: number) => {
+      zoom.t = Math.min(zoom.max, Math.max(zoom.min, t));
+      if (still) zoom.v = zoom.t - 1e-4;
+    };
+
     const metrics = () => {
       const vw = view.clientWidth, vh = view.clientHeight;
-      const z = vw < 640 ? 0.42 : Math.min(0.6, Math.max(0.45, vw / 2600));
-      const cols = 4, rows = 3;
-      const maxW = Math.max(...items.map((i) => i.w * (i.boost ?? 1))), maxH = Math.max(...items.map((i) => i.h * (i.boost ?? 1)));
+      const z = baseZ() * zoom.v;
       // Tiles must be wider/taller than the screen plus a card, so a card never
       // has to be on screen twice at once.
       const cellW = Math.max(maxW + 100, (vw / z + maxW + 60) / cols);
@@ -716,6 +737,18 @@ const Wrap = () => {
     };
 
     const tick = () => {
+      if (Math.abs(zoom.t - zoom.v) > 1e-4) {
+        // keep the card under the screen centre where it is while scaling
+        const oldW = m.tileW, oldH = m.tileH;
+        zoom.v += (zoom.t - zoom.v) * (still ? 1 : 0.16);
+        if (Math.abs(zoom.t - zoom.v) <= 1e-4) zoom.v = zoom.t;
+        m = metrics();
+        const kx = m.tileW / oldW, ky = m.tileH / oldH;
+        st.x *= kx; st.y *= ky;
+        if (st.tx !== null) st.tx *= kx;
+        if (st.ty !== null) st.ty *= ky;
+        dirty = true;
+      }
       if (st.tx !== null && st.ty !== null) {
         // glide to a target (recenter / arrow keys)
         const k = still ? 1 : 0.14;
@@ -734,13 +767,30 @@ const Wrap = () => {
 
     // drag: only becomes a drag after 6px, so taps and buttons still click
     const drag = { down: false, active: false, id: 0, sx: 0, sy: 0, lx: 0, ly: 0, lt: 0, justDragged: false };
+    const pts = new Map<number, { x: number; y: number }>();
+    let pinch: { d: number; z: number } | null = null;
+    const spread = () => {
+      const [a, b] = [...pts.values()];
+      return Math.hypot(a.x - b.x, a.y - b.y) || 1;
+    };
     const onDown = (e: PointerEvent) => {
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 2) {
+        // second finger: stop panning, start pinching
+        pinch = { d: spread(), z: zoom.t };
+        drag.down = drag.active = false;
+        drag.justDragged = true;
+        setMoved(true);
+        return;
+      }
       if (e.button !== 0) return;
       drag.down = true; drag.active = false; drag.id = e.pointerId;
       drag.sx = drag.lx = e.clientX; drag.sy = drag.ly = e.clientY; drag.lt = performance.now();
       st.vx = st.vy = 0; st.tx = st.ty = null;
     };
     const onMove = (e: PointerEvent) => {
+      if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && pts.size === 2) { zoomTo(pinch.z * (spread() / pinch.d)); return; }
       if (!drag.down || e.pointerId !== drag.id) return;
       if (!drag.active && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) {
         drag.active = true;
@@ -757,6 +807,8 @@ const Wrap = () => {
       dirty = true;
     };
     const onUp = (e: PointerEvent) => {
+      pts.delete(e.pointerId);
+      if (pts.size < 2) pinch = null;
       if (e.pointerId !== drag.id) return;
       drag.justDragged = drag.active;
       drag.down = drag.active = false;
@@ -768,19 +820,32 @@ const Wrap = () => {
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        // trackpad pinch arrives as ctrl+wheel
+        zoomTo(zoom.t * Math.exp(-e.deltaY * 0.01));
+        setMoved(true);
+        return;
+      }
       const dx = e.shiftKey ? e.deltaY : e.deltaX, dy = e.shiftKey ? 0 : e.deltaY;
       st.x -= dx; st.y -= dy; st.tx = st.ty = null; st.vx = st.vy = 0;
       dirty = true;
       setMoved(true);
     };
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "-" || e.key === "_") { zoomTo(zoom.t / 1.5); return; }
+      if (e.key === "=" || e.key === "+") { zoomTo(zoom.t * 1.5); return; }
       const step = 260;
       const d = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
       if (!d) return;
       e.preventDefault();
       st.tx = (st.tx ?? st.x) + d[0]; st.ty = (st.ty ?? st.y) + d[1];
     };
-    const onResize = () => { m = metrics(); dirty = true; };
+    const onResize = () => { setRange(); m = metrics(); dirty = true; };
+    const onZoom = (e: Event) => {
+      const d = (e as CustomEvent<string>).detail;
+      zoomTo(d === "out" ? zoom.t / 1.6 : zoom.t * 1.6);
+      setMoved(true);
+    };
     const onRecenter = () => {
       // the nearest copy of the centre: the main card sits at (0, 0)
       st.vx = st.vy = 0;
@@ -797,6 +862,7 @@ const Wrap = () => {
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
     window.addEventListener("rw-recenter", onRecenter);
+    window.addEventListener("rw-zoom", onZoom);
     raf = requestAnimationFrame(tick);
 
     // count-ups on the board's stats, once
@@ -826,6 +892,7 @@ const Wrap = () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("rw-recenter", onRecenter);
+      window.removeEventListener("rw-zoom", onZoom);
     };
   }, [items]);
 
@@ -926,14 +993,33 @@ const Wrap = () => {
       {/* bottom */}
       <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 px-4 pb-4 md:px-8 md:pb-6">
         <p className={`whitespace-nowrap rounded-full bg-[#05040a]/70 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.25em] text-white/60 transition-opacity duration-700 ${moved ? "opacity-0" : "opacity-100"}`}>
-          <Move className="mr-1.5 inline h-3.5 w-3.5" />drag around<span className="hidden sm:inline"> · tap a card to open it</span>
+          <Move className="mr-1.5 inline h-3.5 w-3.5" />drag around<span className="hidden sm:inline"> · pinch or − to zoom out · tap a card</span>
         </p>
+        <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+        <div className="flex overflow-hidden rounded-full border border-white/10 bg-[#141317]/80 backdrop-blur">
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent("rw-zoom", { detail: "out" }))}
+            aria-label="Zoom out"
+            className="flex h-10 w-11 items-center justify-center text-white/80 transition hover:text-[#FFB84D] active:scale-[0.94]"
+          >
+            <ZoomOut className="h-4 w-4" />
+          </button>
+          <span className="my-2 w-px bg-white/10" />
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent("rw-zoom", { detail: "in" }))}
+            aria-label="Zoom in"
+            className="flex h-10 w-11 items-center justify-center text-white/80 transition hover:text-[#FFB84D] active:scale-[0.94]"
+          >
+            <ZoomIn className="h-4 w-4" />
+          </button>
+        </div>
         <button
           onClick={() => window.dispatchEvent(new Event("rw-recenter"))}
           className="pointer-events-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-[#141317]/80 px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.25em] text-white/80 backdrop-blur transition hover:border-[#FFB84D] hover:text-[#FFB84D] active:scale-[0.97]"
         >
           <LocateFixed className="h-3.5 w-3.5" /> My card
         </button>
+        </div>
       </footer>
 
       {/* one card, full size */}
