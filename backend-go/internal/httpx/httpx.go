@@ -50,12 +50,18 @@ func DecodeBody(w http.ResponseWriter, r *http.Request, dst any) bool {
 func CORS(allowed []string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
+		// The answer depends on Origin even when there is none (no CORS headers
+		// then), so caches must key on it. Without this a browser reused a
+		// cached no-Origin image (sent without CORS headers) for a crossOrigin
+		// <img>, and the profile photo on the card failed to load.
+		if len(allowed) > 0 {
+			w.Header().Set("Vary", "Origin")
+		}
 		if origin != "" {
 			if len(allowed) == 0 {
 				w.Header().Set("Access-Control-Allow-Origin", "*")
 			} else if containsOrigin(allowed, origin) {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
-				w.Header().Set("Vary", "Origin")
 			}
 			w.Header().Set("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type,Authorization")
