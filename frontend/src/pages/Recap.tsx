@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import PoweredByStrava from "@/components/PoweredByStrava";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { gsap, useGSAP, ScrollTrigger } from "@/lib/gsap";
@@ -824,10 +825,12 @@ const Recap = () => {
       )}
 
       {/* bottom hint */}
-      <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-center px-6 py-4">
+      <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-between px-6 py-4">
+        <PoweredByStrava />
         <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
           scroll <ArrowRight className="h-3.5 w-3.5 animate-pulse" />
         </p>
+        <span className="w-24" aria-hidden />
       </footer>
     </main>
   );

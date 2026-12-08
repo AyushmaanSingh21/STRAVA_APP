@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<!--
+  Source for the README images. GitHub strips CSS from markdown, so each
+  <section class="art"> is rendered to a PNG in docs/readme/img/ by
+  scripts/readme/render.js. Edit here, re-run the script, commit both.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>RunWrapped README art</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Condiment&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg:#0B0910; --ink:#F4EFE6; --dim:rgba(244,239,230,.55); --amber:#FFB84D; --gold:#FFD36E; --strava:#FC4C02; --green:#2FB67C; --line:rgba(255,255,255,.1); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; padding: 40px; display: flex; flex-direction: column; gap: 40px; align-items: flex-start; }
+  .art { width: 1200px; background: var(--bg); color: var(--ink); font-family: "JetBrains Mono", monospace; border-radius: 28px; overflow: hidden; position: relative; padding: 56px 64px; }
+  .art::before { content: ""; position: absolute; inset: 0; background: radial-gradient(900px 420px at 85% -10%, rgba(255,184,77,.13), transparent 60%), radial-gradient(700px 400px at -10% 110%, rgba(252,76,2,.08), transparent 60%); pointer-events: none; }
+  .art > * { position: relative; }
+  .kicker { font-size: 13px; letter-spacing: .35em; text-transform: uppercase; color: var(--amber); }
+  h2 { font-family: Anton, sans-serif; font-weight: 400; text-transform: uppercase; font-size: 64px; line-height: .95; letter-spacing: .005em; margin-top: 12px; }
+  .script { font-family: Condiment, cursive; color: var(--amber); font-size: 34px; margin-top: 2px; }
+  .note { color: var(--dim); font-size: 13px; line-height: 1.6; }
+
+  /* ---------- banner ---------- */
+  #banner { height: 560px; padding: 0; }
+  #banner .bg { position: absolute; inset: 0; background: url(../../frontend/public/hero/track.webp) center/cover; opacity: .55; }
+  #banner .fade { position: absolute; inset: 0; background: linear-gradient(90deg, #0B0910 8%, rgba(11,9,16,.75) 50%, rgba(11,9,16,.1) 100%), linear-gradient(0deg, #0B0910 0%, transparent 40%); }
+  #banner .copy { position: absolute; left: 72px; top: 92px; }
+  #banner h1 { font-family: Anton, sans-serif; font-weight: 400; font-size: 150px; line-height: .86; text-transform: uppercase; letter-spacing: -.005em; }
+  #banner h1 span { color: var(--amber); }
+  #banner .script { font-size: 46px; margin-top: 14px; }
+  #banner .pills { display: flex; gap: 10px; margin-top: 30px; }
+  .pill { border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 999px; padding: 9px 16px; font-size: 13px; letter-spacing: .08em; color: var(--ink); }
+  .pill b { color: var(--amber); font-weight: 700; }
+  #banner .mascot { position: absolute; right: 70px; bottom: 36px; width: 330px; filter: drop-shadow(0 24px 40px rgba(0,0,0,.6)); transform: rotate(-3deg); }
+  #banner .url { position: absolute; left: 72px; bottom: 44px; font-size: 14px; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
+  #banner .url b { color: var(--ink); font-weight: 500; }
+
+  /* ---------- journey ---------- */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 46px 34px; margin-top: 44px; }
+  .step { position: relative; border: 1px solid var(--line); background: rgba(255,255,255,.03); border-radius: 20px; padding: 22px 22px 24px; min-height: 196px; }
+  .step .n { font-family: Anton, sans-serif; font-size: 44px; line-height: 1; color: var(--amber); }
+  .step .t { font-family: Anton, sans-serif; font-size: 28px; text-transform: uppercase; margin-top: 12px; line-height: 1; }
+  .step .d { color: var(--dim); font-size: 12.5px; line-height: 1.55; margin-top: 10px; }
+  .step.hot { background: linear-gradient(160deg, rgba(255,184,77,.22), rgba(255,184,77,.04)); border-color: rgba(255,184,77,.55); }
+  .step.strava { border-color: rgba(252,76,2,.55); background: linear-gradient(160deg, rgba(252,76,2,.18), rgba(252,76,2,.03)); }
+  .step.strava .n { color: var(--strava); }
+  .step:not(:nth-child(4n))::after { content: "→"; position: absolute; right: -30px; top: 50%; transform: translateY(-50%); color: var(--amber); font-size: 22px; }
+  .step:nth-child(4)::before { content: "↓"; position: absolute; left: 50%; bottom: -40px; color: var(--amber); font-size: 22px; }
+  .row2 { direction: rtl; }
+  .row2 .step { direction: ltr; }
+  .row2 .step:not(:nth-child(4n))::after { content: "←"; right: auto; left: -30px; }
+  .row2 .step:nth-child(4)::before { content: none; }
+  .tag { display: inline-block; font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; margin-top: 12px; border: 1px solid var(--line); color: var(--dim); }
+  .tag.ok { color: var(--green); border-color: rgba(47,182,124,.4); }
+
+  /* ---------- architecture ---------- */
+  .stage { position: relative; height: 640px; margin-top: 36px; }
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .box { position: absolute; border-radius: 22px; padding: 22px 24px; border: 1px solid var(--line); background: #141317; }
+  .box .lab { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); }
+  .box .ttl { font-family: Anton, sans-serif; font-size: 34px; text-transform: uppercase; line-height: 1; margin-top: 8px; }
+  .box ul { list-style: none; margin-top: 14px; display: grid; gap: 7px; font-size: 12.5px; color: rgba(244,239,230,.8); }
+  .box li::before { content: "› "; color: var(--amber); }
+  .box code { color: var(--gold); font-size: 12px; }
+  .box.web { border-color: rgba(255,184,77,.55); box-shadow: 0 0 0 6px rgba(255,184,77,.06); }
+  .box.api { border-color: rgba(0,173,216,.5); }
+  .box.api .ttl span { color: #00ADD8; }
+  .box.db .ttl span { color: #00ED64; }
+  .box.db { border-color: rgba(0,237,100,.4); }
+  .box.strava { border-color: rgba(252,76,2,.6); }
+  .box.strava .ttl { color: var(--strava); }
+  .box.user { border-radius: 999px; text-align: center; padding: 16px 20px; }
+  .elabel { position: absolute; font-size: 11.5px; color: var(--ink); background: var(--bg); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+  .elabel.a { color: var(--amber); border-color: rgba(255,184,77,.4); }
+  .elabel.s { color: var(--strava); border-color: rgba(252,76,2,.45); }
+  .elabel.g { color: #00ED64; border-color: rgba(0,237,100,.35); }
+  .elabel.b { color: #00ADD8; border-color: rgba(0,173,216,.4); }
+
+  /* ---------- login sequence ---------- */
+  .seq { position: relative; margin-top: 34px; }
+  .lanes { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .lane { text-align: center; }
+  .lane .hd { display: inline-block; border: 1px solid var(--line); background: #141317; border-radius: 16px; padding: 14px 18px; min-width: 200px; }
+  .lane .hd .ttl { font-family: Anton, sans-serif; font-size: 26px; text-transform: uppercase; line-height: 1; }
+  .lane .hd .lab { font-size: 10.5px; letter-spacing: .25em; text-transform: uppercase; color: var(--dim); margin-top: 6px; }
+  .msgs { position: relative; height: 690px; }
+  .msgs svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .mtxt { position: absolute; font-size: 12.5px; line-height: 1.45; text-align: center; transform: translateX(-50%); white-space: nowrap; }
+  .mtxt small { display: block; color: var(--dim); font-size: 11px; }
+  .self { position: absolute; font-size: 12px; border: 1px dashed rgba(255,184,77,.5); color: var(--amber); border-radius: 12px; padding: 7px 12px; transform: translateX(-50%); white-space: nowrap; background: var(--bg); }
+
+  /* ---------- privacy ---------- */
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 40px; }
+  .col { border: 1px solid var(--line); border-radius: 22px; padding: 26px; background: rgba(255,255,255,.03); }
+  .col h3 { font-family: Anton, sans-serif; font-weight: 400; font-size: 30px; text-transform: uppercase; line-height: 1; margin-top: 8px; }
+  .col ul { list-style: none; margin-top: 18px; display: grid; gap: 12px; font-size: 13px; line-height: 1.5; color: rgba(244,239,230,.82); }
+  .col li { padding-left: 22px; position: relative; }
+  .col li::before { position: absolute; left: 0; }
+  .col.keep { border-color: rgba(0,237,100,.35); } .col.keep .kicker { color: #00ED64; } .col.keep li::before { content: "●"; color: #00ED64; font-size: 10px; top: 3px; }
+  .col.local { border-color: rgba(255,184,77,.45); } .col.local li::before { content: "◐"; color: var(--amber); }
+  .col.never { border-color: rgba(228,87,46,.45); } .col.never .kicker { color: #E4572E; } .col.never li::before { content: "✕"; color: #E4572E; }
+  .shield { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 22px; }
+  .shield div { border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; font-size: 12px; line-height: 1.5; color: var(--dim); }
+  .shield b { display: block; font-family: Anton, sans-serif; font-weight: 400; font-size: 20px; text-transform: uppercase; color: var(--ink); margin-bottom: 4px; letter-spacing: .01em; }
+</style>
+</head>
+<body>
+
+<!-- ============================== BANNER ============================== -->
+<section class="art" id="banner">
+  <div class="bg"></div><div class="fade"></div>
+  <div class="copy">
+    <p class="kicker">/ your strava year, wrapped</p>
+    <h1 style="margin-top:18px">Run<span>Wrapped</span></h1>
+    <p class="script">Spotify has one. YouTube has one. Now your runs do.</p>
+    <div class="pills">
+      <span class="pill"><b>Race</b> your year</span>
+      <span class="pill"><b>Card</b> board</span>
+      <span class="pill"><b>Monthly</b> recaps</span>
+      <span class="pill"><b>Free</b>, forever</span>
+    </div>
+  </div>
+  <img class="mascot" src="../../frontend/public/oob-mascot-runner.webp" alt="" />
+  <p class="url">play it at <b>www.runwrapped.me</b></p>
+</section>
+
+<!-- ============================== JOURNEY ============================== -->
+<section class="art" id="journey">
+  <p class="kicker">/ the user journey</p>
+  <h2>From login to a wall of cards</h2>
+  <p class="script">about ninety seconds, start to finish.</p>
+  <div class="steps">
+    <div class="step"><div class="n">01</div><div class="t">Land</div><div class="d">A floodlit 3D running track and a live count of runners who joined.</div><span class="tag ok">no login needed</span></div>
+    <div class="step"><div class="n">02</div><div class="t">Watch the video</div><div class="d">The launch video right under the hero shows the race and the cards before you sign in.</div><span class="tag ok">no login needed</span></div>
+    <div class="step strava"><div class="n">03</div><div class="t">Connect Strava</div><div class="d">OAuth, read-only scope. The secret half happens on our Go server.</div><span class="tag">activity:read_all</span></div>
+    <div class="step"><div class="n">04</div><div class="t">The hub</div><div class="d">Your year at a glance and a big <i>Start your race</i> button.</div></div>
+  </div>
+  <div class="steps row2" style="margin-top:46px">
+    <div class="step hot"><div class="n">05</div><div class="t">Race mode</div><div class="d">Scroll your year (or one month) as a 3D race through a stadium, your stats waiting at each pit stop.</div><span class="tag">year or month</span></div>
+    <div class="step"><div class="n">06</div><div class="t">The finish</div><div class="d">Cross the line: total km, hours and runs, then straight on to your cards.</div></div>
+    <div class="step hot"><div class="n">07</div><div class="t">Card board</div><div class="d">An infinite wall of your stat cards. Drag, pinch to zoom, tap any to open it.</div></div>
+    <div class="step"><div class="n">08</div><div class="t">Share</div><div class="d">Save or share any card as an image, straight to your story or the group chat.</div><span class="tag ok">story-sized</span></div>
+  </div>
+</section>
+
+<!-- ============================== ARCHITECTURE ============================== -->
+<section class="art" id="architecture">
+  <p class="kicker">/ how it fits together</p>
+  <h2>Architecture</h2>
+  <p class="script">your runs go straight from Strava to your browser.</p>
+  <div class="stage">
+    <svg viewBox="0 0 1072 640">
+      <defs>
+        <marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#FFB84D"/></marker>
+        <marker id="ms" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#FC4C02"/></marker>
+        <marker id="mb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#00ADD8"/></marker>
+        <marker id="mg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#00ED64"/></marker>
+      </defs>
+      <!-- runner -> web -->
+      <path d="M180 70 V140" stroke="#FFB84D" stroke-width="2" fill="none" marker-end="url(#ma)"/>
+      <!-- web <-> strava (activities) -->
+      <path d="M372 240 H690" stroke="#FC4C02" stroke-width="2.5" fill="none" marker-end="url(#ms)" marker-start="url(#ms)"/>
+      <!-- web -> api -->
+      <path d="M180 392 V470" stroke="#00ADD8" stroke-width="2" fill="none" marker-end="url(#mb)" marker-start="url(#mb)"/>
+      <!-- api <-> strava oauth -->
+      <path d="M372 505 L735 352" stroke="#FC4C02" stroke-width="2" stroke-dasharray="7 6" fill="none" marker-end="url(#ms)" marker-start="url(#ms)"/>
+      <!-- api -> db -->
+      <path d="M372 590 H690" stroke="#00ED64" stroke-width="2" fill="none" marker-end="url(#mg)"/>
+      <!-- strava webhook -> api -->
+      <path d="M880 352 L372 540" stroke="#FC4C02" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round" fill="none" marker-end="url(#ms)"/>
+    </svg>
+
+    <div class="box user" style="left:60px;top:0;width:240px"><div class="lab">you</div><div class="ttl" style="font-size:26px">A runner</div></div>
+
+    <div class="box web" style="left:0;top:146px;width:370px">
+      <div class="lab">vercel · www.runwrapped.me</div>
+      <div class="ttl">React app</div>
+      <ul><li>Vite, React 18, TypeScript, Tailwind</li><li>GSAP + three.js / R3F for the race</li><li>Builds every card in the browser</li><li>Runs cached in <code>sessionStorage</code>, 30 min</li></ul>
+    </div>
+
+    <div class="box strava" style="left:700px;top:160px;width:372px">
+      <div class="lab">strava.com</div>
+      <div class="ttl">Strava API</div>
+      <ul><li><code>/oauth/authorize</code> + <code>/oauth/token</code></li><li><code>/athlete/activities</code> (runs only)</li><li>Push webhook on deauthorize</li></ul>
+    </div>
+
+    <div class="box api" style="left:0;top:476px;width:370px">
+      <div class="lab">render · runwrapped.onrender.com</div>
+      <div class="ttl"><span>Go</span> API</div>
+      <ul><li>Holds the Strava client secret</li><li>Token exchange + refresh</li><li>Rate limits, CORS, security headers</li></ul>
+    </div>
+
+    <div class="box db" style="left:700px;top:500px;width:372px">
+      <div class="lab">mongodb atlas</div>
+      <div class="ttl"><span>MongoDB</span></div>
+      <ul><li><code>users</code>: stravaId, joinedAt, lastLogin</li></ul>
+    </div>
+
+    <span class="elabel s" style="left:430px;top:208px">your runs, read-only</span>
+    <span class="elabel b" style="left:200px;top:418px">/api/auth/*</span>
+    <span class="elabel s" style="left:415px;top:439px">client secret · token</span>
+    <span class="elabel" style="left:613px;top:396px;color:var(--strava)">athlete revoked → delete row</span>
+    <span class="elabel g" style="left:450px;top:560px">id + login dates</span>
+  </div>
+</section>
+
+<!-- ============================== LOGIN ============================== -->
+<section class="art" id="login">
+  <p class="kicker">/ sign in with strava</p>
+  <h2>The login handshake</h2>
+  <p class="script">the secret never touches your browser.</p>
+  <div class="seq">
+    <div class="lanes">
+      <div class="lane"><div class="hd" style="border-color:rgba(255,184,77,.55)"><div class="ttl" style="color:var(--amber)">Browser</div><div class="lab">react app</div></div></div>
+      <div class="lane"><div class="hd" style="border-color:rgba(252,76,2,.6)"><div class="ttl" style="color:var(--strava)">Strava</div><div class="lab">oauth + api</div></div></div>
+      <div class="lane"><div class="hd" style="border-color:rgba(0,173,216,.5)"><div class="ttl" style="color:#00ADD8">Go API</div><div class="lab">render</div></div></div>
+      <div class="lane"><div class="hd" style="border-color:rgba(0,237,100,.4)"><div class="ttl" style="color:#00ED64">MongoDB</div><div class="lab">atlas</div></div></div>
+    </div>
+    <div class="msgs">
+      <!-- lane centres: 134, 402, 670, 938 (1072 / 4) -->
+      <svg viewBox="0 0 1072 690">
+        <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#F4EFE6"/></marker></defs>
+        <g stroke="rgba(255,255,255,.14)" stroke-width="1.5" stroke-dasharray="4 6">
+          <line x1="134" y1="0" x2="134" y2="690"/><line x1="402" y1="0" x2="402" y2="690"/><line x1="670" y1="0" x2="670" y2="690"/><line x1="938" y1="0" x2="938" y2="690"/>
+        </g>
+        <g stroke-width="2" fill="none" marker-end="url(#ar)">
+          <line x1="134" y1="62"  x2="396" y2="62"  stroke="#FFB84D"/>
+          <line x1="402" y1="138" x2="140" y2="138" stroke="#FC4C02" stroke-dasharray="7 5"/>
+          <line x1="134" y1="282" x2="664" y2="282" stroke="#00ADD8"/>
+          <line x1="670" y1="354" x2="408" y2="354" stroke="#00ADD8"/>
+          <line x1="402" y1="414" x2="664" y2="414" stroke="#FC4C02" stroke-dasharray="7 5"/>
+          <line x1="670" y1="486" x2="932" y2="486" stroke="#00ED64"/>
+          <line x1="670" y1="560" x2="140" y2="560" stroke="#00ADD8" stroke-dasharray="7 5"/>
+          <line x1="134" y1="640" x2="396" y2="640" stroke="#FFB84D"/>
+        </g>
+      </svg>
+      <div class="mtxt" style="left:268px;top:12px">① authorize, read-only<small>+ random <b>state</b> kept in sessionStorage</small></div>
+      <div class="mtxt" style="left:268px;top:86px">② redirect to /callback<small>?code=…&amp;state=…</small></div>
+      <div class="self" style="left:134px;top:176px">③ state matches? else stop (CSRF)</div>
+      <div class="mtxt" style="left:402px;top:230px">④ POST /api/auth/strava/exchange { code }<small>rate limited: 20 / min / IP</small></div>
+      <div class="mtxt" style="left:536px;top:324px">⑤ adds client_secret, POST /oauth/token</div>
+      <div class="mtxt" style="left:536px;top:384px">⑥ tokens + athlete id</div>
+      <div class="mtxt" style="left:804px;top:434px">⑦ upsert { stravaId, lastLogin }<small>id comes from Strava, not the client</small></div>
+      <div class="mtxt" style="left:402px;top:530px">⑧ tokens back · Cache-Control: no-store</div>
+      <div class="mtxt" style="left:268px;top:610px">⑨ GET /athlete/activities with your token</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== PRIVACY ============================== -->
+<section class="art" id="privacy">
+  <p class="kicker">/ privacy &amp; security</p>
+  <h2>Your runs stay yours</h2>
+  <p class="script">we keep almost nothing, on purpose.</p>
+  <div class="cols">
+    <div class="col keep"><p class="kicker">on our server</p><h3>What we keep</h3>
+      <ul><li>Your Strava athlete id</li><li>When you first joined</li><li>When you last logged in</li><li>That's it. It powers the runner counter on the landing page.</li></ul></div>
+    <div class="col local"><p class="kicker">in your browser</p><h3>What stays local</h3>
+      <ul><li>Your access token (localStorage, until you log out)</li><li>Your runs, cached for 30 minutes in sessionStorage, gone when the tab closes</li><li>Every card is computed on your device</li></ul></div>
+    <div class="col never"><p class="kicker">not on our server</p><h3>Never stored</h3>
+      <ul><li>Routes, GPS traces, heart rate</li><li>Names or photos (older rows are wiped on next login)</li><li>Anything sold, shared or used for ads</li><li>Revoke on Strava and your row is deleted automatically</li></ul></div>
+  </div>
+  <div class="shield">
+    <div><b>Server-side secret</b>The Strava client secret lives only on the Go API.</div>
+    <div><b>Rate limits</b>Per IP: 20/min on auth, 240/min on the rest.</div>
+    <div><b>Locked headers</b>nosniff, no framing, strict CSP on the API, CORS allow-list.</div>
+    <div><b>Safe image proxy</b>Serves images only. Anything else gets a 415.</div>
+  </div>
+</section>
+
+</body>
+</html>

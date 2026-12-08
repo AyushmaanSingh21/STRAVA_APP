@@ -1,12 +1,15 @@
-// Package handlers ports the Node endpoints 1:1. users.go covers the two
-// user-stats routes from server.js: POST /api/users/track (upsert) and
-// GET /api/users/count (live counter for the landing page banner).
+// Package handlers holds the HTTP endpoints. users.go keeps the users
+// collection: one row per athlete (Strava id + login dates, nothing else),
+// written only when Strava itself vouches for the athlete during login, and
+// removed when the athlete revokes access (see webhook.go).
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/AyushmaanSingh21/STRAVA_APP/backend-go/internal/httpx"
@@ -16,84 +19,103 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-// FlexID accepts a JSON string or number. Strava athlete ids are numbers and
-// the frontend forwards them as-is; Mongoose used to cast them to strings.
-type FlexID string
-
-func (f *FlexID) UnmarshalJSON(b []byte) error {
-	if string(b) == "null" {
-		*f = ""
-		return nil
+// athleteID pulls the numeric id out of Strava's athlete object.
+func athleteID(raw json.RawMessage) (string, error) {
+	if len(raw) == 0 {
+		return "", errors.New("no athlete in token response")
 	}
-	var s string
-	if json.Unmarshal(b, &s) == nil {
-		*f = FlexID(s)
-		return nil
+	var a struct {
+		ID json.Number `json:"id"`
 	}
-	var n json.Number
-	if json.Unmarshal(b, &n) == nil {
-		*f = FlexID(n.String())
-		return nil
+	if err := json.Unmarshal(raw, &a); err != nil || a.ID == "" {
+		return "", errors.New("athlete id missing")
 	}
-	return errors.New("id must be a string or a number")
+	return a.ID.String(), nil
 }
 
-type TrackRequest struct {
-	StravaID  FlexID `json:"stravaId"`
-	Firstname string `json:"firstname"`
-	Lastname  string `json:"lastname"`
-	Profile   string `json:"profile"`
-}
-
-// TrackUser is POST /api/users/track: upsert stravaId + lastLogin (names and
-// photos are dropped, see below); joinedAt is set only on first insert, mirroring the Mongoose
-// document with joinedAt/lastLogin defaults and findOneAndUpdate(upsert).
-func TrackUser(st *store.Store) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		var body TrackRequest
-		if !httpx.DecodeBody(w, r, &body) {
-			return
-		}
-		stravaID := string(body.StravaID)
-		if stravaID == "" {
-			httpx.Error(w, http.StatusBadRequest, "Missing stravaId")
-			return
-		}
-
-		// Only the id and login dates are kept. Names and photos are Strava
-		// data we don't need, so they are ignored and any stored by older
-		// versions are erased on the next login.
-		set := bson.M{"stravaId": stravaID, "lastLogin": time.Now()}
-		unset := bson.M{"firstname": "", "lastname": "", "profile": ""}
-
-		ctx, cancel := reqCtx()
-		defer cancel()
-		_, err := st.DB.Collection(store.ColUsers).UpdateOne(ctx,
-			bson.M{"stravaId": stravaID},
-			bson.M{"$set": set, "$unset": unset, "$setOnInsert": bson.M{"joinedAt": time.Now()}},
-			options.UpdateOne().SetUpsert(true),
-		)
-		if err != nil {
-			logger.Error("Error tracking user", "err", err)
-			httpx.Error(w, http.StatusInternalServerError, "Failed to track user")
-			return
-		}
-		httpx.JSON(w, http.StatusOK, map[string]any{"success": true})
+// RecordLogin upserts the athlete from a successful token exchange. The id
+// comes from Strava's own response, so nobody can add or touch other rows.
+// Only the id and login dates are kept; names and photos stored by older
+// versions are erased on the next login.
+func RecordLogin(ctx context.Context, st *store.Store, athlete json.RawMessage) error {
+	if st == nil {
+		return errors.New("database not connected")
 	}
+	id, err := athleteID(athlete)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	_, err = st.DB.Collection(store.ColUsers).UpdateOne(ctx,
+		bson.M{"stravaId": id},
+		bson.M{
+			"$set":         bson.M{"stravaId": id, "lastLogin": time.Now()},
+			"$unset":       bson.M{"firstname": "", "lastname": "", "profile": ""},
+			"$setOnInsert": bson.M{"joinedAt": time.Now()},
+		},
+		options.UpdateOne().SetUpsert(true),
+	)
+	if err == nil {
+		countCache.invalidate()
+	}
+	return err
 }
 
-// CountUsers is GET /api/users/count: the real document count, returned as
-// { count } for the frontend banner.
+// DeleteUser removes an athlete's row (they revoked access on Strava).
+func DeleteUser(ctx context.Context, st *store.Store, stravaID string) error {
+	if st == nil {
+		return errors.New("database not connected")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	_, err := st.DB.Collection(store.ColUsers).DeleteOne(ctx, bson.M{"stravaId": stravaID})
+	if err == nil {
+		countCache.invalidate()
+	}
+	return err
+}
+
+// The landing page asks for the count on every visit; one cheap estimate a
+// minute is plenty and keeps a refresh storm off the database.
+var countCache = &cachedCount{}
+
+type cachedCount struct {
+	mu  sync.Mutex
+	n   int64
+	at  time.Time
+	set bool
+}
+
+func (c *cachedCount) invalidate() { c.mu.Lock(); c.set = false; c.mu.Unlock() }
+
+// CountUsers is GET /api/users/count → {count} for the landing page banner.
 func CountUsers(st *store.Store) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		countCache.mu.Lock()
+		if countCache.set && time.Since(countCache.at) < time.Minute {
+			n := countCache.n
+			countCache.mu.Unlock()
+			httpx.JSON(w, http.StatusOK, map[string]any{"count": n})
+			return
+		}
+		countCache.mu.Unlock()
+
+		if st == nil {
+			httpx.Error(w, http.StatusServiceUnavailable, "Failed to count users")
+			return
+		}
 		ctx, cancel := reqCtx()
 		defer cancel()
-		count, err := st.DB.Collection(store.ColUsers).CountDocuments(ctx, bson.M{})
+		n, err := st.DB.Collection(store.ColUsers).EstimatedDocumentCount(ctx)
 		if err != nil {
 			logger.Error("Error counting users", "err", err)
 			httpx.Error(w, http.StatusInternalServerError, "Failed to count users")
 			return
 		}
-		httpx.JSON(w, http.StatusOK, map[string]any{"count": count})
+		countCache.mu.Lock()
+		countCache.n, countCache.at, countCache.set = n, time.Now(), true
+		countCache.mu.Unlock()
+		httpx.JSON(w, http.StatusOK, map[string]any{"count": n})
 	}
 }

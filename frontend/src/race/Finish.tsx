@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import PoweredByStrava from "@/components/PoweredByStrava";
 import { Link } from "react-router-dom";
 import { race } from "./progress";
 import { openTipJar } from "@/components/TipJar";
@@ -107,6 +108,7 @@ const Finish = ({ name, label, noun, totalKm, hours, runs, primary, links = [] }
         >
           Enjoyed the race? <span className="underline decoration-white/25 underline-offset-4">Buy the race crew a coffee ☕</span>
         </button>
+        <div className="mt-5 flex justify-center"><PoweredByStrava /></div>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import PoweredByStrava from "@/components/PoweredByStrava";
 import { Link } from "react-router-dom";
 import {
   MapPin, Globe, Rocket, Flame, Zap, Trophy, Crown, Star, Medal, Move, Play, LocateFixed, X, ZoomIn, ZoomOut,
@@ -992,9 +993,12 @@ const Wrap = () => {
 
       {/* bottom */}
       <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 px-4 pb-4 md:px-8 md:pb-6">
-        <p className={`whitespace-nowrap rounded-full bg-[#05040a]/70 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.25em] text-white/60 transition-opacity duration-700 ${moved ? "opacity-0" : "opacity-100"}`}>
-          <Move className="mr-1.5 inline h-3.5 w-3.5" />drag around<span className="hidden sm:inline"> · pinch or − to zoom out · tap a card</span>
-        </p>
+        <div className="flex flex-col items-start gap-2">
+          <p className={`whitespace-nowrap rounded-full bg-[#05040a]/70 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.25em] text-white/60 transition-opacity duration-700 ${moved ? "opacity-0" : "opacity-100"}`}>
+            <Move className="mr-1.5 inline h-3.5 w-3.5" />drag around<span className="hidden sm:inline"> · pinch or − to zoom out · tap a card</span>
+          </p>
+          <PoweredByStrava className="rounded-full bg-[#05040a]/70 px-3 py-2" />
+        </div>
         <div className="pointer-events-auto flex shrink-0 items-center gap-2">
         <div className="flex overflow-hidden rounded-full border border-white/10 bg-[#141317]/80 backdrop-blur">
           <button

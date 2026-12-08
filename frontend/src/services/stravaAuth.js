@@ -113,8 +113,7 @@ const exchange = async (code, state) => {
       // The nav and Hub read the signed-in name and photo from here.
       const { firstname, lastname, username, profile } = data.athlete;
       localStorage.setItem("strava_profile", JSON.stringify({ firstname, lastname, username, profile }));
-      // Our server keeps only your Strava id and login dates.
-      post("/api/users/track", { stravaId: data.athlete.id }).catch((err) => console.error("Failed to track user:", err));
+      // Our server recorded the login during the exchange: only your Strava id and login dates.
     }
     return { ok: true };
   } catch (error) {
