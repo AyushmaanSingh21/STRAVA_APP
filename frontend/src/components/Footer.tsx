@@ -1,4 +1,5 @@
 import { Twitter, Users, MessageSquare } from "lucide-react";
+import { openTipJar } from "@/components/TipJar";
 import { useRef } from "react";
 import { initiateStravaLogin } from "@/services/stravaAuth";
 import { useReveal } from "@/lib/gsap";
@@ -54,7 +55,13 @@ const Footer = () => {
             </p>
           </div>
 
-          <div className="flex gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <button
+              onClick={openTipJar}
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-[#FFB84D]/40 px-5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#FFB84D] transition hover:bg-[#FFB84D] hover:text-black active:scale-[0.97]"
+            >
+              ☕ Tip jar
+            </button>
             {SOCIALS.map(({ icon: Icon, href, label }) => (
               <a
                 key={label}
