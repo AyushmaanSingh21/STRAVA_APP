@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import TipJar from "@/components/TipJar";
 import FloatingTipJar from "@/components/FloatingTipJar";
+import { Analytics } from "@vercel/analytics/react";
 import Index from "./pages/Index";
 import Cards from "./pages/Cards";
 import About from "./pages/About";
@@ -26,6 +27,9 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <TipJar />
+      {/* Vercel Web Analytics: cookieless page views. Query strings are dropped so
+          the one-time Strava ?code= on /callback is never sent anywhere. */}
+      <Analytics beforeSend={(e) => ({ ...e, url: e.url.split("?")[0] })} />
       <Sonner />
       <BrowserRouter>
         <Routes>

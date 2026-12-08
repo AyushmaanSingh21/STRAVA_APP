@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { initiateStravaLogin } from "@/services/stravaAuth";
 import { useHeroScene } from "@/hero/useHeroScene";
+import RunnerCount from "./RunnerCount";
 
 const Hero = () => {
   const container = useRef<HTMLElement>(null);
@@ -82,6 +83,7 @@ const Hero = () => {
 
       <div className="relative z-10 grid min-h-[max(600px,100svh)] content-start gap-7 px-6 pb-8 pt-[max(6rem,13svh)] md:grid-cols-[1.1fr_1fr] md:content-center md:items-center md:px-10 md:pt-20">
         <div>
+          <RunnerCount className="mb-5 md:mb-7" />
           <h1 className="text-left font-grotesk uppercase leading-[0.95] tracking-tight text-white">
             <span className="block overflow-hidden pb-1">
               <span className="nb-line-inner block text-[clamp(2.75rem,5.8vw,5.4rem)]">
