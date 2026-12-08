@@ -85,7 +85,7 @@ const Hero = () => {
             ref={poster}
             src="/hero/track.webp"
             fetchPriority="high"
-            alt="A runner made of light on a floodlit track, trailing a glowing GPS route"
+            alt="A runner made of light on a floodlit track"
             className="absolute inset-0 h-full w-full object-cover"
           />
         </picture>
