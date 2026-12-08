@@ -1,5 +1,6 @@
 import Navigation from "@/components/Navigation";
 import Hero from "@/components/Hero";
+import LaunchVideo from "@/components/LaunchVideo";
 import Marquee from "@/components/Marquee";
 import Features from "@/components/Features";
 import Demo from "@/components/Demo";
@@ -14,6 +15,7 @@ const Index = () => {
       <Navigation />
 
       <Hero />
+      <LaunchVideo />
 
       {/* Ticker divider */}
       <div className="border-y border-white/10 bg-[#0B0910] py-5 text-white">
