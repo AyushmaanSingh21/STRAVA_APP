@@ -37,7 +37,7 @@ func TestExchangeSendsServerSideCredentials(t *testing.T) {
 			r.PostForm.Get("grant_type") != "authorization_code" {
 			t.Errorf("unexpected token request: %s %v", r.URL.Path, r.PostForm)
 		}
-		_, _ = w.Write([]byte(`{"access_token":"a","refresh_token":"r","expires_at":123,"athlete":{"id":168504644,"firstname":"Ayu"}}`))
+		_, _ = w.Write([]byte(`{"access_token":"a","refresh_token":"r","expires_at":123,"athlete":{"id":12345678,"firstname":"Alex"}}`))
 	})
 	rec := post(ExchangeToken(app, nil), `{"code":" abc "}`)
 	if rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-store" {
@@ -50,7 +50,7 @@ func TestExchangeSendsServerSideCredentials(t *testing.T) {
 			ID int64 `json:"id"`
 		} `json:"athlete"`
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || out.AccessToken != "a" || out.ExpiresAt != 123 || out.Athlete.ID != 168504644 {
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || out.AccessToken != "a" || out.ExpiresAt != 123 || out.Athlete.ID != 12345678 {
 		t.Fatalf("body %s (%v)", rec.Body, err)
 	}
 }

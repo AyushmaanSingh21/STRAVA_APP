@@ -2,7 +2,7 @@
 // athlete revoking access ("authorized": "false"): their row is deleted right
 // away (Strava's API agreement asks for deletion when access is revoked).
 //
-// One-time setup (see docs/DEPLOYMENT.md): set STRAVA_WEBHOOK_VERIFY_TOKEN on
+// One-time setup (see the README): set STRAVA_WEBHOOK_VERIFY_TOKEN on
 // the server, then create the subscription with Strava's push_subscriptions
 // API pointing at https://<backend>/api/strava/webhook.
 package handlers

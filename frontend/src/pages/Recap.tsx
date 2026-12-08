@@ -136,7 +136,7 @@ const useRecapData = (monthKey: string) => {
         if (cancelled) return;
         setSource("mock");
         setProfile(getMockProfile());
-        setProfileName("AYUSHMAAN");
+        setProfileName("ALEX");
         setAllActivities(acts);
         const target = monthKey === "__latest"
           ? latestActiveMonth(acts) ?? toMonthKey(new Date())
